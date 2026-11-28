@@ -489,6 +489,23 @@
         </button>
       </form>
 
+      <!-- Second factor: shown when /auth/login answers twoFARequired -->
+      <form class="auth-form hidden" id="twoFAForm" onsubmit="handleTwoFASubmit(event)">
+        <div class="input-group">
+          <input type="text" id="twoFACode" placeholder="6 位验证码或恢复码" maxlength="24"
+            autocomplete="one-time-code" spellcheck="false" autocorrect="off"
+            autocapitalize="characters" aria-label="两步验证码">
+        </div>
+        <div id="twoFAError" class="error-msg"></div>
+        <button type="submit" class="btn-primary" id="twoFASubmitBtn">
+          <span>验证并登录</span>
+        </button>
+        <button type="button" class="btn-secondary" id="twoFABackBtn" onclick="cancelTwoFA()">
+          <span>返回登录</span>
+        </button>
+        <div class="kbd-hint">验证器 App 中的 6 位数字，或一次性恢复码</div>
+      </form>
+
       <!-- Divider -->
       <div class="divider"><span></span><span>或</span><span></span></div>
 
@@ -535,6 +552,7 @@
     </div>
   </div>
 
+  <script src="modules/login-2fa.js"></script>
   <script>
     const API_BASE = window.location.origin + '/api';
     let zkModeEnabled = true; // ZK mode toggle state
@@ -750,6 +768,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || `登录失败 (${res.status})`);
+        if (data.twoFARequired) { setLoading(btn, false); beginTwoFA(data.ticket); return; }
         saveAuth(data);
         showToast('登录成功！正在跳转...', 'success');
         setTimeout(() => window.location.href = 'main-tiled.html', 800);
@@ -775,6 +794,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || `登录失败 (${res.status})`);
+        if (data.twoFARequired) { setLoading(btn, false); beginTwoFA(data.ticket); return; }
         saveAuth(data);
         showToast('登录成功！正在跳转...', 'success');
         setTimeout(() => window.location.href = 'main-tiled.html', 800);
@@ -835,6 +855,9 @@
     }
 
     function saveAuth(data) {
+      // A 2FA answer carries a ticket, never a token. Persisting `undefined`
+      // is what made the token look present and bounce the page forever.
+      Login2FA.requireToken(data);
       localStorage.setItem('fk_token', data.token);
       localStorage.setItem('fk_uid', data.userId);
       localStorage.setItem('fk_uname', data.displayName || data.username || 'User');
@@ -842,6 +865,81 @@
         userId: data.userId, displayName: data.displayName, deviceId: data.deviceId
       }));
       localStorage.setItem('fibemate_api_url', API_BASE);
+    }
+
+    // ── Second factor ─────────────────────────────────────────
+    // The server answers a 2FA account with { twoFARequired, ticket } instead of
+    // a token. The page used to ignore that, store `undefined`, and bounce
+    // app.html <-> main-tiled.html until the fk_bounce guard gave up
+    // (2026-11-28: 007 and 009 "flash three times and get thrown out").
+    const TWOFA_KEY = 'fk_2fa_pending';
+    let pending2FA = null;
+
+    function beginTwoFA(ticket) {
+      if (!ticket) {
+        showError(document.getElementById('loginError'), '服务器未返回两步验证票据，请重试');
+        return;
+      }
+      pending2FA = { ticket: String(ticket) };
+      try { sessionStorage.setItem(TWOFA_KEY, JSON.stringify(pending2FA)); } catch (_) {}
+      showTwoFAStage();
+    }
+
+    function showTwoFAStage() {
+      document.getElementById('passwordLoginForm').classList.add('hidden');
+      document.getElementById('phoneLoginForm').classList.add('hidden');
+      document.getElementById('twoFAForm').classList.remove('hidden');
+      document.querySelector('.login-tabs').classList.add('hidden');
+      document.getElementById('loginError').style.display = 'none';
+      document.getElementById('phoneLoginError').style.display = 'none';
+      document.getElementById('twoFAError').style.display = 'none';
+      const el = document.getElementById('twoFACode');
+      if (el) { el.value = ''; el.focus(); }
+    }
+
+    function cancelTwoFA() {
+      pending2FA = null;
+      try { sessionStorage.removeItem(TWOFA_KEY); } catch (_) {}
+      document.getElementById('twoFAForm').classList.add('hidden');
+      document.querySelector('.login-tabs').classList.remove('hidden');
+      switchLoginType(currentLoginType || 'password');
+    }
+
+    function handleTwoFASubmit(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      submitTwoFA();
+    }
+
+    async function submitTwoFA() {
+      const btn = document.getElementById('twoFASubmitBtn');
+      const errEl = document.getElementById('twoFAError');
+      errEl.style.display = 'none';
+      if (!pending2FA || !pending2FA.ticket) {
+        showError(errEl, '两步验证会话已失效，请重新登录');
+        return;
+      }
+      const input = (document.getElementById('twoFACode').value || '').trim();
+      setLoading(btn, true);
+      try {
+        const data = await Login2FA.verify(API_BASE, pending2FA.ticket, input);
+        saveAuth(data);
+        pending2FA = null;
+        try { sessionStorage.removeItem(TWOFA_KEY); } catch (_) {}
+        showToast('验证成功，正在跳转...', 'success');
+        setTimeout(() => window.location.href = 'main-tiled.html', 500);
+      } catch (err) {
+        const msg = err && err.status === 429
+          ? '验证失败次数过多，请重新登录'
+          : (err && err.message ? err.message : '验证失败');
+        showError(errEl, msg);
+        setLoading(btn, false);
+        // A 429 or an expired ticket means the ticket is gone server-side; the
+        // only way forward is the password step again.
+        if (err && (err.status === 429 || /过期/.test(err.message || ''))) {
+          pending2FA = null;
+          try { sessionStorage.removeItem(TWOFA_KEY); } catch (_) {}
+        }
+      }
     }
 
     // Keyboard shortcuts
@@ -861,6 +959,17 @@
     });
 
     // Init: redirect if already logged in
+    // "undefined" and "null" are not tokens. They are exactly what the 2FA
+    // ticket path used to persist, so purge them before deciding anything.
+    ['fk_token', 'fk_uid'].forEach(k => {
+      const v = localStorage.getItem(k);
+      if (v === 'undefined' || v === 'null' || v === '') localStorage.removeItem(k);
+    });
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(TWOFA_KEY) || 'null');
+      if (saved && saved.ticket) pending2FA = saved;
+    } catch (_) {}
+
     if (localStorage.getItem('fk_token') || sessionStorage.getItem('fk_token') || localStorage.getItem('fk_guest')) {
       // 防重载环：main-tiled.html 在 /auth/verify 失败时会跳回本页，本页若无条件再跳回去，
       // 就形成无限循环（2026-11-15 实测：单分钟 130 次 /api/auth/verify，把限流桶烧穿）。
@@ -878,6 +987,8 @@
         sessionStorage.removeItem(BOUNCE_KEY);
         showToast('登录状态校验失败，请重新登录（如反复失败请稍后再试）', 'error');
       }
+    } else if (pending2FA) {
+      showTwoFAStage();
     }
   </script>
 </body>

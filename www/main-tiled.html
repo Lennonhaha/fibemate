@@ -1296,8 +1296,12 @@ async function api(path, opts = {}) {
     throw err;
   }
   if (res.status === 401 || res.status === 403) {
-    showToast('会话过期，请重新登录', 'error');
-    setTimeout(() => { localStorage.clear(); window.location.href = 'app.html'; }, 1500);
+    // Clear synchronously. init() redirects in the same tick, so the old
+    // deferred clear never ran and the dead token kept bouncing between the
+    // two pages (2026-11-28). A toast here would be lost on navigation.
+    localStorage.removeItem('fk_token');
+    localStorage.removeItem('fk_uid');
+    window.location.href = 'app.html';
     throw new Error('AUTH');
   }
   // nginx 的 429/5xx 是 HTML 页面，res.json() 会抛 SyntaxError（信息量为零）
@@ -1438,6 +1442,9 @@ function bindKeyActions() {
 async function init() {
   token = localStorage.getItem('fk_token');
   userId = localStorage.getItem('fk_uid');
+  // Legacy junk from the 2FA ticket path; treat it as "not logged in".
+  if (token === 'undefined' || token === 'null') token = null;
+  if (userId === 'undefined' || userId === 'null') userId = null;
   if (!token || !userId) {
     window.location.href = 'app.html';
     return;

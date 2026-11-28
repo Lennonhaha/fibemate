@@ -27,6 +27,7 @@ const suites = [
   ['2FA integration', ['node', '--test', 'test/2fa-integration.test.js']],
   ['2FA device identity (#707)', ['node', '--test', 'test/2fa-device-id.test.js']],
   ['2FA dialogs mount and wire (www DOM)', ['node', 'scripts/test-2fa-dom.cjs']],
+  ['2FA login ticket (web)', ['node', 'scripts/test-2fa-login-flow.cjs']],
   ['Key exchange peer resolution', ['node', '--test', 'test/key-exchange-recipient.test.js']],
   ['Account lockout', ['node', 'test/lockout.test.js']],
   ['Backend load smoke (TDZ/init)', ['node', 'test/smoke-backend.js']],
