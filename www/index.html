@@ -333,7 +333,7 @@
             max-width: 1200px;
             margin: 0 auto;
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
             gap: 2rem;
         }
 
@@ -382,7 +382,7 @@
 
         .layers-container {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
             gap: 1.5rem;
         }
 
@@ -445,7 +445,7 @@
             max-width: 1200px;
             margin: 0 auto;
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
             gap: 2rem;
         }
 
@@ -654,7 +654,7 @@
         max-width: 1100px;
         margin: 0 auto;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
         gap: 1.5rem;
       }
       .verification-card {
@@ -804,7 +804,7 @@
 }
 .doc-cat-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
   gap: 0.7rem;
 }
 .doc-card {
@@ -861,6 +861,21 @@
 }
 @media (max-width: 500px) {
   .doc-cat-row { grid-template-columns: 1fr; }
+}
+
+/* Phones: the card grids are written inline as `repeat(3, 1fr)`, and a `1fr` track
+   cannot shrink below its widest word, so three of them needed 679px inside a 311px
+   box. `overflow-x: clip` on body then hid the damage instead of showing a scrollbar:
+   the text was simply unreachable. One column below 768px fixes the cause;
+   `!important` is the only way to beat an inline style. The `overflow-wrap` is for the
+   long unbroken tokens here (hashes, package names, URLs) that would otherwise set
+   the page's minimum width on their own. */
+@media (max-width: 768px) {
+  .features-grid { grid-template-columns: 1fr !important; }
+  .layers-container { grid-template-columns: 1fr !important; }
+  footer { padding-left: 1.25rem; padding-right: 1.25rem; }
+  footer > div { min-width: 0; }
+  body { overflow-wrap: anywhere; }
 }
 </style>
 
@@ -969,7 +984,7 @@
                 <span style="font-size:0.75rem;font-weight:700;letter-spacing:0.08em;color:#f59e0b;border:1px solid rgba(245,158,11,0.35);border-radius:20px;padding:3px 12px;">能力边界 · BOUNDARIES</span>
                 <a href="/disclaimer.html" style="font-size:0.78rem;color:#58a6ff;text-decoration:underline;">完整免责声明</a>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px, 100%), 1fr));gap:16px;">
                 <div style="padding:14px 18px;border:1px solid rgba(0,212,170,0.25);border-radius:10px;background:rgba(0,212,170,0.04);">
                     <div style="color:#10b981;font-weight:600;margin-bottom:8px;font-size:0.92rem;">FIBEMATE 提供</div>
                     <div style="color:#c9d1d9;font-size:0.86rem;line-height:1.75;">
@@ -1469,7 +1484,7 @@
         不实现任何密码学算法，只把「看起来对」变成「可复核」——给的是信号，不是判决。
       </p>
 
-      <div class="features-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+      <div class="features-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));">
         <div class="feature-card" style="border-top: 3px solid #00E5C3;">
           <div class="feature-icon">🛰️</div>
           <div class="feature-title">密码幻觉检测器</div>
@@ -2784,7 +2799,7 @@
   </div>
 
   <p style="margin:1rem 0 0;font-size:0.85rem;color:#c9d1d9;"><strong style="color:#f87171;">全栈最终加速比（jsbn 基线 → BigInt wNAF）</strong></p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0.8rem 0;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px, 100%), 1fr));gap:10px;margin:0.8rem 0;">
     <div style="background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.25);border-radius:8px;padding:10px 14px;text-align:center;">
       <div style="font-size:0.7rem;color:#8b949e;margin-bottom:4px;">密钥生成</div>
       <div style="font-size:1.2rem;font-weight:700;color:#f87171;">5.52x</div>
@@ -2851,7 +2866,7 @@
         <p style="margin:0 0 1rem;font-size:0.85rem;color:#c9d1d9;"><strong>可信时间戳存证（RFC 3161）：令牌内嵌签名证书的可判 FreeTSA / DigiCert 两源，其余不内嵌签名证书、签发者无法仅凭文件判定 —— 逐文件归属见 <a href="/docs/TIMESTAMP-ISSUERS.md" style="color:#58a6ff;">归属表</a>，计数以 <code>docs/tsa/timestamp-manifest.json</code> 为准</strong></p>
         <details style="cursor:pointer;">
         <summary style="color:#00d4aa;font-size:0.85rem;margin-bottom:0.8rem;">&#x1F4CB; 查看存证清单 (SHA-256)</summary>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin:0.8rem 0;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px, 100%), 1fr));gap:1rem;margin:0.8rem 0;">
         <div>
         <h5 style="color:#e8f0f8;font-size:0.8rem;margin:0 0 0.4rem;border-bottom:1px solid rgba(0,212,170,0.25);padding-bottom:0.3rem;">&#x1F510; 核心加密 (13) <span style="font-size:0.6rem;color:#8b949e;">逐文件归属</span></h5>
         <ul style="list-style:none;padding:0;margin:0;font-size:0.7rem;color:#8b949e;line-height:1.7;">
