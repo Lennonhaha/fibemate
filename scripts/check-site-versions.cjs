@@ -137,9 +137,14 @@ function extractVersions(html, sourceLabel) {
   // The homepage does not use <code>pkg@ver</code>. It links the package and puts the
   // version in a badge inside that same anchor:
   //   <a href="https://www.npmjs.com/package/fibemate-xdiff"> ... <span>v0.1.2</span>
-  // The name comes from the link, the version from the badge under the same link, so a
-  // badge can never be read against a different package. An anchor with no version
-  // badge is skipped rather than guessed at: prose links make no install claim.
+  // The archive list at the bottom writes the same claim without the `v`:
+  //   <a href="https://www.npmjs.com/package/fibemate-core">npm 0.1.0</a>
+  // Both forms are read, because the second one is the same promise to the reader and
+  // it went stale unnoticed while the badge above it was correct. A bare `0.1.0` with
+  // neither `v` nor `npm` is still skipped: prose numbers are not install claims.
+  // The name comes from the link, the version from inside the same anchor, so a
+  // version can never be read against a different package. An anchor with no version
+  // is skipped rather than guessed at.
   // The <p class="meta"> path above cannot see homepage markup, which is how
   // fibemate-xdiff sat at 0.1.1 while the registry served 0.1.2.
   const seen = new Set(found.map((f) => f.registry + ':' + f.pkg + '=' + f.version));
@@ -149,7 +154,7 @@ function extractVersions(html, sourceLabel) {
   ];
   for (const [re, registry] of anchors) {
     for (const m of html.matchAll(re)) {
-      const vm = /\bv(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b/.exec(m[2]);
+      const vm = /\b(?:npm\s+v?|v)(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b/.exec(m[2]);
       if (!vm) continue;
       let name;
       try {
@@ -436,6 +441,26 @@ async function selftest() {
   );
   code = report(rows, { allowStale: true });
   cases.push({ name: '--allow-stale returns 0 but the row stays mismatch', expect: 0, got: code, ok: code === 0 && rows[0].state === 'mismatch' });
+
+  // 12. The archive list at the bottom of the homepage writes `npm 0.1.0` — no leading
+  //     `v`. That line was invisible to this gate (the badge above it was correct, so the
+  //     page passed while the footer advertised a version nobody publishes), which is
+  //     how fibemate-core 0.1.0 outlived 0.1.1. It must be read, and it must be red.
+  console.log('');
+  const archive = (pkg, ver) => '<a href="https://www.npmjs.com/package/' + pkg + '" style="color:#00d4aa;">npm ' + ver + '</a>';
+  rows = await runCompare(
+    extractVersions(archive('fibemate-core', '0.1.0'), 'fixture-archive-npm').found,
+    { noCache: true },
+    fixed({ 'fibemate-core': '0.1.1' })
+  );
+  code = report(rows, {});
+  cases.push({ name: 'stale "npm X.Y.Z" anchor must be red', expect: 1, got: code, ok: code === 1 && rows[0].state === 'mismatch' });
+
+  // 13. Control: a bare number in an anchor, with neither `v` nor `npm`, is still not a
+  //     version claim. Widening the parser must not invent comparisons out of prose.
+  console.log('');
+  const bare = extractVersions('<a href="https://www.npmjs.com/package/plain">0.1.0</a>', 'fixture-bare-number').found;
+  cases.push({ name: 'bare number without npm/v is skipped', expect: 0, got: bare.length, ok: bare.length === 0 });
 
   console.log('');
   let bad = 0;
