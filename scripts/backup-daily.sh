@@ -16,8 +16,15 @@ tar --exclude='node_modules' \
     --exclude='target' \
     --exclude='*.o' \
     --exclude='*.node' \
+    --exclude='shared/secrets' \
+    --exclude='totp-master.key' \
     -czf "$DST" \
     -C /opt/fibemate-repo .
+
+# The key lives outside SRC today (/opt/fibemate/shared/secrets), so the two excludes
+# above are belt-and-braces. If this archive ever starts including that tree, the
+# database and the key would travel together and the encryption would mean nothing.
+# Full list: scripts/backup-exclude.txt
 
 SIZE=$(du -h "$DST" | cut -f1)
 SHA=$(sha256sum "$DST" | awk '{print $1}')

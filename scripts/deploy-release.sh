@@ -251,6 +251,24 @@ else
   log "data -> $DATA_LINK (user-count check disabled by MIN_USERS=0)"
 fi
 
+# 2FA secrets are AES-256-GCM with the key outside the database. A release that starts
+# without that key answers every TOTP login with a refusal, so the key is a deploy
+# precondition, not a runtime detail. Mode 0644 or a non-root owner is refused here for
+# the same reason the API refuses to boot with it (#773).
+echo "[2c/8] asserting the 2FA master key"
+TOTP_KEY_FILE="${TOTP_KEY_FILE:-$ROOT/shared/secrets/totp-master.key}"
+TOTP_KEY_DIR="$(dirname "$TOTP_KEY_FILE")"
+if [ ! -f "$TOTP_KEY_FILE" ]; then
+  die "2FA master key is missing: $TOTP_KEY_FILE. Create it once per host: install -d -m 700 $TOTP_KEY_DIR && printf '{\"active\":\"k1\",\"keys\":{\"k1\":\"%s\"}}' \"$(openssl rand -hex 32)\" > $TOTP_KEY_FILE && chmod 600 $TOTP_KEY_FILE"
+fi
+TOTP_MODE="$(stat -c '%a' "$TOTP_KEY_FILE" 2>/dev/null || true)"
+TOTP_OWNER="$(stat -c '%U' "$TOTP_KEY_FILE" 2>/dev/null || true)"
+[ "$TOTP_MODE" = "600" ] || die "2FA master key $TOTP_KEY_FILE has mode ${TOTP_MODE:-unknown}, expected 600"
+if [ "$(id -u)" = "0" ]; then
+  [ "$TOTP_OWNER" = "root" ] || die "2FA master key $TOTP_KEY_FILE is owned by ${TOTP_OWNER:-unknown}, expected root (only enforced when deploying as root)"
+fi
+log "2FA key -> $TOTP_KEY_FILE (0600 root)"
+
 echo "[3/8] installing production dependencies"
 if [ "$SKIP_NPM" -eq 1 ]; then
   log "skipped (--skip-npm)"
