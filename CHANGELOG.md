@@ -9,12 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> **Version / served alignment (2026-11-25).** `main.commit=f10b78f`,
-> `served.commit=2dde110`, `VERSION.json=3.3.3`. `served` is the `3.3.3`
-> production build; `main` is ahead of it. This is a served/main divergence,
-> not an "unreleased vs released" binary. The entries below are merged on
-> `main` (`f10b78f`) but have not shipped in a release; deployment alignment
-> is tracked in the Layer 1 #693 pre-deploy check.
+_Nothing yet._
+
+## [3.3.4] - 2026-11-29
+
+> **Release cut, not yet deployed (2026-11-29).** This section was `Unreleased`
+> through 2026-11-28. `VERSION.json`, `package.json` and this heading now agree on
+> `3.3.4`; the production tree still serves `3.3.3` (`2dde110`) until the deploy
+> workflow runs, which is tracked by #693.
 
 ### Fixed
 
