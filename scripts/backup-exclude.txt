@@ -1,0 +1,10 @@
+# Paths that must never be inside an archive together with the database.
+#
+# The 2FA material in fibemate.db is AES-256-GCM with the key kept here. A backup that
+# contains both the ciphertext and the key is a plaintext backup wearing a costume.
+#
+# Use with:  tar --exclude-from=scripts/backup-exclude.txt ...
+# Paths ending in / match a directory and everything under it.
+/opt/fibemate/shared/secrets/
+shared/secrets/
+totp-master.key

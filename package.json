@@ -32,7 +32,8 @@
     "check:action-pins:self-test": "node scripts/check-action-pins.cjs --self-test",
     "verify:release": "node scripts/verify-release.cjs",
     "verify:all": "node scripts/verify-all.cjs",
-    "check:patrol": "node scripts/gh-patrol.cjs --self-test"
+    "check:patrol": "node scripts/gh-patrol.cjs --self-test",
+    "migrate:2fa": "node scripts/migrate-2fa-secrets.cjs"
   },
   "dependencies": {
     "@alicloud/dysmsapi20170525": "4.6.0",

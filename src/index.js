@@ -289,7 +289,15 @@ const { checkAccountLockout, recordFailedLogin, resetLoginAttempts } = require('
 // 会话对端解析 — key_exchange 只带 conversationId 时用（2026-10-25 fix）
 const { resolvePeerId } = require('./lib/conversation-peer');
 // 2FA TOTP (RFC 6238) — in-memory ticket Map, 60s TTL
-const { generateSecret, totpUri, verify: totpVerify, generateRecoveryCodes } = require('./lib/totp');
+const { generateSecret, totpUri, verify: totpVerify } = require('./lib/totp');
+const {
+  assertKeyringReady,
+  encryptSecret,
+  readSecret,
+  generateRecoveryCodes,
+  hashRecoveryCode,
+  verifyRecoveryCode
+} = require('./lib/totp-secrets');
 const twoFATickets = new Map(); // ticket → { userId, expiresAt, attempts }
 
 // 2FA ticket cleanup — remove expired entries every 60s
@@ -1423,23 +1431,26 @@ app.post('/api/auth/update-keys', authMiddleware, rateLimitMiddleware, (req, res
 // Caller is responsible for consuming the recovery code index and performing db.updateUser.
 function verify2FACredential(user, code, recoveryCode) {
   if (typeof recoveryCode === 'string' && recoveryCode.length > 0) {
-    // Constant-time scan: each stored code is compared with crypto.timingSafeEqual,
-    // and the returned index is produced only by equal-length constant-time matches.
-    const codes = user.twoFARecoveryCodes || [];
-    const target = Buffer.from(recoveryCode.toUpperCase(), 'utf8');
-    let matchIdx = -1;
-    for (let i = 0; i < codes.length; i++) {
-      const candidate = Buffer.from(String(codes[i]), 'utf8');
-      if (candidate.length === target.length && crypto.timingSafeEqual(candidate, target)) {
-        matchIdx = i;
-      }
-    }
-    if (matchIdx < 0) return { ok: false };
-    return { ok: true, consumeRecovery: matchIdx };
+    // Keyed HMAC over every stored entry, constant-time, no early return. Legacy
+    // plaintext entries still verify; `recoveryWasLegacy` tells the caller to
+    // replace that one with a hash after the login succeeds (#772).
+    const result = verifyRecoveryCode(recoveryCode, user.twoFARecoveryCodes || []);
+    if (!result.ok) return { ok: false };
+    return { ok: true, consumeRecovery: result.index, recoveryWasLegacy: result.legacy };
   }
   if (typeof code === 'string' && code.length > 0) {
-    if (!totpVerify(user.twoFASecret, code, { window: 1 })) return { ok: false };
-    return { ok: true };
+    const stored = readSecret(user.twoFASecret, user.id);
+    if (!stored || !stored.secret) {
+      // Never compare the code against a ciphertext. A row we cannot decrypt is a
+      // refusal, not a secret.
+      logSecurity('2fa_secret_unreadable', user.id, { reason: stored ? 'decrypt' : 'missing' });
+      return { ok: false };
+    }
+    if (!totpVerify(stored.secret, code, { window: 1 })) return { ok: false };
+    return {
+      ok: true,
+      upgradeSecret: stored.encrypted ? null : encryptSecret(stored.secret, user.id)
+    };
   }
   return { ok: false };
 }
@@ -1458,8 +1469,9 @@ app.post('/api/auth/2fa/enable', authMiddleware, rateLimitMiddleware, (req, res)
 
   const secret = generateSecret();
   const uri = totpUri(secret, user.username || 'user', 'FIBEMATE');
-  // Store secret temporarily (not yet enabled — confirm-enable will flip the flag)
-  db.updateUser(user.id, { twoFASecret: secret, twoFAEnabled: false });
+  // Store the secret encrypted at rest (not yet enabled — confirm-enable flips the
+  // flag). The plaintext goes to the caller once, for the QR code (#773).
+  db.updateUser(user.id, { twoFASecret: encryptSecret(secret, user.id), twoFAEnabled: false });
 
   logSecurity('2fa_enable_init', user.id);
   res.json({ secret, uri });
@@ -1474,13 +1486,23 @@ app.post('/api/auth/2fa/confirm-enable', authMiddleware, rateLimitMiddleware, (r
   if (!user || !user.twoFASecret) return res.status(400).json({ error: '请先调用 enable 获取密钥' });
   if (user.twoFAEnabled) return res.status(409).json({ error: '2FA 已启用' });
 
-  if (!totpVerify(user.twoFASecret, code, { window: 1 })) {
+  const stored = readSecret(user.twoFASecret, user.id);
+  if (!stored || !stored.secret) {
+    logSecurity('2fa_secret_unreadable', user.id, { reason: stored ? 'decrypt' : 'missing' });
+    return res.status(400).json({ error: '密钥不可读，请重新启用 2FA' });
+  }
+
+  if (!totpVerify(stored.secret, code, { window: 1 })) {
     logSecurity('2fa_confirm_fail', user.id);
     return res.status(401).json({ error: '验证码错误' });
   }
 
   const recoveryCodes = generateRecoveryCodes(10);
-  db.updateUser(user.id, { twoFAEnabled: true, twoFARecoveryCodes: recoveryCodes });
+  db.updateUser(user.id, {
+    twoFAEnabled: true,
+    twoFASecret: encryptSecret(stored.secret, user.id),
+    twoFARecoveryCodes: recoveryCodes.map((c) => hashRecoveryCode(c))
+  });
 
   logSecurity('2fa_enabled', user.id);
   res.json({ enabled: true, recoveryCodes });
@@ -1500,7 +1522,8 @@ app.post('/api/auth/2fa/disable', authMiddleware, rateLimitMiddleware, (req, res
   }
 
   if (result.consumeRecovery !== undefined) {
-    const codes = user.twoFARecoveryCodes || [];
+    const codes = [...(user.twoFARecoveryCodes || [])];
+    if (result.recoveryWasLegacy) codes[result.consumeRecovery] = hashRecoveryCode(recoveryCode);
     codes.splice(result.consumeRecovery, 1);
     db.updateUser(user.id, { twoFARecoveryCodes: codes });
   }
@@ -1543,9 +1566,14 @@ app.post('/api/auth/2fa/verify-login', rateLimitMiddleware, (req, res) => {
   }
 
   if (result.consumeRecovery !== undefined) {
-    const codes = user.twoFARecoveryCodes || [];
+    const codes = [...(user.twoFARecoveryCodes || [])];
+    if (result.recoveryWasLegacy) codes[result.consumeRecovery] = hashRecoveryCode(recoveryCode);
     codes.splice(result.consumeRecovery, 1);
     db.updateUser(user.id, { twoFARecoveryCodes: codes });
+  }
+
+  if (result.upgradeSecret) {
+    db.updateUser(user.id, { twoFASecret: result.upgradeSecret });
   }
 
   // Success — issue real tokens
@@ -2164,6 +2192,16 @@ app.get('/api/mlkem/test-batch-purejs', batchTestAuth, (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// A production process must not start with a missing or 0644 TOTP master key: it would
+// either fail every 2FA login later or silently use an ephemeral key that vanishes on
+// restart. Assert here, before the port opens, so pm2 marks the release as failed (#773).
+try {
+  assertKeyringReady();
+} catch (e) {
+  console.error(`[FATAL] 2FA keyring: ${e.message}`);
+  process.exit(1);
+}
 
 server.listen(CONFIG.PORT, '127.0.0.1', () => {
   console.log('');
