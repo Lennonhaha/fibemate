@@ -181,9 +181,11 @@ FIBEMATE is a full-stack post-quantum cryptography engineering platform covering
 
 | Track | Content | Status |
 |-------|---------|--------|
-| **Standard PQC** | ML-KEM-768 (FIPS 203) + SLH-DSA (FIPS 205) - KAT, WASM, TLS 1.3 Hybrid KEX | ✅ Engineering Ready (Audit Pending) |
+| **Standard PQC** | ML-KEM-768 (FIPS 203) + SLH-DSA (FIPS 205) - KAT, WASM, application-layer hybrid KEX | ✅ Engineering Ready (Audit Pending) |
 | **National Crypto Hybrid** | SM2/SM3/SM4 + ML-KEM - IANA #4590 Application-Layer Verification | ✅ Dual-Track Verified |
 | **Research** | LookingGlass v2 (algebraic group experiment), VWZ lattice-tensor signature, FPGA v5 hardware protection | 🔬 Experimental Branch |
+
+> **PQC 边界 / PQC boundary**: the application layer already uses ML-KEM-768 (KAT 100/100, interop and mutation gates passed), while the **public TLS transport is still X25519** — ML-KEM hybrid key exchange is not negotiated in the handshake, and the certificate chain remains classical (hybrid KEX is not PQ authentication). 关于应用层与传输层的 PQC 启用边界，详见 [docs/pqc-boundary.md](docs/pqc-boundary.md)。
 
 > **Note**: All research components (LookingGlass, VWZ) are **default-off** and do not provide cryptographic security guarantees. See [Security Model](#security-model) for details.
 
