@@ -1429,6 +1429,17 @@ app.post('/api/auth/update-keys', authMiddleware, rateLimitMiddleware, (req, res
 // Verify 2FA credential without performing sensitive operations.
 // Returns { ok: true, consumeRecovery?: number } on success, { ok: false } on failure.
 // Caller is responsible for consuming the recovery code index and performing db.updateUser.
+function verifyTotpForUser(user, code) {
+  const stored = readSecret(user.twoFASecret, user.id);
+  if (!stored || !stored.secret) {
+    // Never compare the code against a ciphertext. A row we cannot decrypt is a
+    // refusal, not a secret.
+    logSecurity('2fa_secret_unreadable', user.id, { reason: stored ? 'decrypt' : 'missing' });
+    return false;
+  }
+  return totpVerify(stored.secret, code, { window: 1 });
+}
+
 function verify2FACredential(user, code, recoveryCode) {
   if (typeof recoveryCode === 'string' && recoveryCode.length > 0) {
     // Keyed HMAC over every stored entry, constant-time, no early return. Legacy
@@ -1439,19 +1450,12 @@ function verify2FACredential(user, code, recoveryCode) {
     return { ok: true, consumeRecovery: result.index, recoveryWasLegacy: result.legacy };
   }
   if (typeof code === 'string' && code.length > 0) {
-    const stored = readSecret(user.twoFASecret, user.id);
-    // codeql[js/user-controlled-bypass] The value in the condition is the stored key material read back from the database, not the request body: readSecret returns null on any decrypt failure and the branch refuses. Reporting this as a user-controlled bypass is a taint artefact of reading the row inside the same function that later calls db.updateUser.
-    if (!stored || !stored.secret) {
-      // Never compare the code against a ciphertext. A row we cannot decrypt is a
-      // refusal, not a secret.
-      logSecurity('2fa_secret_unreadable', user.id, { reason: stored ? 'decrypt' : 'missing' });
-      return { ok: false };
-    }
-    // codeql[js/user-controlled-bypass] This condition IS the TOTP check: verify() compares the expected and supplied HOTP with crypto.timingSafeEqual over a 30s window, so it cannot be satisfied without the current code. The suppression covers the interprocedural taint that reaches the caller's db.updateUser, not a real bypass.
-    if (!totpVerify(stored.secret, code, { window: 1 })) return { ok: false };
+    if (!verifyTotpForUser(user, code)) return { ok: false };
+    // Legacy plaintext rows are re-sealed by the caller after a successful check.
+    const refreshed = readSecret(user.twoFASecret, user.id);
     return {
       ok: true,
-      upgradeSecret: stored.encrypted ? null : encryptSecret(stored.secret, user.id)
+      upgradeSecret: refreshed && refreshed.encrypted === false ? encryptSecret(refreshed.secret, user.id) : null,
     };
   }
   return { ok: false };
