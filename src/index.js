@@ -1486,21 +1486,21 @@ app.post('/api/auth/2fa/confirm-enable', authMiddleware, rateLimitMiddleware, (r
   if (!user || !user.twoFASecret) return res.status(400).json({ error: '请先调用 enable 获取密钥' });
   if (user.twoFAEnabled) return res.status(409).json({ error: '2FA 已启用' });
 
-  const stored = readSecret(user.twoFASecret, user.id);
-  if (!stored || !stored.secret) {
-    logSecurity('2fa_secret_unreadable', user.id, { reason: stored ? 'decrypt' : 'missing' });
-    return res.status(400).json({ error: '密钥不可读，请重新启用 2FA' });
-  }
-
-  if (!totpVerify(stored.secret, code, { window: 1 })) {
+  const result = verify2FACredential(user, code, null);
+  if (!result.ok) {
     logSecurity('2fa_confirm_fail', user.id);
     return res.status(401).json({ error: '验证码错误' });
   }
 
+  // Verification succeeded, so the row decrypts. Re-seal it anyway: enable() may have
+  // written a legacy plaintext secret on a host that predates this code.
+  const stored = readSecret(user.twoFASecret, user.id);
+  const sealed = stored && stored.secret ? encryptSecret(stored.secret, user.id) : user.twoFASecret;
+
   const recoveryCodes = generateRecoveryCodes(10);
   db.updateUser(user.id, {
     twoFAEnabled: true,
-    twoFASecret: encryptSecret(stored.secret, user.id),
+    twoFASecret: sealed,
     twoFARecoveryCodes: recoveryCodes.map((c) => hashRecoveryCode(c))
   });
 

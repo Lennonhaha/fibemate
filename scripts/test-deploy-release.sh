@@ -65,6 +65,10 @@ printf 'JWT_SECRET=%s\n' "$(printf 'x%.0s' $(seq 1 40))" > "$SANDBOX/fibemate/sh
 # (a release must never boot its own empty one). HAVE_SQLITE gates the one check that
 # needs a real count instead of pretending to have run it.
 mkdir -p "$SANDBOX/fibemate/shared/data"
+mkdir -p "$SANDBOX/fibemate/shared/secrets"
+printf '{"active":"k1","keys":{"k1":"%s"}}' "$(printf 'a%.0s' $(seq 1 64))" \
+  > "$SANDBOX/fibemate/shared/secrets/totp-master.key"
+chmod 600 "$SANDBOX/fibemate/shared/secrets/totp-master.key"
 if command -v sqlite3 >/dev/null 2>&1; then
   sqlite3 "$SANDBOX/fibemate/shared/data/fibemate.db" \
     "create table users(id text primary key, raw_json text); insert into users values('u1','{}');"
@@ -410,6 +414,13 @@ mv "$SANDBOX/fibemate/shared/data.away" "$SANDBOX/fibemate/shared/data"
 [ "$rc" -ne 0 ] && [ "$(readlink -f "$SANDBOX/fibemate/current")" = "$current_before" ] \
   && grep -q "shared data directory is missing" "$SANDBOX/deploy.log"
 check "a missing shared data directory aborts the deploy" "$?"
+
+chmod 644 "$SANDBOX/fibemate/shared/secrets/totp-master.key"
+deploy --sha "$B"
+rc=$?
+chmod 600 "$SANDBOX/fibemate/shared/secrets/totp-master.key"
+[ "$rc" -ne 0 ] && grep -q "has mode 644" "$SANDBOX/deploy.log"
+check "a world-readable 2FA master key aborts the deploy" "$?"
 
 if [ "$HAVE_SQLITE" = "1" ]; then
   cp "$SANDBOX/fibemate/shared/data/fibemate.db" "$SANDBOX/shared-db.backup"

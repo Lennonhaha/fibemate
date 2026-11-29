@@ -61,8 +61,12 @@ test('secret: round-trips only for the same user id (AAD)', (t) => {
 test('secret: a tampered ciphertext fails closed instead of returning garbage', (t) => {
   freshKeyring(t, keyDoc('k1', ['k1']));
   const stored = secrets.encryptSecret('JBSWY3DPEHPK3PXP', 'user-1');
-  const last = stored.slice(-1);
-  const tampered = stored.slice(0, -1) + (last === 'A' ? 'B' : 'A');
+  // Flip a byte of the payload, not a base64url character: changing the final
+  // character can leave the decoded bytes untouched when it only carries padding bits.
+  const dot = stored.lastIndexOf('.');
+  const raw = Buffer.from(stored.slice(dot + 1), 'base64url');
+  raw[raw.length - 1] ^= 0x01;
+  const tampered = stored.slice(0, dot + 1) + raw.toString('base64url');
   assert.throws(() => secrets.decryptSecret(tampered, 'user-1'));
   const read = secrets.readSecret(tampered, 'user-1');
   assert.strictEqual(read.secret, null);

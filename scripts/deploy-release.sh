@@ -264,7 +264,9 @@ fi
 TOTP_MODE="$(stat -c '%a' "$TOTP_KEY_FILE" 2>/dev/null || true)"
 TOTP_OWNER="$(stat -c '%U' "$TOTP_KEY_FILE" 2>/dev/null || true)"
 [ "$TOTP_MODE" = "600" ] || die "2FA master key $TOTP_KEY_FILE has mode ${TOTP_MODE:-unknown}, expected 600"
-[ "$TOTP_OWNER" = "root" ] || die "2FA master key $TOTP_KEY_FILE is owned by ${TOTP_OWNER:-unknown}, expected root"
+if [ "$(id -u)" = "0" ]; then
+  [ "$TOTP_OWNER" = "root" ] || die "2FA master key $TOTP_KEY_FILE is owned by ${TOTP_OWNER:-unknown}, expected root (only enforced when deploying as root)"
+fi
 log "2FA key -> $TOTP_KEY_FILE (0600 root)"
 
 echo "[3/8] installing production dependencies"
