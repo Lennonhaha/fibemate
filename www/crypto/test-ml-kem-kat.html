@@ -36,7 +36,7 @@ button:hover{background:#00ccaf}
 <div id="results"></div>
 <div id="summary"></div>
 
-<script src="https://fibemate.net/crypto/ml-kem-768.js?v=a0a042b6b442"></script>
+<script src="/crypto/ml-kem-768.js?v=a0a042b6b442"></script>
 <script>
 const results = document.getElementById('results');
 const summary = document.getElementById('summary');
@@ -155,8 +155,24 @@ function runAll() {
 <ul style="color:#c9d1d9;font-size:13px;line-height:1.8;">
 <li>时间戳存证: <code style="color:#ff8c00;">ml-kem-768.tsq_可信时间戳.tsa</code> (2026-05-29 12:08 CST)</li>
 <li>DigiCert 国际存证: <code style="color:#00a0ff;">ml-kem-768.tsr</code> (2026-05-29 ~10:26 CST)</li>
-<li>文件 SHA-256: <code style="color:#888;">4ee3d9b3948e45d6db87b56f24af05ef53590bf33eabc1b9698ac6d8d155ffd3</code></li>
+<li>存证文件 SHA-256（2026-05-29 快照）: <code style="color:#888;">4ee3d9b3948e45d6db87b56f24af05ef53590bf33eabc1b9698ac6d8d155ffd3</code></li>
+<li>当前部署文件 SHA-256（本页运行时计算）: <code id="live-sha" style="color:#00E5C3;">计算中…</code></li>
 </ul>
 </div>
+<script>
+// The record above is a 2026-05-29 snapshot of a file that no longer exists. Print the
+// hash of the bytes this page actually loaded, so "current" is computed, not typed.
+(async () => {
+  const el = document.getElementById('live-sha');
+  try {
+    const tag = document.querySelector('script[src*="ml-kem-768.js"]');
+    const buf = await (await fetch(tag.src)).arrayBuffer();
+    const d = await crypto.subtle.digest('SHA-256', buf);
+    el.textContent = Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) {
+    el.textContent = 'unavailable (' + (e && e.message ? e.message : e) + ')';
+  }
+})();
+</script>
 </body>
 </html>

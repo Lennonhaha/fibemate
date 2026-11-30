@@ -19,7 +19,7 @@
 //   node scripts/check-demo-drift.cjs --self-test  prove the gate can fail
 const fs = require('fs');
 const path = require('path');
-const { buildBrowserSource, assertStrictShape, SOURCE, TARGETS, REF_TARGETS, hash12, rewriteVersionRefs, checkVersionRefs } = require('./build-demo.js');
+const { buildBrowserSource, assertStrictShape, SOURCE, TARGETS, REF_TARGETS, STAMP_TARGETS, hash12, rewriteVersionRefs, checkVersionRefs, stampToken, checkToken } = require('./build-demo.js');
 
 function rel(p) { return path.relative(path.join(__dirname, '..'), p).split(path.sep).join('/'); }
 
@@ -72,6 +72,13 @@ if (process.argv.includes('--self-test')) {
     const okV = '<script src="/crypto/ml-kem-768.js?v=abcdef123456"></script>' +
         '\n<li>ml-kem-768.js &mdash; 4ee3d9b3...</li>';
     report(checkVersionRefs(okV, 'abcdef123456').length === 0, 'version gate accepts the current hash and ignores prose');
+
+    // 8. The homepage stamps only the current-hash region. A marker still holding the
+    //    previous build's hash is exactly the "historical record read as current" bug.
+    const staleToken = '存证快照 4ee3d9b3… · 当前 <!--kem-bundle-hash-->111111111111<!--/kem-bundle-hash-->';
+    report(checkToken(staleToken, 'abcdef123456').length === 1, 'hash marker gate reports a stale current-hash');
+    const okToken = '存证快照 4ee3d9b3… · 当前 <!--kem-bundle-hash-->abcdef123456<!--/kem-bundle-hash-->';
+    report(checkToken(okToken, 'abcdef123456').length === 0, 'hash marker gate accepts the current hash');
 
     process.exit(fails ? 1 : 0);
 }
@@ -178,6 +185,26 @@ for (const ref of REF_TARGETS) {
     }
 }
 
+for (const stamp of STAMP_TARGETS) {
+    const file = path.join(ROOT, stamp.file);
+    const bundle = path.join(ROOT, stamp.bundle);
+    if (!fs.existsSync(file) || !fs.existsSync(bundle)) {
+        console.error('MISSING ' + stamp.file);
+        drifted++;
+        continue;
+    }
+    const hash = hash12(fs.readFileSync(bundle));
+    const problems = checkToken(fs.readFileSync(file, 'utf8'), hash);
+    if (!problems.length) {
+        console.log('OK   ' + stamp.file + ' current-hash marker == ' + hash);
+        continue;
+    }
+    drifted++;
+    for (const p of problems) {
+        console.error('DRIFT ' + stamp.file + ':' + p.line + ' shows current hash ' + p.found + ', actual is ' + hash);
+    }
+}
+
 if (!drifted) process.exit(0);
 
 if (process.argv.includes('--fix')) {
@@ -194,6 +221,12 @@ if (process.argv.includes('--fix')) {
         const { html, count } = rewriteVersionRefs(fs.readFileSync(file, 'utf8'), freshHash.get(ref.bundle));
         if (count) fs.writeFileSync(file, html);
         console.log('stamped ' + count + ' reference(s) in ' + ref.file);
+    }
+    for (const stamp of STAMP_TARGETS) {
+        const file = path.join(ROOT, stamp.file);
+        const { html, count } = stampToken(fs.readFileSync(file, 'utf8'), freshHash.get(stamp.bundle));
+        if (count) fs.writeFileSync(file, html);
+        console.log('stamped ' + count + ' current-hash marker(s) in ' + stamp.file);
     }
     process.exit(0);
 }

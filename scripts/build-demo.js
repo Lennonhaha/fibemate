@@ -52,6 +52,12 @@ const REF_PATTERNS = [
     /(import\(\s*['"])([^"']*?ml-kem-768\.js)(\?v=[0-9a-f]+)?(['"]\s*\))/g,
 ];
 
+// The homepage evidence list is a 2026-05-29 snapshot. Its hashes are history and must
+// stay that way; the current bytes are stamped between the markers so the two do not
+// share one string that is read as "current evidence" and is wrong.
+const STAMP_TARGETS = [{ file: 'www/index.html', bundle: 'www/crypto/ml-kem-768.js' }];
+const STAMP_RE = /(<!--kem-bundle-hash-->)[0-9a-f]*(<!--\/kem-bundle-hash-->)/g;
+
 function hash12(buf) {
     return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12);
 }
@@ -66,6 +72,25 @@ function rewriteVersionRefs(html, hash) {
         });
     }
     return { html: out, count };
+}
+
+function stampToken(html, hash) {
+    let count = 0;
+    const out = html.replace(STAMP_RE, (m, open, close) => { count++; return open + hash + close; });
+    return { html: out, count };
+}
+
+function checkToken(html, hash) {
+    const problems = [];
+    html.split('\n').forEach((line, i) => {
+        const rx = new RegExp(STAMP_RE.source, 'g');
+        let m;
+        while ((m = rx.exec(line)) !== null) {
+            const found = line.slice(m.index + m[1].length, m.index + m[0].length - m[2].length);
+            if (found !== hash) problems.push({ line: i + 1, found: found || '(empty)' });
+        }
+    });
+    return problems;
 }
 
 // Pure so --self-test can prove it fails on a stale reference.
@@ -216,7 +241,18 @@ function main() {
         if (html !== before) fs.writeFileSync(file, html);
         console.log(`stamped ${count} reference(s) in ${ref.file} with ?v=${hash}`);
     }
+
+    for (const stamp of STAMP_TARGETS) {
+        const file = path.join(root, stamp.file);
+        const hash = hashes.get(stamp.bundle);
+        if (!hash) { console.error('no hash for ' + stamp.bundle); process.exitCode = 1; continue; }
+        const before = fs.readFileSync(file, 'utf8');
+        const { html, count } = stampToken(before, hash);
+        if (count === 0) { console.error('WARN no hash marker found in ' + stamp.file); continue; }
+        if (html !== before) fs.writeFileSync(file, html);
+        console.log(`stamped ${count} current-hash marker(s) in ${stamp.file} with ${hash}`);
+    }
 }
 
-module.exports = { buildBrowserSource, assertStrictShape, SOURCE, TARGETS, REF_TARGETS, hash12, rewriteVersionRefs, checkVersionRefs };
+module.exports = { buildBrowserSource, assertStrictShape, SOURCE, TARGETS, REF_TARGETS, STAMP_TARGETS, hash12, rewriteVersionRefs, checkVersionRefs, stampToken, checkToken };
 if (require.main === module) main();
