@@ -26,10 +26,16 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'served-tree-'));
 const www = path.join(root, 'www');
 fs.mkdirSync(www, { recursive: true });
 
+let mtimeTick = 0;
 function writeManifest(file, obj) {
   fs.writeFileSync(file, typeof obj === 'string' ? obj : JSON.stringify(obj), 'utf8');
-  // mtime granularity on some filesystems is 1s; make every write visibly newer.
-  const t = new Date(Date.now() + Math.floor(Math.random() * 1000) + 1000);
+  // mtime granularity on some filesystems is 1s, so each write is stamped a whole
+  // second later than the last. It used to be `Date.now() + random(0..1000) + 1000`,
+  // which is not monotonic: two writes in the same run could land with the second
+  // one older than the first, and the mtime-keyed cache would then serve the stale
+  // value — exactly the assertion below. CI caught it as a flake (#788's lint job);
+  // a random draw is not a clock.
+  const t = new Date(Date.now() + 1000 * (++mtimeTick));
   fs.utimesSync(file, t, t);
 }
 
