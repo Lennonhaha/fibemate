@@ -290,6 +290,50 @@ ok(modNeg(1) === Q - 1, 'modNeg(1) == q-1');
 }
 
 // ===========================================================================
+console.log('\n== polyToMsg coefficient contract ==');
+
+{
+  // The masking is correct only on canonical input. Pin the two thresholds from
+  // both sides — the window is strict on both ends, 833..2496 — so a future
+  // edit that shifts a boundary is caught here rather than by a browser quietly
+  // decoding the wrong bit.
+  const bitsOf = (v) => {
+    const f = new Int16Array(N).fill(v);
+    return K.polyToMsg(f);
+  };
+  const bit = (bytes, i) => (bytes[i >>> 3] >> (i & 7)) & 1;
+  ok(bit(bitsOf(833), 0) === 1, 'polyToMsg keeps 833 (first kept value)');
+  ok(bit(bitsOf(832), 0) === 0, 'polyToMsg drops 832 (strict lower bound)');
+  ok(bit(bitsOf(2496), 0) === 1, 'polyToMsg keeps 2496 (upper bound)');
+  ok(bit(bitsOf(2497), 0) === 0, 'polyToMsg drops 2497');
+  ok(bit(bitsOf(0), 0) === 0, 'polyToMsg drops 0');
+  ok(bit(bitsOf(Q - 1), 0) === 0, 'polyToMsg drops q-1');
+
+  // Canonical input must not trip the strict guard.
+  const canon = new Int16Array(N);
+  for (let i = 0; i < N; i++) canon[i] = (i * 37) % Q;
+  K.polyToMsg(canon);
+  ok(true, 'polyToMsg accepts canonical coefficients under strict flag');
+
+  // The guard is off by default and fires when switched on. Both facts are
+  // checked in a child process: the flag is read once at module load, so it
+  // cannot be flipped inside this process.
+  const { execFileSync } = require('child_process');
+  const srcPath = require.resolve('../src/ml-kem-768.js');
+  const probe = (env) => {
+    const code = 'const M=require(' + JSON.stringify(srcPath) + ');'
+      + 'const f=new Int16Array(256).fill(-1);'
+      + 'try{M.polyToMsg(f);console.log("NO_THROW")}catch(e){console.log("THROW:"+e.name)}';
+    return execFileSync(process.execPath, ['-e', code], {
+      encoding: 'utf8',
+      env: Object.assign({}, process.env, env),
+    }).trim();
+  };
+  ok(probe({}) === 'NO_THROW', 'polyToMsg does not throw by default (shipped path stays branchless)');
+  ok(probe({ FIBEMATE_KEM_STRICT: '1' }) === 'THROW:RangeError', 'polyToMsg rejects a negative coefficient when the guard is on');
+}
+
+// ===========================================================================
 console.log('\n' + (failures === 0
   ? `PASS  ${checks} checks, 0 failures`
   : `FAIL  ${checks} checks, ${failures} failures`));

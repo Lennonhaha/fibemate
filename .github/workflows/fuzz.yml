@@ -37,6 +37,11 @@ jobs:
         # 10000 runs at ~23 exec/s is ~7 minutes for the keygen harness since the
         # field layer became branchless (#786). The run count is the coverage
         # budget and stays fixed; only the wall clock allowance grows.
+        #
+        # Margin is thin: 600s / ~430s ≈ 1.4x. If exec/s drops again — anything
+        # that makes keygen slower, not just constant-time work — this is the
+        # first place to look, and raising it further means the coverage budget
+        # no longer fits the job. Do not silently cut -runs to get green.
         timeout-minutes: 10
 
   # Smoke test: verify all harnesses load without error

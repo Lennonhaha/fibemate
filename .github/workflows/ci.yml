@@ -585,6 +585,12 @@ jobs:
       - name: Check the census can fail
         run: node scripts/audit-ct-paths.cjs --self-test
 
+      # The browser bundle is generated from the package source. Without this, it
+      # silently keeps whatever field layer it was built with — #786 changed the
+      # reducer and www/demo kept the old one until the gate was added.
+      - name: The demo bundle is the current source
+        run: node scripts/check-demo-drift.cjs --smoke
+
   # --- Aggregate gate: did the jobs that were supposed to run, run? -------
   # GitHub counts a skipped required check as a pass, and only blocks on
   # cancelled when that exact context is required. On 2026-11-25 PR #703
