@@ -258,6 +258,9 @@ Two independent disclosures: (1) a timing evaluation of Falcon-512 secret-key de
 **Defensive publication — Zenodo, 2026-11-30.** *CBOM Identifier Decomposition and Multi-Device Read By Epoch Invariants.* Tianhe Liu. DOI [10.5281/zenodo.24687657](https://doi.org/10.5281/zenodo.24687657) · concept DOI [10.5281/zenodo.24687656](https://doi.org/10.5281/zenodo.24687656).
 Two mechanisms: (1) a CycloneDX BOM builder that parses registered identifiers — TLS cipher suites, supported groups, FFDHE groups, signature schemes, JWA values — into their constituent algorithms instead of enumerating whole strings, plus a suppression rule set that omits mentions rather than annotating them, because CycloneDX has no "not a use" marker; measured on the ShorList catalogue, recognition rose from 203 to 807 of 1,429 positive forms, wrong-family rows fell from 4 to 0 and false alarms on 172 decoys from 16 to 0. (2) The multi-device ReadBy epoch invariants that keep an unread badge and a sender's read state consistent when each is computed from a different device set, with seven tests, two of them controls. Code is quoted from pinned public commits; a third candidate with no implementation behind it was excluded, not written up.
 
+**Defensive publication — Zenodo, 2026-12-01.** *Fail-Closed Drift Gates and Red-Then-Green Gate Tests.* Tianhe Liu. DOI [10.5281/zenodo.24692419](https://doi.org/10.5281/zenodo.24692419) · concept DOI [10.5281/zenodo.24692418](https://doi.org/10.5281/zenodo.24692418).
+Two mechanisms: (1) a documentation-to-artefact drift gate with a six-state decision table that separates signal from verdict — incomparable shapes become `ambiguous`, unbacked claims become `unbound`, and only a bound out-of-tolerance pair becomes `drift`; the policy is explicit (`drift` / `review` / `none`), so missing evidence is never silently counted as agreement. (2) A red-then-green test discipline for the gate itself: the same corpus must fail before the document is corrected and pass after, because a green-only test also passes when the gate never fails. Code is quoted from a pinned public commit; measured output is red `drift=1 exit=1`, green `drift=0 exit=0`, suite 96/96.
+
 ---
 
 ## ⚡ Performance Benchmarks
@@ -643,6 +646,18 @@ Referencing the platform or the defensive publications:
   doi         = {10.5281/zenodo.24687657},
   url         = {https://doi.org/10.5281/zenodo.24687657},
   note        = {Concept DOI: 10.5281/zenodo.24687656}
+}
+
+@techreport{liu_fibemate_defensive_gates_2026,
+  author      = {Liu, Tianhe},
+  title       = {Defensive Publication: Fail-Closed Drift Gates and
+                 Red-Then-Green Gate Tests},
+  institution = {Zenodo},
+  year        = {2026},
+  month       = dec,
+  doi         = {10.5281/zenodo.24692419},
+  url         = {https://doi.org/10.5281/zenodo.24692419},
+  note        = {Concept DOI: 10.5281/zenodo.24692418}
 }
 
 @software{liu_fibemate_platform_2026,

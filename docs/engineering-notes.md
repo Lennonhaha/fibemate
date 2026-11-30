@@ -734,6 +734,22 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 **正解**
 按 B 方案改行为：`release-check` 去掉冻结条件，`publish` 改为 `if: ${{ vars.RELEASE_TRAIN_FROZEN != 'true' || inputs.draft == true }}`。冻结 + stable 草稿 → 构建并生成 draft；冻结 + tag push/dispatch（`draft=false`）→ publish skipped（灰色，不是 failure）。新增 `check-release-freeze-contract.cjs --self-test` 进 CI，断言四条：release-check 不含冻结、publish 的精确 guard、train 的 draft 例外、promote 仍被冻结拦住；自测会逐项变异文件并断言门禁能抓住回退。
 
+## 29. 三批防御性公开收官：每篇一个 DOI，各钉一个 commit
+
+**怎么发生的**
+2026-11-30 至 12-01，三批工程方法论依次发布到 Zenodo，每条独立记录（不点 New version）：Falcon-512 计时与混合降级不变式 `10.5281/zenodo.24686072`（concept `10.5281/zenodo.24686071`）、CBOM 标识符分解与多设备 ReadBy `10.5281/zenodo.24687657`（concept `10.5281/zenodo.24687656`）、漂移门禁与先红后绿测试 `10.5281/zenodo.24692419`（concept `10.5281/zenodo.24692418`）。三篇均为 Technical note、CC BY 4.0，creator 带 ORCID `0009-0009-1407-686X`。
+
+**当时的误判**
+把「发布完成」当成收口。实际还有三处没落地：`README.md` 只列了前两篇；官网「归档与引用」只列到负面结果报告；`verifact/README.md` 没有 DOI。DOI 存在但仓库不指向它，读者仍然找不到坐标。
+
+**判据**
+1. 每条 DOI 必须能在仓库里被指到：README 的 Publications 段与 Cite this work 的 BibTeX；工具线在自身 README 写 DOI。
+2. Related identifier 必须钉 `/tree/<sha>`，不能指仓库根——根会随 main 前进，DOI 就失去了「不会变的树」。
+3. 官网只做「归档与引用」的追加，不新增首页叙事；定性写 Defensive Publication，标注 prior art，不写安全声明。
+
+**正解**
+三篇统一落在：`README.md` 三条 + 三条 BibTeX；`www/index.html` 的归档列表三条；`docs/engineering-notes.md` 本条；`fibemate-tools/verifact/README.md` 写 Part 3 的 DOI。归档包与哈希：`FIBEMATE_Defensive_Publication_2026_CI_Gates.zip`，SHA-256 `b4f353b263bc9ac402903efe9078fc014e99d973adef6d5a7bbb8bdf09cd2a8f`。
+
 ## 附注：DCO 署名里的中文名 vs 纯 ASCII 硬闸门
 
 对外文本（PR body、commit message、release notes）走纯 ASCII 校验时，`Signed-off-by: 刘天赫 <research@fibemate.net>` 会被判 3 个非 ASCII 字符。
