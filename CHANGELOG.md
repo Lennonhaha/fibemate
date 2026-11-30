@@ -9,7 +9,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_Nothing yet._
+### Changed
+
+- **`pqc-kem`'s `byteEncode` no longer normalizes non-canonical coefficients.** It
+  used to take two `% Q` per coefficient before writing bits, so a coefficient of `q`
+  encoded exactly like `0`. It now writes the low `d` bits verbatim — exact on `[0, Q)`,
+  the only domain FIPS 203 produces — and `decompress` lost its `BigInt` multiply for
+  the same reason. This is a semantic change to an exported function: a caller that
+  handed it a non-canonical value now gets truncated bits instead of a reduced value.
+  No caller in this repository did, and the wire output of `encapsulate`/`decapsulate`
+  is unchanged (verified against the previous implementation in both interop
+  directions). Preconditions are documented on both functions and checked under
+  `FIBEMATE_KEM_STRICT`, which is test-only — enabling it in production would put a
+  branch on secret coefficients back into the shipped path. (#788)
+
+### Fixed
+
+- **`compress()` returned 16 for `x = q - 1` at `d = 4`,** which does not fit in four
+  bits. It divided with `BigInt` and clamped instead of wrapping; FIPS 203 has
+  `Compress_4(3328) = 0`. The downstream mask hid the value on the wire, so no
+  ciphertext changed, but the function was wrong about its own output range. It now
+  builds the quotient by restoring division (fixed `d` iterations of masked
+  shift/subtract) with a masked rounding carry, so it is also branchless and stays in
+  Smi range. (#788)
+- **The browser demo bundle shipped without strict mode.** `scripts/build-demo.js`
+  copied the source's `'use strict'` after the `Buffer` polyfill, where it is no longer
+  a directive — so every bundle test had been exercising non-strict behaviour. The
+  directive is hoisted into the IIFE and the builder now refuses to emit a bundle whose
+  first statement is not `'use strict'` (`check-demo-drift --self-test` proves that
+  check fails when the polyfill is reordered). (#787, #788)
+- **The served-tree cache test stamped manifests with `Date.now() + random(0..1000)`.**
+  Two random draws are not ordered, so the second write could be older than the first
+  and the mtime-keyed cache served the previous manifest — which is exactly what the
+  case asserts against. It now uses a monotonic counter. (#789)
 
 ## [3.3.4] - 2026-11-29
 
