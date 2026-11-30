@@ -8,27 +8,30 @@
  * scripts/tvla-summary.js, which regex-scans checked-in text files. It reported
  * PASS while the live test failed (|t| = 58-86 for NTT). See issue #510.
  *
- * This gate runs packages/fml-dsa/test/tvla-timing.test.js and applies an
- * expectation allowlist:
+ * Measurement protocol (issue #547, plan A - 2026-11-30):
  *
- *   - leaks that are documented (default: NTT and invNTT, both pure JS) pass,
- *     and say so
- *   - leaks not on the allowlist fail
- *   - a harness that produces no report fails
+ *   - ONE threshold: 4.5. The old second band ("fail only above 10") is gone.
+ *     A higher fail line made a noisy harness look green; if the ruler is
+ *     broken, fix the ruler, do not move the line.
+ *   - INCONCLUSIVE is a real verdict. The harness measures a control group
+ *     (same inputs twice) in every run; if the control itself crosses 4.5,
+ *     the environment was too noisy to judge and this gate exits 3. "Could not
+ *     measure" must never be reported as PASS.
+ *   - TRIPLICATE: the harness runs every test three times and fails only when
+ *     at least 2 of 3 runs cross the threshold. The median and max are printed.
  *
- * Two thresholds, deliberately:
- *   --warn-t  4.5  the published TVLA threshold; a crossing is reported loudly
- *   --fail-t  10   a crossing this far above is treated as a real regression
- * A single 5,000-sample run moves by a few units between machines (the same NTT
- * measured 58.12, 78.07 and 85.65 on three runs/two hosts, and 51.68-63.77 on
- * 2026-11-18), so failing at the exact 4.5 line would produce false reds on
- * unrelated primitives.
+ * The allowlist still covers the two documented pure-JS leaks (NTT and invNTT,
+ * recorded in docs/security-limitations.md 3.5). Everything else must be below
+ * 4.5 in the majority of runs.
  *
  * Usage:
- *   node scripts/tvla-live-gate.cjs                        # run and judge
- *   node scripts/tvla-live-gate.cjs --json-out=<path>      # also emit a report
- *   node scripts/tvla-live-gate.cjs --allow-leak=NTT,...   # replace the allowlist
- *   node scripts/tvla-live-gate.cjs --warn-only            # never exit 1 on leaks
+ *   node scripts/tvla-live-gate.cjs                          # run and judge
+ *   node scripts/tvla-live-gate.cjs --json-out=<path>        # also emit a report
+ *   node scripts/tvla-live-gate.cjs --allow-leak=NTT,...     # replace the allowlist
+ *   node scripts/tvla-live-gate.cjs --runs=3 --samples=5000  # protocol knobs
+ *   node scripts/tvla-live-gate.cjs --warn-only              # locate leaks, do not fail on them
+ *
+ * Exit codes: 0 pass / 1 undocumented leak / 2 usage / 3 INCONCLUSIVE
  */
 
 'use strict';
@@ -43,27 +46,48 @@ const TEST = path.join(ROOT, 'packages', 'fml-dsa', 'test', 'tvla-timing.test.js
 
 const DEFAULTS = {
   threshold: 4.5,
-  failT: 10,
   allow: ['NTT', 'invNTT'],
+  runs: 3,
+  samples: 5000,
 };
 
 function parseArgs(argv) {
-  const opts = { warnOnly: false, jsonOut: null, allow: DEFAULTS.allow.slice(), warnT: DEFAULTS.threshold, failT: DEFAULTS.failT };
+  const opts = {
+    warnOnly: false,
+    jsonOut: null,
+    allow: DEFAULTS.allow.slice(),
+    threshold: DEFAULTS.threshold,
+    runs: DEFAULTS.runs,
+    samples: DEFAULTS.samples,
+  };
   for (const arg of argv) {
     if (arg === '--warn-only') opts.warnOnly = true;
     else if (arg.startsWith('--json-out=')) opts.jsonOut = arg.slice('--json-out='.length);
     else if (arg.startsWith('--allow-leak=')) {
       opts.allow = arg.slice('--allow-leak='.length).split(',').map((s) => s.trim()).filter(Boolean);
-    } else if (arg.startsWith('--warn-t=')) opts.warnT = Number(arg.slice('--warn-t='.length));
-    else if (arg.startsWith('--fail-t=')) opts.failT = Number(arg.slice('--fail-t='.length));
-    else if (arg === '--help' || arg === '-h') opts.help = true;
+    } else if (arg.startsWith('--threshold=')) opts.threshold = Number(arg.slice('--threshold='.length));
+    else if (arg.startsWith('--runs=')) opts.runs = Number(arg.slice('--runs='.length));
+    else if (arg.startsWith('--samples=')) opts.samples = Number(arg.slice('--samples='.length));
+    else if (arg.startsWith('--fail-t=')) {
+      console.error('--fail-t is retired: the gate uses a single 4.5 threshold (issue #547 plan A).');
+      console.error('Use --threshold=<value> only if you are deliberately changing the protocol.');
+      process.exit(2);
+    } else if (arg === '--help' || arg === '-h') opts.help = true;
     else {
       console.error(`unknown argument: ${arg}`);
       process.exit(2);
     }
   }
-  if (!Number.isFinite(opts.warnT) || !Number.isFinite(opts.failT)) {
-    console.error('--warn-t and --fail-t must be numbers');
+  if (!Number.isFinite(opts.threshold) || opts.threshold <= 0) {
+    console.error('--threshold must be a positive number');
+    process.exit(2);
+  }
+  if (!Number.isFinite(opts.runs) || opts.runs < 1) {
+    console.error('--runs must be >= 1');
+    process.exit(2);
+  }
+  if (!Number.isFinite(opts.samples) || opts.samples < 100) {
+    console.error('--samples must be >= 100');
     process.exit(2);
   }
   return opts;
@@ -71,53 +95,78 @@ function parseArgs(argv) {
 
 /**
  * Decide the verdict from a parsed report. Pure function so the gate's own
- * failure path can be exercised without running a 20 s timing experiment.
+ * failure and inconclusive paths can be exercised without running a timing
+ * experiment.
  *
- * @param {{tests: Array<{name: string, t: number}>}} report
- * @param {{warnT: number, failT: number, allow: string[]}} opts
- * @returns {{exitCode: number, rows: Array, unexpected: Array, missing: string[]}}
+ * Accepts both the v3 report ({tests:[{name,t}]}) and the v2 gate/harness
+ * report ({tests:[{name,t,t_median,control_max,status}]}).
+ *
+ * @param {{tests: Array}} report
+ * @param {{threshold: number, allow: string[]}} opts
+ * @returns {{exitCode: number, rows: Array, unexpected: Array, inconclusive: Array, missing: string[]}}
  */
 function classify(report, opts) {
+  const threshold = opts.threshold === undefined ? DEFAULTS.threshold : opts.threshold;
   const allow = new Set(opts.allow);
   const rows = [];
   const unexpected = [];
+  const inconclusive = [];
 
   for (const test of report.tests) {
     const t = Number(test.t);
+    const status = test.status || null;
+    const controlMax = Number.isFinite(Number(test.control_max)) ? Number(test.control_max) : null;
     const allowed = allow.has(test.name);
-    let status;
-    if (allowed) {
-      status = t > opts.warnT ? 'expected-leak' : 'ok-improved';
-    } else if (t >= opts.failT) {
-      status = 'new-leak';
+    let verdict;
+
+    if (status === 'inconclusive' || (controlMax !== null && controlMax > threshold)) {
+      // An unmeasurable run is not a verdict, even for a documented leak: the
+      // report would be claiming evidence it does not have.
+      verdict = 'inconclusive';
+      inconclusive.push(test.name);
+    } else if (allowed) {
+      verdict = t > threshold ? 'expected-leak' : 'ok-improved';
+    } else if (status === 'fail' || t > threshold) {
+      verdict = 'new-leak';
       unexpected.push(test.name);
-    } else if (t > opts.warnT) {
-      status = 'warn';
     } else {
-      status = 'ok';
+      verdict = 'ok';
     }
-    rows.push({ name: test.name, t, status });
+
+    rows.push({
+      name: test.name,
+      t,
+      tMax: Number.isFinite(Number(test.t_max)) ? Number(test.t_max) : null,
+      controlMax,
+      status: verdict,
+    });
   }
 
   // Allowlisted primitives that are no longer leaking are good news, not a
-  // failure - but they should be reported so the allowlist can be retired.
+  // failure - but only when the whole triplicate stays below the line. A single
+  // quiet run must not suggest retiring a documented leak.
   const missing = opts.allow.filter((name) => {
     const row = rows.find((r) => r.name === name);
-    return !row || row.status === 'ok-improved';
+    if (!row) return true;
+    return row.status === 'ok-improved' && row.tMax !== null && row.tMax < threshold;
   });
 
-  const exitCode = unexpected.length > 0 ? 1 : 0;
-  return { exitCode, rows, unexpected, missing };
+  const exitCode = unexpected.length > 0 ? 1 : inconclusive.length > 0 ? 3 : 0;
+  return { exitCode, rows, unexpected, inconclusive, missing };
 }
 
-function runHarness() {
+function runHarness(opts) {
   const tmpReport = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tvla-live-')), 'report.json');
-  const res = spawnSync(process.execPath, [TEST, `--json=${tmpReport}`], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    timeout: 10 * 60 * 1000,
-    maxBuffer: 16 * 1024 * 1024,
-  });
+  const res = spawnSync(
+    process.execPath,
+    [TEST, `--json=${tmpReport}`, `--runs=${opts.runs}`, `--samples=${opts.samples}`],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: 30 * 60 * 1000,
+      maxBuffer: 32 * 1024 * 1024,
+    },
+  );
 
   if (!fs.existsSync(tmpReport)) {
     return {
@@ -129,8 +178,8 @@ function runHarness() {
   }
 
   const report = JSON.parse(fs.readFileSync(tmpReport, 'utf8'));
-  // The harness exits 1 when it sees any leak. That is expected here: this
-  // gate, not the harness, decides whether a leak is tolerated.
+  // The harness exits 1 when it sees a leak or an inconclusive run. That is
+  // expected here: this gate, not the harness, decides whether it is tolerated.
   if (res.status !== 0 && res.status !== 1) {
     return { ok: false, reason: `harness exited ${res.status}`, stdout: (res.stdout || '').slice(-2000) };
   }
@@ -140,16 +189,19 @@ function runHarness() {
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log('node scripts/tvla-live-gate.cjs [--json-out=<path>] [--allow-leak=NTT,...] [--warn-only] [--warn-t=4.5] [--fail-t=10]');
+    console.log(
+      'node scripts/tvla-live-gate.cjs [--json-out=<path>] [--allow-leak=NTT,...] [--warn-only] [--threshold=4.5] [--runs=3] [--samples=20000]',
+    );
     return 0;
   }
 
   console.log('TVLA live gate\n');
   console.log(`  harness:   ${path.relative(ROOT, TEST)}`);
-  console.log(`  threshold: |t| > ${opts.warnT} is reported, > ${opts.failT} fails`);
-  console.log(`  allowlist: ${opts.allow.length ? opts.allow.join(', ') || '(none)' : '(none)'}\n`);
+  console.log(`  protocol:  ${opts.runs} run(s), ${opts.samples} samples/group, control group A vs A'`);
+  console.log(`  threshold: |t| > ${opts.threshold} fails in the majority of runs; a control above it is INCONCLUSIVE`);
+  console.log(`  allowlist: ${opts.allow.length ? opts.allow.join(', ') : '(none)'}\n`);
 
-  const run = runHarness();
+  const run = runHarness(opts);
   if (!run.ok) {
     console.error(`  HARNESS FAILURE: ${run.reason}`);
     if (run.stdout) console.error(run.stdout);
@@ -162,11 +214,22 @@ function main() {
   const verdict = classify(report, opts);
 
   for (const row of verdict.rows) {
-    const label = row.status === 'new-leak' ? 'FAIL' : row.status === 'warn' ? 'WARN' : row.status === 'expected-leak' ? 'EXPECTED' : 'OK';
-    console.log(`  ${label.padEnd(9)} ${row.name.padEnd(20)} |t|= ${row.t.toFixed(2).padStart(7)}`);
+    const text =
+      row.status === 'new-leak'
+        ? 'FAIL'
+        : row.status === 'inconclusive'
+          ? 'INCONCLUSIVE'
+          : row.status === 'expected-leak'
+            ? 'EXPECTED'
+            : row.status === 'ok-improved'
+              ? 'IMPROVED'
+              : 'OK';
+    const max = row.tMax === null ? '' : `  max=${row.tMax.toFixed(2)}`;
+    const ctrl = row.controlMax === null ? '' : `  ctrl=${row.controlMax.toFixed(2)}`;
+    console.log(`  ${text.padEnd(12)} ${row.name.padEnd(20)} median |t|= ${row.t.toFixed(2).padStart(7)}${max}${ctrl}`);
   }
 
-  console.log(`\n  samples:   ${report.tests.map((t) => `${t.name}=${t.samples}`).join(', ')}`);
+  console.log(`\n  runs:      ${report.runs || opts.runs} (threshold ${report.threshold || opts.threshold})`);
   console.log(`  measured on ${report.node || process.version} / ${report.platform || process.platform}`);
 
   if (verdict.missing.length > 0) {
@@ -178,15 +241,30 @@ function main() {
       opts.jsonOut,
       JSON.stringify(
         {
-          schema: 'tvla-live-gate/v1',
+          schema: 'tvla-live-gate/v2',
           generated_at: new Date().toISOString(),
           node: report.node,
           platform: report.platform,
-          warn_t: opts.warnT,
-          fail_t: opts.failT,
+          threshold: opts.threshold,
+          runs: opts.runs,
+          samples_per_group: opts.samples,
           allowlist: opts.allow,
-          tests: verdict.rows.map((r) => ({ name: r.name, t: r.t, samples: (report.tests.find((t) => t.name === r.name) || {}).samples, status: r.status })),
+          tests: verdict.rows.map((r) => {
+            const src = report.tests.find((t) => t.name === r.name) || {};
+            return {
+              name: r.name,
+              samples: src.samples,
+              t: r.t,
+              t_median: r.t,
+              t_max: r.tMax,
+              control_max: r.controlMax,
+              breaches: src.breaches === undefined ? null : src.breaches,
+              runs: src.runs || null,
+              status: r.status,
+            };
+          }),
           unexpected: verdict.unexpected,
+          inconclusive: verdict.inconclusive,
           exit_code: verdict.exitCode,
         },
         null,
@@ -201,6 +279,12 @@ function main() {
     console.error(`\nTVLA LIVE GATE: FAIL - undocumented timing leak in ${verdict.unexpected.join(', ')}`);
     console.error('  If this is expected, declare it in docs/security-limitations.md and add it to the allowlist.');
     return opts.warnOnly ? 0 : 1;
+  }
+
+  if (verdict.inconclusive.length > 0) {
+    console.error(`\nTVLA LIVE GATE: INCONCLUSIVE - control group crossed ${opts.threshold} for ${verdict.inconclusive.join(', ')}`);
+    console.error('  The machine was too noisy to judge. Re-run on a quieter host; do not treat this as a pass.');
+    return 3;
   }
 
   console.log('\nTVLA LIVE GATE PASSED');

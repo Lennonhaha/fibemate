@@ -7,7 +7,11 @@
  * A gate whose failure path is never executed is how #510 happened: the summary
  * printed PASS every night because nothing ever fed it a failing input. These
  * cases drive both scripts through their real CLIs with fixtures and assert the
- * exit codes.
+ * exit codes, plus the gate classifier for the #547 plan A protocol:
+ *
+ *   - one threshold (4.5); a 6.0 crossing without the allowlist must FAIL
+ *   - majority-of-three decides a leak (2/3 crossings FAIL, 1/3 does not)
+ *   - an unstable control group is INCONCLUSIVE (exit 3), never PASS
  *
  *   node scripts/test-tvla-gates.cjs      # exit 0 = all cases behave
  */
@@ -39,11 +43,18 @@ function writeJson(name, tests) {
   fs.writeFileSync(
     file,
     JSON.stringify({
-      schema: 'tvla-timing/v1',
+      schema: 'tvla-timing/v2',
       node: process.version,
       platform: process.platform,
       threshold: 4.5,
-      tests: tests.map((t) => ({ name: t.name, samples: t.samples, t: t.t, leak: t.t > 4.5 })),
+      tests: tests.map((t) => ({
+        name: t.name,
+        samples: t.samples === undefined ? 5000 : t.samples,
+        t: t.t,
+        t_max: t.t_max === undefined ? t.t : t.t_max,
+        control_max: t.control_max === undefined ? null : t.control_max,
+        status: t.status === undefined ? null : t.status,
+      })),
       leaks: tests.filter((t) => t.t > 4.5).map((t) => t.name),
     }),
     'utf8',
@@ -58,7 +69,19 @@ function writeText(name, body) {
 }
 
 function runSummary(args) {
-  const res = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'tvla-summary.js'), ...args], { cwd: ROOT, encoding: 'utf8' });
+  const res = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'tvla-summary.js'), ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  return { code: res.status, out: (res.stdout || '') + (res.stderr || '') };
+}
+
+function runGate(args) {
+  const res = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'tvla-live-gate.cjs'), ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
   return { code: res.status, out: (res.stdout || '') + (res.stderr || '') };
 }
 
@@ -77,14 +100,14 @@ console.log('TVLA gate self-test\n');
     { name: 'NTT', samples: 5000, t: 60 },
     { name: 'modMul (Barrett)', samples: 5000, t: 2 },
   ]);
-  const r = runSummary([`--include=${f}`, '--min-samples=100', '--allow-leak=NTT']);
+  const r = runSummary([`--include=${f}`, `--min-samples=100`, '--allow-leak=NTT']);
   report('summary passes a documented leak with enough samples', r.code === 0 && /EXPECTED/.test(r.out), `exit=${r.code}`);
 }
 
 // --- summary: undocumented leak fails --------------------------------------
 {
   const f = writeJson('leak.json', [{ name: 'ctAdd+ctSub', samples: 5000, t: 50 }]);
-  const r = runSummary([`--include=${f}`, '--min-samples=100', '--allow-leak=NTT']);
+  const r = runSummary([`--include=${f}`, `--min-samples=100`, '--allow-leak=NTT']);
   report('summary fails an undocumented leak', r.code === 1 && /THRESHOLD BREACHED/.test(r.out), `exit=${r.code}`);
 }
 
@@ -94,25 +117,79 @@ console.log('TVLA gate self-test\n');
   report('summary fails when nothing measured', r.code === 1 && /NO EVIDENCE/.test(r.out), `exit=${r.code}`);
 }
 
-// --- live gate: classifier -------------------------------------------------
+// --- summary: an inconclusive measurement must not pass --------------------
+{
+  const f = writeJson('inconclusive.json', [
+    { name: 'modMul (Barrett)', samples: 15000, t: 1.2, status: 'inconclusive' },
+  ]);
+  const r = runSummary([`--include=${f}`, '--min-samples=100']);
+  report('summary fails an inconclusive measurement', r.code === 1 && /INCONCLUSIVE/.test(r.out), `exit=${r.code}`);
+}
+
+// --- live gate: classifier, #547 plan A protocol ---------------------------
 const { classify } = require('./tvla-live-gate.cjs');
-const opts = { warnT: 4.5, failT: 10, allow: ['NTT'] };
+const opts = { threshold: 4.5, allow: ['NTT'] };
 
 {
-  const v = classify({ tests: [{ name: 'NTT', t: 85 }, { name: 'modMul (Barrett)', t: 2 }] }, opts);
-  report('gate tolerates the documented NTT leak', v.exitCode === 0 && v.unexpected.length === 0 && v.rows[0].status === 'expected-leak', `exit=${v.exitCode}`);
+  const v = classify({ tests: [{ name: 'NTT', t: 85, status: 'fail' }] }, opts);
+  report(
+    'gate tolerates the documented NTT leak',
+    v.exitCode === 0 && v.unexpected.length === 0 && v.rows[0].status === 'expected-leak',
+    `exit=${v.exitCode}`,
+  );
 }
 {
-  const v = classify({ tests: [{ name: 'NTT', t: 85 }, { name: 'ctAdd+ctSub', t: 42 }] }, opts);
+  const v = classify({ tests: [{ name: 'NTT', t: 85, status: 'fail' }, { name: 'ctAdd+ctSub', t: 42, status: 'fail' }] }, opts);
   report('gate fails a new leak', v.exitCode === 1 && v.unexpected.join() === 'ctAdd+ctSub', `exit=${v.exitCode}`);
 }
 {
-  const v = classify({ tests: [{ name: 'NTT', t: 0.4 }] }, opts);
+  const v = classify({ tests: [{ name: 'NTT', t: 0.4, t_max: 0.4, status: 'pass' }] }, opts);
   report('gate reports a retired allowlist entry', v.exitCode === 0 && v.missing.includes('NTT'), `missing=${v.missing}`);
 }
 {
+  // A single quiet run is not enough to retire a documented leak.
+  const v = classify({ tests: [{ name: 'NTT', t: 4.4, t_max: 6.2, status: 'pass' }] }, opts);
+  report('one quiet run does not retire an allowlist entry', v.exitCode === 0 && v.missing.length === 0, `missing=${v.missing}`);
+}
+{
+  // 2 of 3 runs over the line -> FAIL. Before #547 this t=7 report passed
+  // because the fail line was 10; this case exists to make that regression red.
+  const v = classify({ tests: [{ name: 'modMul (Barrett)', t: 7, t_max: 8, status: 'fail' }] }, opts);
+  report('one 4.5 threshold: t=7 is a failure, not a warning', v.exitCode === 1 && v.unexpected.includes('modMul (Barrett)'), `exit=${v.exitCode}`);
+}
+{
+  // 1 of 3 runs over the line -> PASS, because the median is below.
+  const v = classify({ tests: [{ name: 'modMul (Barrett)', t: 1.2, t_max: 5.2, status: 'pass' }] }, opts);
+  report('majority rule: 1 of 3 crossings does not fail', v.exitCode === 0 && v.rows[0].status === 'ok', `exit=${v.exitCode}`);
+}
+{
+  const v = classify({ tests: [{ name: 'modMul (Barrett)', t: 1.2, control_max: 5.1, status: 'inconclusive' }] }, opts);
+  report(
+    'gate exits 3 when the control group crosses 4.5',
+    v.exitCode === 3 && v.inconclusive.join() === 'modMul (Barrett)',
+    `exit=${v.exitCode}`,
+  );
+}
+{
+  // No allowlist exemption: a documented leak measured on a broken ruler is
+  // still not evidence. This must be INCONCLUSIVE, not EXPECTED.
+  const v = classify({ tests: [{ name: 'NTT', t: 60, control_max: 5.5, status: 'inconclusive' }] }, opts);
+  report('allowlisted leak with an unstable control is still INCONCLUSIVE', v.exitCode === 3, `exit=${v.exitCode}`);
+}
+{
+  // Legacy report without a status field must still be judged at 4.5.
   const v = classify({ tests: [{ name: 'ctAdd+ctSub', t: 6 }] }, opts);
-  report('gate warns (not fails) just above the threshold', v.exitCode === 0 && v.rows[0].status === 'warn', `status=${v.rows[0].status}`);
+  report('legacy report: t=6 fails at the single 4.5 threshold', v.exitCode === 1, `exit=${v.exitCode}`);
+}
+{
+  const v = classify({ tests: [{ name: 'ctAdd+ctSub', t: 4.4 }] }, opts);
+  report('legacy report: t=4.4 passes', v.exitCode === 0 && v.rows[0].status === 'ok', `exit=${v.exitCode}`);
+}
+
+// --- live gate CLI: the forgiving 10 band cannot come back -----------------
+{
+  const r = runGate(['--fail-t=10']);
+  report('gate rejects the retired --fail-t=10 flag', r.code === 2 && /retired/.test(r.out), `exit=${r.code}`);
 }
 
 try {
