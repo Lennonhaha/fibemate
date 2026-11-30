@@ -562,6 +562,29 @@ jobs:
       - name: Check the claim inventory tag skipper can fail
         run: node scripts/claims/inventory.cjs --self-test
 
+  # --- Secret-dependent control flow census --------------------------------
+  # #547 removed the measured leaks on NTT/invNTT/modMul. The census keeps the
+  # remaining, deliberately-unfixed branch sites visible: every secret-dependent
+  # branch/modulo is classified once (inherent to FIPS 204 = accepted, fixable =
+  # tracked, envelope = must stay), and any new one fails the job instead of
+  # silently joining the codebase.
+  ct-census:
+    name: ct-census
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+
+      - name: Census matches the declared table
+        run: node scripts/audit-ct-paths.cjs
+
+      - name: Check the census can fail
+        run: node scripts/audit-ct-paths.cjs --self-test
+
   # --- Aggregate gate: did the jobs that were supposed to run, run? -------
   # GitHub counts a skipped required check as a pass, and only blocks on
   # cancelled when that exact context is required. On 2026-11-25 PR #703
@@ -574,7 +597,7 @@ jobs:
   all-checks:
     name: all-checks
     if: always()
-    needs: [gm-crossval, mlkem-kat, node-test, native-parity, bench, sbom, lint, docs-check, bom-check, cbom, claim-check, claim-coverage]
+    needs: [gm-crossval, mlkem-kat, node-test, native-parity, bench, sbom, lint, docs-check, bom-check, cbom, claim-check, claim-coverage, ct-census]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
