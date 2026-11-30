@@ -261,6 +261,8 @@ Two mechanisms: (1) a CycloneDX BOM builder that parses registered identifiers �
 **Defensive publication — Zenodo, 2026-12-01.** *Fail-Closed Drift Gates and Red-Then-Green Gate Tests.* Tianhe Liu. DOI [10.5281/zenodo.24692419](https://doi.org/10.5281/zenodo.24692419) · concept DOI [10.5281/zenodo.24692418](https://doi.org/10.5281/zenodo.24692418).
 Two mechanisms: (1) a documentation-to-artefact drift gate with a six-state decision table that separates signal from verdict — incomparable shapes become `ambiguous`, unbacked claims become `unbound`, and only a bound out-of-tolerance pair becomes `drift`; the policy is explicit (`drift` / `review` / `none`), so missing evidence is never silently counted as agreement. (2) A red-then-green test discipline for the gate itself: the same corpus must fail before the document is corrected and pass after, because a green-only test also passes when the gate never fails. Code is quoted from a pinned public commit; measured output is red `drift=1 exit=1`, green `drift=0 exit=0`, suite 96/96.
 
+**Upstream inclusion — ShorList, 2026-11-30.** The `cbom-tools` adapter was merged into [ShorList](https://github.com/shorlist/shorlist), an independent cryptographic-asset catalogue ([PR #4](https://github.com/shorlist/shorlist/pull/4), merge commit [`4b62731`](https://github.com/shorlist/shorlist/commit/4b62731)). The catalogue validated its 2,099 rows against the schema; on the quantum axis the adapter recognised 807 of 1,429 positive forms (56.5%) with 0 false alarms across 172 decoys, and the suite passed 198 tests at the merge head. Inclusion is not an audit: the maintainer reproduced the adapter's behaviour, not the scanner's output.
+
 ---
 
 ## ⚡ Performance Benchmarks

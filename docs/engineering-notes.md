@@ -750,6 +750,22 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 **正解**
 三篇统一落在：`README.md` 三条 + 三条 BibTeX；`www/index.html` 的归档列表三条；`docs/engineering-notes.md` 本条；`fibemate-tools/verifact/README.md` 写 Part 3 的 DOI。归档包与哈希：`FIBEMATE_Defensive_Publication_2026_CI_Gates.zip`，SHA-256 `b4f353b263bc9ac402903efe9078fc014e99d973adef6d5a7bbb8bdf09cd2a8f`。
 
+## 30. 上游收录是可核验的坐标，不是奖状
+
+**怎么发生的**
+2026-11-30，独立密码学资产目录 ShorList 合并了 `cbom-tools` 适配器（[PR #4](https://github.com/shorlist/shorlist/pull/4)，merge commit `4b62731`）。维护者复跑后给出：目录 2,099 行通过 schema 校验，`pytest` 198 passed，`ruff` 干净；量子轴上 807/1,429 正向形式（56.5%）、172 个诱饵误报 0。
+
+**当时的误判**
+差点把「被收录」写成「获得认证」或「第三方背书」。实际发生的是：维护者读了适配器代码、复现了解析行为、跑了自己仓库的测试；**他没有运行 `cbom-tools` 本身**，我们报告的扫描数字与指纹没有被对方复现。把收录写成审计，是一句一查就破的话。
+
+**判据**
+1. 收录看三样可核验物：PR 链接、merge commit、对方仓库里真实存在的文件与测试；不看「对方说了什么好话」。
+2. 引用数字必须能指回出处：56.5% 是 807/1,429，不是「2,099 条里 56.5%」——2,099 是目录行数，两个分母不能混。
+3. 明确写「收录 ≠ 认证」，并写清对方复现的边界（适配器行为，不是扫描器输出）。
+
+**正解**
+官网「进入外部生态」由两个上游改为三个，补 ShorList 条目并保留原有的如实标注；README 同步链接 PR 与 merge commit。对外只说三件事：收录、可复现的测试计数、对方明确声明的复现边界。
+
 ## 附注：DCO 署名里的中文名 vs 纯 ASCII 硬闸门
 
 对外文本（PR body、commit message、release notes）走纯 ASCII 校验时，`Signed-off-by: 刘天赫 <research@fibemate.net>` 会被判 3 个非 ASCII 字符。
