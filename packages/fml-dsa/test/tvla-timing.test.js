@@ -62,7 +62,6 @@ const SAMPLES = Math.max(100, Math.floor(argNumber('samples', 5000)));
 import {
   mean,
   median,
-  variance,
   welchT,
   trimmedWelch,
   sampleInterleaved,
