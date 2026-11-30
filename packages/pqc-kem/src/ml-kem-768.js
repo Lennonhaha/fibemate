@@ -94,21 +94,55 @@ function zeroizeI16(a) { for (let i = 0; i < a.length; i++) a[i] = 0; }
 function zeroizePolyVec(v) { for (let i = 0; i < v.length; i++) zeroizeI16(v[i]); }
 
 // ============================================================================
-// Modular arithmetic (Barrett reduction — safe for negative inputs)
+// Modular arithmetic — branchless, Smi-only.
+//
+// Every operand here is secret or derived from one, so none of these may branch,
+// divide, or leave the Smi range. Q = 3329 < 2^12, so a coefficient has 12 bits
+// and a shift-add ladder over those bits is exact:
+//
+//   acc += x & -(y & 1)            add x when the bit is set, without a branch
+//   acc -= Q & ~((acc - Q) >> 31)  reduce into [0, Q)
+//
+// modAdd accepts inputs in (-2Q, 2Q) — it is the one that can see two negatives
+// (a canonical value plus a CBD sample). modSub only ever sees canonical operands,
+// so its result stays in (-Q, Q) and one lift is exact. Both return [0, Q).
 // ============================================================================
-const _BAR_K = 24, BAR_MU = 5039;
-function modMulBarrett(a, b) {
-    const p = a * b;                         // exact in f64: p < 11,082,241 < 2^24
-    const q = Math.floor(p * BAR_MU / 16777216);
-    let r = p - q * 3329;
-    if (r >= 3329) r -= 3329;
-    if (r >= 3329) r -= 3329;
+function _canon(a) {
+    let r = a | 0;
+    r += Q & (r >> 31);
+    r -= Q & ~((r - Q) >> 31);
     return r;
 }
-function modAdd(a, b) { const r = ((a|0)+(b|0)); return r >= Q ? r-Q : r; }
-function modSub(a, b) { const r = ((a|0)-(b|0)); return r < 0 ? r+Q : r; }
-function modMul(a, b) { return modMulBarrett(((a|0)%Q+Q)%Q, ((b|0)%Q+Q)%Q); }
-function modNeg(a) { const na = ((a|0)%Q+Q)%Q; return na ? Q-na : 0; }
+
+function modAdd(a, b) {
+    let r = (a | 0) + (b | 0);
+    r += Q & (r >> 31);
+    r += Q & (r >> 31);
+    r -= Q & ~((r - Q) >> 31);
+    r -= Q & ~((r - Q) >> 31);
+    return r;
+}
+function modSub(a, b) {
+    let r = (a | 0) - (b | 0);   // (-Q, Q) for canonical a, b
+    r += Q & (r >> 31);
+    return r;
+}
+function modMul(a, b) {
+    let x = _canon(a), y = _canon(b), acc = 0;
+    for (let i = 0; i < 12; i++) {
+        acc += x & -(y & 1);
+        acc -= Q & ~((acc - Q) >> 31);
+        x += x;
+        x -= Q & ~((x - Q) >> 31);
+        y >>= 1;
+    }
+    return acc;
+}
+function modNeg(a) {
+    const n = _canon(a);
+    const nz = (n | -n) >> 31;   // -1 when n != 0
+    return (Q - n) & nz;
+}
 
 // ============================================================================
 // NTT / iNTT — 1:1 with @noble/curves FFTCore (genCrystals Kyber mode)
