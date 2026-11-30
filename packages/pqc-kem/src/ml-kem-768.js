@@ -235,13 +235,16 @@ function sha3_512(d) {
 function shake128(d, len) {
   try { return require('crypto').createHash('shake128', { outputLength: len }).update(new Uint8Array(d)).digest(); } catch (_e) {}
   const n = nobleSha3();
-  if (n && typeof n.shake128 === 'function') return n.shake128(new Uint8Array(d), len);
+  // @noble/hashes v2 takes XOF length as an options object; passing a number threw
+  // "opts expected object" on the only path a browser can take. Node never noticed
+  // because node:crypto always answered first.
+  if (n && typeof n.shake128 === 'function') return n.shake128(new Uint8Array(d), { dkLen: len });
   throw noSha3Backend('shake128');
 }
 function shake256(d, len) {
   try { return require('crypto').createHash('shake256', { outputLength: len }).update(new Uint8Array(d)).digest(); } catch (_e) {}
   const n = nobleSha3();
-  if (n && typeof n.shake256 === 'function') return n.shake256(new Uint8Array(d), len);
+  if (n && typeof n.shake256 === 'function') return n.shake256(new Uint8Array(d), { dkLen: len });
   throw noSha3Backend('shake256');
 }
 

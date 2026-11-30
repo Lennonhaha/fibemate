@@ -209,9 +209,12 @@ async function init() {
   btn.disabled = true; st.textContent = 'Loading…';
 
   try {
-    // Load standalone browser bundle
-    const mod = await import('./ml-kem-768.js');
-    MLKEM = mod.default || mod;
+    // The bundle is a classic script that assigns window.MLKEM768. import() runs it
+    // for that side effect but yields an empty module namespace, so read the global —
+    // `mod.default || mod` looked reasonable and silently produced "missing exports".
+    await import('./ml-kem-768.js');
+    MLKEM = window.MLKEM768;
+    if (!MLKEM) throw new Error('bundle loaded but did not set window.MLKEM768');
     st.textContent = `✅ Loaded · v3.3.3 · Q=${MLKEM.PUBLIC_KEY_BYTES ? 'OK' : 'PARTIAL'}`;
     st.className = '';
 
