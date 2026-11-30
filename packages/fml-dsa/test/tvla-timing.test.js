@@ -56,97 +56,16 @@ function argNumber(name, fallback) {
 const RUNS = Math.max(1, Math.floor(argNumber('runs', 3)));
 const SAMPLES = Math.max(100, Math.floor(argNumber('samples', 5000)));
 
-function timeNS(fn) {
-  const t0 = process.hrtime.bigint();
-  fn();
-  return Number(process.hrtime.bigint() - t0);
-}
-
-function mean(s) {
-  return s.reduce((a, v) => a + v, 0) / s.length;
-}
-
-function median(s) {
-  const sorted = [...s].sort((a, b) => a - b);
-  const mid = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
-function variance(s) {
-  const m = mean(s);
-  return s.reduce((acc, v) => acc + (v - m) ** 2, 0) / (s.length - 1);
-}
-
-/** Unpaired Welch t - the classic TVLA statistic. Kept for the report. */
-function welchT(sA, sB) {
-  const nA = sA.length;
-  const nB = sB.length;
-  const meanA = mean(sA);
-  const meanB = mean(sB);
-  const se = Math.sqrt(variance(sA) / nA + variance(sB) / nB);
-  if (se === 0) return { t: 0, meanA, meanB };
-  return { t: Math.abs(meanA - meanB) / se, meanA, meanB };
-}
-
-/**
- * Symmetric trim: keep the middle 99% of a timing sample.
- *
- * At ~100 ns per call a single GC pause or scheduler preemption lands as a
- * millisecond outlier and inflates the standard deviation by 5x. Trimming both
- * tails keeps the location shift a leak produces while removing the spikes.
- */
-function trimBoth(arr, frac) {
-  const sorted = [...arr].sort((a, b) => a - b);
-  const cut = Math.floor(sorted.length * frac);
-  return sorted.slice(cut, sorted.length - cut);
-}
-
-function trimmedWelch(x, y, trim = 0.005) {
-  const tx = trimBoth(x, trim);
-  const ty = trimBoth(y, trim);
-  const w = welchT(tx, ty);
-  return { t: w.t, meanA: w.meanA, meanB: w.meanB, dropped: x.length + y.length - tx.length - ty.length };
-}
-
-// All six orders: every group occupies each position exactly once per cycle,
-// so no group gets a fixed first/last advantage.
-const ORDERS = [
-  ['A', 'Ap', 'B'],
-  ['A', 'B', 'Ap'],
-  ['B', 'A', 'Ap'],
-  ['B', 'Ap', 'A'],
-  ['Ap', 'A', 'B'],
-  ['Ap', 'B', 'A'],
-];
-
-const CHUNK = 100;
-
-/**
- * Measure all groups in short interleaved chunks.
- *
- * Block designs are invalid for wall-clock timing: a 5,000-sample block runs at
- * a different CPU frequency than the next one, and with n that large even 0.5%
- * drift produces |t| > 10. That is what the old harness was measuring - and why
- * the same test read 58, 78 and 85 on three runs.
- */
-function sampleInterleaved(fns, n, offset) {
-  const keys = Object.keys(fns);
-  for (const key of keys) {
-    for (let i = 0; i < Math.max(50, n * 0.02); i++) fns[key]();
-  }
-  const out = {};
-  for (const key of keys) out[key] = new Float64Array(n);
-  for (let start = 0; start < n; start += CHUNK) {
-    const order = ORDERS[(Math.floor(start / CHUNK) + offset) % ORDERS.length];
-    const end = Math.min(n, start + CHUNK);
-    for (let i = start; i < end; i++) {
-      for (const key of order) out[key][i] = timeNS(fns[key]);
-    }
-  }
-  const groups = {};
-  for (const key of keys) groups[key] = Array.from(out[key]);
-  return groups;
-}
+// Statistics live in scripts/lib/tvla-stats.cjs so the Falcon decode experiment
+// (scripts/falcon-decode-tvla.cjs) measures with the same ruler instead of
+// growing a second Welch implementation.
+import {
+  mean,
+  median,
+  welchT,
+  trimmedWelch,
+  sampleInterleaved,
+} from '../../../scripts/lib/tvla-stats.cjs';
 
 function measure(test) {
   const runs = [];
