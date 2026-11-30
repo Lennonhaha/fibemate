@@ -109,7 +109,13 @@ function buildBrowserSource() {
         + '  throw new Error(\'module not available in the browser bundle: \' + id);\n'
         + '}\n'
         + body
-        + '\nwindow.MLKEM768 = MLKEM768;\n'
+        // Guarded: scripts/kat-quick.js does require('www/crypto/ml-kem-768.js') in
+        // Node and reads the module exports, and an unguarded window assignment was
+        // a ReferenceError there (KAT-Regression caught it on the first PR that
+        // generated the file). A browser bundle that cannot be required is still a
+        // browser bundle; one that cannot be read by the KAT harness is a dead gate.
+        + 'if (typeof window !== \'undefined\') window.MLKEM768 = MLKEM768;\n'
+        + 'if (typeof module !== \'undefined\' && module.exports) module.exports = MLKEM768;\n'
         + '})();\n';
 
     // Check the shape, not the intent. Reordering the polyfill is a one-line edit

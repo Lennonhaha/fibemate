@@ -1290,6 +1290,6 @@ const MLKEM768 = {
 };
 
 if(typeof module!=='undefined'&&module.exports)module.exports=MLKEM768;
-
-window.MLKEM768 = MLKEM768;
+if (typeof window !== 'undefined') window.MLKEM768 = MLKEM768;
+if (typeof module !== 'undefined' && module.exports) module.exports = MLKEM768;
 })();
