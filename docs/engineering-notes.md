@@ -700,6 +700,40 @@ append 工具返回 `before=1364`，第一反应是「统计口径变了」，�
 
 一个操作教训：Zenodo 的富文本编辑器会把粘贴进去的 HTML 当纯文本转义，页面上显示的是 `&lt;p&gt;` 这样的标签源码；描述要按纯文本贴，需要加粗就用编辑器按钮。修描述不改 DOI、也不产生新版本，但它是发布后才发现的问题——**发布前该在页面上看一眼渲染结果，而不是只看字段是否填满**。
 
+## 27. 草稿 tag 的「按名兜底」是假绿入口
+
+**怎么发生的（2026-12-01）**
+v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases/tags/<tag>` 查草稿，查不到就列 releases，按 `name`（还带 `includes` 子串）兜底。一次改标题的 PATCH 没带 `tag_name`，GitHub 把草稿重置为 `untagged-...`；promote 按 name 匹配到该草稿，把 untagged tag 就地发布。修复见 fibemate-tauri PR #135。
+
+**当时的误判**
+以为「name 对上了就是同一个草稿」。name 是运营可改的标签；`tag_name` 与 `target_commitish` 才是产物被构建时的坐标。
+
+**判据**
+1. 门禁只能用坐标匹配：tag（以及 target commit）。tag 不匹配 = fail，不猜、不兜底。
+2. name 匹配只能用于「解释为什么没找到」，不能用于「决定放行」。找到同名但 tag 不同的草稿时，报 `TAG_MISMATCH` 并拒绝。
+3. 子串匹配更糟：`v3.3.2` 会命中 `v3.3.20`。任何「像」都不构成坐标。
+4. 拒绝时必须 exit 1，并打印 `draft tag does not match the requested tag; refusing to promote`；不要退化成 API error（exit 2），否则「找不到」与「被门禁拦下」混在一起。
+
+**正解**
+`check-draft-baseline.cjs` 删除按 name 兜底的分支，只接受 `tag_name == requested tag`。`--self-test` 增加负向用例：fixture 里放 `tag_name=untagged-... / name=v3.3.20`，修复前退 0（ALIGNED），修复后退 1；再加一条 `v3.3.2` 不匹配 `v3.3.20` 的子串回归。PATCH 草稿时必须带 `tag_name` 和 `target_commitish`。
+
+## 28. 注释与行为不符，也是缺陷
+
+**怎么发生的（2026-12-01）**
+`release-train.yml` 头部写「冻结仍可构建 draft」，但 `release.yml` 的 `release-check` 也吃 `RELEASE_TRAIN_FROZEN`，于是整条 workflow 被跳过，draft 根本不会生成。注释描述的是设计意图，行为却是另一套；两者不一致时没有任何门禁会红。修复见 fibemate-tauri PR #136。
+
+**当时的误判**
+把注释当成了事实，没去读真正生效的 `if:`。验证发布路径时只看了 workflow 的注释和 job 名称，没有把「谁会跑、谁被跳过」按输入逐行列出来。
+
+**判据**
+1. 注释写设计意图，行为必须与之一致；不一致时，要么改行为，要么改注释，不能放着不管。
+2. 冻结的语义是「不发布」，不是「不构建」：`release-check` 不应读冻结变量；发布动作（`publish`）才该被拦。
+3. 判断条件要看覆盖矩阵：`draft=true/false` × `frozen=true/false`，每一格写清哪个 job 跑、哪个跳。
+4. 运行时验证若被禁止，就用结构化契约门禁把条件钉住，并在 PR 里写明「未触发 runtime」——不要把静态断言说成运行时证明。
+
+**正解**
+按 B 方案改行为：`release-check` 去掉冻结条件，`publish` 改为 `if: ${{ vars.RELEASE_TRAIN_FROZEN != 'true' || inputs.draft == true }}`。冻结 + stable 草稿 → 构建并生成 draft；冻结 + tag push/dispatch（`draft=false`）→ publish skipped（灰色，不是 failure）。新增 `check-release-freeze-contract.cjs --self-test` 进 CI，断言四条：release-check 不含冻结、publish 的精确 guard、train 的 draft 例外、promote 仍被冻结拦住；自测会逐项变异文件并断言门禁能抓住回退。
+
 ## 附注：DCO 署名里的中文名 vs 纯 ASCII 硬闸门
 
 对外文本（PR body、commit message、release notes）走纯 ASCII 校验时，`Signed-off-by: 刘天赫 <research@fibemate.net>` 会被判 3 个非 ASCII 字符。
