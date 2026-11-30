@@ -128,7 +128,7 @@ const RULES = [
   {
     id: 'kem-polytomsg-mask',
     file: 'packages/pqc-kem/src/ml-kem-768.js',
-    re: /const lo=\(832-x\)>>31;/,
+    re: /const lo = \(832 - x\) >> 31;/,
     expect: 1,
     klass: 'fixed',
     note: 'polyToMsg compares both thresholds with masks, writes with a masked OR',

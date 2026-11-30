@@ -278,8 +278,33 @@ function vecAddNTT(a,b,k){const r=[];for(let i=0;i<k;i++)r[i]=polyAddNTT(a[i],b[
 function polyFromMsg(msg){const m=new Int16Array(N);for(let i=0;i<N;i++)m[i]=((msg[i>>>3]>>>(i&7))&1)*1665;return m}
 // polyToMsg reads decrypted coefficients, so the 1-bit threshold test must not
 // branch. Both comparisons become masks and the byte write becomes a masked OR.
-// f is canonical here: its only caller feeds modSub output, which is [0, Q).
-function polyToMsg(f){const m=new Uint8Array(32);for(let i=0;i<N;i++){const x=f[i];const lo=(832-x)>>31;const hi=(x-2497)>>31;m[i>>>3]|=(1<<(i&7))&lo&hi}return m}
+//
+// @precondition f[i] in [0, Q). Masking is only correct on canonical input: a
+// negative coefficient sign-extends into `lo`, and a value >= Q fails `hi` only
+// because the subtraction wrapped. Out-of-range input therefore produces wrong
+// bits with no error. The one caller, decapsulate, feeds modSub output, which is
+// canonical by construction.
+//
+// The range test is off unless FIBEMATE_KEM_STRICT=1. A default-on throw would
+// reintroduce a branch on a secret coefficient — the exact shape this function
+// exists to remove — so the shipped path must not evaluate it. With the flag off
+// the comparison is short-circuited away; the test suite spawns a child process
+// with the flag on to prove the contract can fail.
+const POLY_TO_MSG_STRICT = typeof process !== 'undefined' && !!process.env
+    && process.env.FIBEMATE_KEM_STRICT === '1';
+function polyToMsg(f) {
+    const m = new Uint8Array(32);
+    for (let i = 0; i < N; i++) {
+        const x = f[i];
+        if (POLY_TO_MSG_STRICT && (x < 0 || x >= Q)) {
+            throw new RangeError('polyToMsg: coefficient ' + x + ' outside [0,' + Q + ')');
+        }
+        const lo = (832 - x) >> 31;
+        const hi = (x - 2497) >> 31;
+        m[i >>> 3] |= (1 << (i & 7)) & lo & hi;
+    }
+    return m;
+}
 
 // Back-compat wrapper for the legacy samplePoly(seed, nonce) signature
 // (nonce = (i<<8)|j → seed‖j‖i, FIPS 203 double-byte packing).

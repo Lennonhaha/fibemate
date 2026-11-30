@@ -46,6 +46,7 @@ if (typeof Int16Array === 'undefined') { window.Int16Array = Int16Array; }
 function buildBrowserSource() {
     const src = fs.readFileSync(SOURCE, 'utf8');
     return ''
+        + '// SPDX-License-Identifier: GPL-3.0-only\n'
         + '// ML-KEM-768 (FIPS 203) — Browser-compatible standalone\n'
         + '// Auto-generated from packages/pqc-kem/src/ml-kem-768.js\n'
         + '(function() {\n'
