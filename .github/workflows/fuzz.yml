@@ -34,7 +34,10 @@ jobs:
 
       - name: Fuzz ${{ matrix.harness }}
         run: npx jazzer fuzz/${{ matrix.harness }}.js -- -runs=10000 -max_len=4096
-        timeout-minutes: 5
+        # 10000 runs at ~23 exec/s is ~7 minutes for the keygen harness since the
+        # field layer became branchless (#786). The run count is the coverage
+        # budget and stays fixed; only the wall clock allowance grows.
+        timeout-minutes: 10
 
   # Smoke test: verify all harnesses load without error
   load-check:
