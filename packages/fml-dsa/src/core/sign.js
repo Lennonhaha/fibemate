@@ -13,7 +13,13 @@ import { encodeSig } from './encode.js';
 import { keygen } from './keygen.js';
 import { selftestConsole } from './selftest-log.js';
 
-const modAbs = v => v <= (Q >> 1) ? v : Q - v;
+// min(v, Q-v) for v in [0, Q): the comparison has to stay a mask, because v is a
+// secret coefficient. (Q>>1) is (Q-1)/2, so "v <= (Q>>1)" is exactly "2v < Q".
+const modAbs = v => {
+  const m = (Q - 2 * v) >> 31;   // -1 when 2v > Q, else 0
+  return (v & ~m) | ((Q - v) & m);
+};
+// Domain note: callers only pass values already in [0, Q).
 const modQ = v => { v %= Q; return v < 0 ? v + Q : v; };
 
 export function sign(sk, msg, ctx = new Uint8Array(0), paramSet = 'ML-DSA-65', rnd = null) {
@@ -65,7 +71,9 @@ export function sign(sk, msg, ctx = new Uint8Array(0), paramSet = 'ML-DSA-65', r
     // Step 6: y ← ExpandMask(ρ'', κ), κ advances by ℓ per attempt (FIPS 204 Alg 7).
     const y = expandMask(rhoPrime, kappa, paramSet);
     kappa += l;
-    for (const p of y) for (let j = 0; j < N; j++) if (p[j] < 0) p[j] += Q;
+    // y comes out of ExpandMask in [-gamma1, gamma1]; lift it into [0, Q) with a mask
+    // instead of a per-coefficient branch.
+    for (const p of y) for (let j = 0; j < N; j++) p[j] += Q & (p[j] >> 31);
 
     // Step 7: w ← A·y  (NTT domain), then convert → normal
     const wNtt = matVecMulNtt(A, vecNtt(y));

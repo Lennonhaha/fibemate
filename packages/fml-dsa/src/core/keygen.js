@@ -66,7 +66,8 @@ export function keygen(paramSet = 'ML-DSA-65', zetaSeed) {
   const s2 = s2_raw.map((p) => Int32Array.from(p));
 
   // Normalize: expandS outputs [-η,η], arithmetic requires [0,Q)
-  const normalize = (v) => { for (const p of v) for (let j = 0; j < 256; j++) if (p[j] < 0) p[j] += 8380417; };
+  // The lift is a mask, not a branch: the sign of every coefficient is secret.
+  const normalize = (v) => { for (const p of v) for (let j = 0; j < 256; j++) p[j] += 8380417 & (p[j] >> 31); };
   normalize(s1_raw);
   normalize(s2_raw);
 
