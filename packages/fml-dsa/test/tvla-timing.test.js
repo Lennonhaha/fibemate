@@ -60,15 +60,11 @@ const SAMPLES = Math.max(100, Math.floor(argNumber('samples', 5000)));
 // (scripts/falcon-decode-tvla.cjs) measures with the same ruler instead of
 // growing a second Welch implementation.
 import {
-  timeNS,
   mean,
   median,
   variance,
   welchT,
-  trimBoth,
   trimmedWelch,
-  ORDERS,
-  CHUNK,
   sampleInterleaved,
 } from '../../../scripts/lib/tvla-stats.cjs';
 
