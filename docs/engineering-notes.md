@@ -615,6 +615,50 @@ append 工具返回 `before=1364`，第一反应是「统计口径变了」，�
 **正解**
 把「坐标」写进名字：`verifact-verify-<commit7>-step<k>-<purpose>.json`，最后一份加 `final`。本次的补救是给六个产物补了对照表（哪个 commit、哪个 step、drift 多少）并写进 PR 正文，使读者不必靠序号猜。一句话：**序号只证明跑过，不证明跑的是哪一版；名字里没有 commit 和 step，就没有坐标。**
 
+## 24. 开源库 Adapter/集成贡献自检清单（v1.0）
+
+**怎么发生的（2026-11-30）**
+给 ShorList 提交 cbom-tools adapter（`shorlist/shorlist#4`），维护者按 P0×3 + P1×2 打回：版本串在「非 `node <script>`」的解析路径上变成 `cbom-tools unknown`，而这个串**进入 run fingerprint**；缺 parse 测试、也没注册进 `test_all_adapters_registered`；docstring 描述的还是上一个版本的行为；PR 正文写着「per-adapter JSON reads run inside Linux containers」，而读取实际发生在宿主 Python 进程里。五条里有三条不是代码写错，是**结论没有坐标**。
+
+**当时的误判**
+把「本地跑通了」当成「别人的机器上可复现」：版本串只走过唯一一条我测过的路径；编码只在 Linux（UTF-8 默认）上验过，没在 cp936 上跑；docstring 与 scanner 版本一起老化而没人对账；PR 正文里那句概括（"reads run in containers"）比代码更难被 review 抓到，却是别人读这个 PR 的第一手依据。
+
+**判据（五维，提交前逐条自查；每条都要能指出证据坐标）**
+
+一、版本解析
+
+1. 每条解析路径都产出同一个版本串：命令自带、PATH、显式 `--command`、包管理器（`npx` / `uvx`）。写不出四条路径的实测输出，就是没测。
+2. 版本串必须来自被测程序自己的 CLI 或元数据，不许硬编码，不许从文件名猜。
+3. 绝不向「同名但不是入口点」的脚本传 `--version`：先实测该 flag 的行为再决定问谁。实例：`cbom-scan.cjs --version` 不是版本查询，它会把当前目录整份扫一遍并把整个 BOM 打到 stdout，只有 `cli.cjs --version` 打印 `cbom-tools 0.3.3`。
+4. 版本串、命令、扫描器路径是否进入结果指纹，必须先确认；进入的字段一律当证据对待（`unknown` 是能悄悄改掉指纹的那种失败）。
+
+二、测试覆盖
+
+5. 每个 adapter 三个最小用例：parse（多种类型 + 无行号的 occurrence）、注册表包含自己、版本解析（stub 子进程）。缺哪个，写清楚为什么缺。
+6. 新增 adapter 必须同时改 `test_all_adapters_registered` 的期望集合，否则「注册了」只是运行时事实，不是测试事实。
+7. 断言钉具体值（family / role / size / 行号），不要只断言「非空」。
+
+三、编码安全
+
+8. 所有文本 I/O 显式 `encoding="utf-8"`。默认值随 locale 走，cp936 / cp1252 宿主会在别人机器上炸（`read_text()` 在 cp936 上遇 UTF-8 字节直接 `UnicodeDecodeError`）。
+9. 两类文本区别对待：**数据**（JSON / BOM）有固定编码契约 → 强制 UTF-8；**诊断**（编译器 / 扫描器消息）随环境变 → 保留本地编码或 `errors="replace"`，别为了整齐把它变成乱码。这一条决定了「哪些文件该改、哪些不该改」，不是风格问题。
+10. 跨运行时共享的文件（浏览器 bundle、CLI、容器产物）要分别在真实运行时里验；shim 提供的能力必须是生产里也存在的能力。
+
+四、文档一致性
+
+11. docstring 首行写明「针对哪个版本」，并与 scanner 的 CHANGELOG 对账；版本升了没对账 = 文档在撒谎。
+12. 行为描述必须能在代码里指到行（哪个函数、哪一行）；指不到的句子是承诺，不是描述。
+13. 删掉代码里不存在的 fallback 承诺（docstring 写了 `node --eval` 回退，代码里根本没有这条路径）。
+
+五、可复现性
+
+14. 提交的 run 必须能由第三方用同一条命令重跑：命令里带精确版本（`npx --yes pkg@1.2.3` / `uvx pkg@x.y.z`），并给出 tarball integrity；不依赖本机路径。
+15. 包管理器装的临时树对 `shutil.which` 不可见（npx / uvx），版本查询必须问同一个 spec，否则「pin 了版本」和「版本 unknown」会同时成立。
+16. 结果文件由谁的 generator 产出，提前说清；不要把自己的产物塞进对方的 `results/`。
+
+**正解**
+把这份清单当 PR 提交前的机械闸门，而不是记忆点：每条都要能贴出坐标（命令输出、测试名、文件行号、run 链接）。本次落点：`_version()` 四级回退（package.json → 命令自带 `cbom-tools` → PATH → pinned npx spec）、4 组新测试、docstring 改到 0.3.3、9 处文本 I/O 补 `encoding="utf-8"`、pin 到 `cbom-tools@0.3.3` + npm integrity。一句话：**「我测过了」不是判据，「在哪台机器、哪个版本、哪条路径上测过」才是。**
+
 ## 附注：DCO 署名里的中文名 vs 纯 ASCII 硬闸门
 
 对外文本（PR body、commit message、release notes）走纯 ASCII 校验时，`Signed-off-by: 刘天赫 <research@fibemate.net>` 会被判 3 个非 ASCII 字符。
