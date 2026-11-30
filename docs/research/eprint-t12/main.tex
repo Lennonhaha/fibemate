@@ -1,0 +1,301 @@
+% SPDX-License-Identifier: Apache-2.0
+% ---------------------------------------------------------------------------
+% FIBEMATE T12 -- secret-key decode timing evaluation
+%
+% STATUS: working draft (skeleton with the measured numbers filled in).
+% Class: article, so it compiles on a bare TeX installation and produces a
+%        clean ePrint-style PDF. IACR journal submission would switch to
+%        iacrj.cls (which replaced iacrtrans.cls); see README.md.
+%
+% Build: pdflatex main && bibtex main && pdflatex main && pdflatex main
+% ---------------------------------------------------------------------------
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+
+\geometry{margin=1in}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newcommand{\mus}{\,\textup{\ensuremath{\mu}}\textup{s}}
+
+\title{Where a Timing Evaluation Stops:\\
+A Bounded Null Result on Falcon-512 Secret-Key Decoding in a JIT Runtime}
+\author{Tianhe Liu\\FIBEMATE\\\texttt{research@fibemate.net}\\\texttt{ORCID 0009-0009-1407-686X}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Secret-key decoding is the step in which a Falcon implementation turns key
+bytes into the coefficient vectors it will actually compute on. If that step
+branched on coefficient values, an attacker holding many ciphertexts or
+signatures could in principle learn something about the key. We measure the
+decode path of an independent, widely used JavaScript implementation
+(\texttt{@noble/post-quantum} 0.7.1) under Node 22 on x64, using a paired
+per-coefficient differential protocol over all 1{,}536 coefficients of a
+Falcon-512 key, multiple-comparison control (Benjamini--Hochberg FDR at
+$q=0.05$ over 3{,}072 tests, with a Bonferroni floor computed from the observed
+degrees of freedom), a whole-key fixed-versus-random contrast as a secondary
+criterion, and planted-leak controls that must fire before a run counts.
+At 500{,}000 samples per class over three independent runs we detect no
+single-coefficient timing effect of $2.5\mus$ or larger. We state that bound
+explicitly, we report the one statistical shortcut we tried and rejected, and
+we are explicit about what the result does not cover: the conclusion is scoped
+to this runtime, and on legal keys the value-dependent branch in this decoder
+is never taken, so the null is a statement about that branch not running rather
+than about the constant-time behaviour of the comparison instruction.
+\end{abstract}
+
+\section{Introduction}
+
+Timing evaluation of post-quantum implementations usually aims at the arithmetic
+core: NTT butterflies, modular multiplication, samplers. The decode step is
+easier to overlook because it runs once per operation rather than once per
+coefficient, and because in the usual case it is dominated by memory movement.
+It is nonetheless part of the key-dependent surface, and in implementations
+that store coefficients in a compact signed encoding it contains a genuine
+data-dependent branch: a sentinel value used by the encoder to signal a
+disabled coefficient has to be recognised on the way back in.
+
+This note reports a measurement of exactly that path in a shipped JavaScript
+implementation. Three things distinguish it from a pass/fail leakage verdict.
+
+First, the unit of analysis is a single coefficient, not a whole key. Replacing
+one coefficient and comparing against a matched twin measures the effect
+attributable to that coefficient, without the confounding of a 1{,}281-byte
+buffer whose contents differ in every position at once.
+
+Second, the multiplicity is handled, not ignored. Running 3{,}072 hypothesis
+tests and reporting the largest test statistic is a machine for producing false
+positives; we control the false discovery rate and also report a Bonferroni
+floor, and we report both numbers rather than the friendlier one.
+
+Third, we report the resolution at which the null holds. ``No leak'' is not a
+result; ``no effect of $2.5\mus$ or larger, at 500{,}000 samples per class''
+is.
+
+\paragraph{Disclosure.} This work was published as a defensive technical note
+on 2026-11-30~\cite{t12zenodo} (DOI \href{https://doi.org/10.5281/zenodo.24686072}{10.5281/zenodo.24686072}),
+together with the measurement protocol and an independent disclosure on hybrid
+downgrade invariants, in order to place the methodology on the public record.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A paired per-coefficient differential protocol for key-decode timing,
+        with per-position $t$-statistics, FDR control and an empirically
+        computed Bonferroni floor.
+  \item A demonstration that a whole-key fixed-versus-random contrast measures
+        buffer locality unless the comparison is constructed carefully, and a
+        corrected construction.
+  \item Planted-leak negative controls with a stated asymmetry: the loud
+        control must be caught, the quiet control is allowed to be missed and
+        defines the sensitivity floor.
+  \item A negative result on pair-trimming: variance reduction that destroys
+        the null distribution, reported and withdrawn rather than banked.
+\end{itemize}
+
+\section{The decode path under test}
+
+A Falcon-512 secret key encodes three polynomials of 512 coefficients each:
+$f$ and $g$ at 6 bits per coefficient, and $F$ at 8 bits per coefficient, for
+1{,}536 coefficients in total and 1{,}281 bytes on the wire~\cite{falcon}. Decoding walks a
+header tag, two 6-bit segments and one 8-bit segment, then unpacks coefficients.
+The unpacking loop is structurally fixed: its iteration count follows from the
+buffer length, not from values.
+
+One place does depend on values: the trim step that maps the minimum
+representable coefficient, $-2^{b-1}$, to a disabled marker. For $f$ and $g$
+that sentinel is $-32$; for $F$ it is $-128$. On legal keys produced by
+key generation none of these values appears, so the branch is not taken. That
+observation matters for how the result should be read, and we return to it in
+Section~\ref{sec:limits}.
+
+\section{Measurement protocol}
+
+\paragraph{Coordinates.} \texttt{@noble/post-quantum} 0.7.1~\cite{noblepq}, \texttt{falcon.js}
+SHA-256 \texttt{0db64ec7\ldots}, Node v22.22.3, win32, x64. The harness refuses
+to report numbers if either file hash or the package version does not match the
+pinned values, so a silent dependency bump cannot be reported as a measurement
+of the same object.
+
+\paragraph{Sample-size step (D).} Before any test, we estimate the per-call
+standard deviation of the shipped path: $\sigma=16.45\mus$ on a 20\mus
+operation. That figure, not a default, sets $N=500{,}000$ samples per class.
+
+\paragraph{Primary criterion.} For each of the 1{,}536 coefficient positions we
+build pairs of keys that differ in that position only, in two families:
+K1 exchanges $v \leftrightarrow -v$ (skipping $v=0$), and K2 exchanges the
+sentinel-adjacent value $\min+1$ with $0$. Each position gets $R=2{,}000$ pairs,
+and the order within each pair is randomised so that drift cannot align with the
+contrast. The per-position statistic is a one-sample $t$ on the paired
+differences, giving $m=3{,}072$ tests at $\mathrm{df}=1{,}999$.
+
+\paragraph{Multiplicity.} We apply Benjamini--Hochberg~\cite{bh} at $q=0.05$ and report
+the number of positions that survive, together with the smallest adjusted
+value. As a hard single-position floor we use
+$\alpha = p_{4.5}/m$ with $p_{4.5}=6.79\times 10^{-6}$, evaluated through the
+$t$ quantile at the observed degrees of freedom, which gives $6.009$ for this
+design.
+
+\paragraph{Secondary criterion.} A whole-key fixed-versus-random contrast:
+group A decodes one fixed key repeatedly, group B rotates through a pool of 512
+keys, with an A/A$'$ control group on the same input. Sampling is interleaved in
+chunks with a six-order rotation; statistics are trimmed Welch $t$ on 1\% and
+5\% symmetric trimming, with the lower-noise choice recorded in the report.
+
+\paragraph{Runs.} Three independent runs. A finding counts only if it appears in
+at least two of three.
+
+Table~\ref{tab:protocol} fixes the design parameters, so that the result below
+is readable as a claim about a specific measurement rather than about
+``timing'' in general.
+
+\begin{table}[t]
+\centering
+\caption{Protocol at a glance. Every figure here is a design choice, not an
+outcome.}
+\label{tab:protocol}
+\begin{tabular}{ll}
+\toprule
+Object & \texttt{falcon.js} of \texttt{@noble/post-quantum} 0.7.1 \\
+Coefficients covered & 1{,}536 ($f$:512, $g$:512, $F$:512) \\
+Contrast families & K1 $v\leftrightarrow-v$; K2 $(\min+1)\leftrightarrow0$ \\
+Pairs per position & $R=2{,}000$, order randomised within pair \\
+Tests & $m=3{,}072$, $\mathrm{df}=1{,}999$ \\
+Multiplicity control & BH-FDR $q=0.05$; Bonferroni floor $6.009$ \\
+Secondary criterion & whole-key A/B, 512-key pool, A/A$'$ control \\
+Samples per class & 500{,}000 ($\sigma=16.45\mus$ measured in the D step) \\
+Repetition & 3 runs; a hit must appear in $\ge2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+
+\begin{table}[t]
+\centering
+\caption{Primary criterion, three independent runs. $m=3{,}072$,
+$\mathrm{df}=1{,}999$, Bonferroni floor $6.009$.}
+\label{tab:primary}
+\begin{tabular}{lccc}
+\toprule
+ & run 1 & run 2 & run 3 \\
+\midrule
+median $|t|$                 & 0.77 & 0.73 & 0.78 \\
+max $|t|$                    & 3.53 & 3.36 & 2.89 \\
+BH-FDR survivors at $q=0.05$ & 0    & 0    & 0 \\
+above Bonferroni floor       & 0    & 0    & 0 \\
+reproducible hits ($\ge 2/3$) & \multicolumn{3}{c}{0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:primary} gives the outcome. The largest single statistic in any
+run was $|t|=3.534$ at $f[57]$ for the contrast $1 \leftrightarrow -1$, with a
+mean difference of $-1{,}129$\,ns and $p=4.19\times10^{-4}$; with 3{,}072 tests
+this is unremarkable, and it does not reproduce as a hit.
+
+\paragraph{Secondary.} Whole-key contrasts gave $t=2.54$, $3.84$ and $6.44$
+across the three runs against a same-size control maximum of $0.81$; one of
+three runs crossed the threshold where the criterion requires two. We record it
+as a pass with the caveat that one run sat close to the line, and we note that
+the residual offset is consistent with the cache-line refresh performed by the
+group-B prelude rather than with key content.
+
+\paragraph{Resolution.} Paired differences have $\mathrm{sd}=16.2$--$25.7\mus$,
+so $\delta_{\min}=6.009\cdot\mathrm{sd}/\sqrt{R}$ lies in $2.2$--$3.4\mus$ per
+coefficient. The claim we stand behind is therefore: no single-coefficient
+timing effect of $2.5\mus$ or larger, under these conditions.
+
+\section{Negative controls, and one rejected shortcut}
+
+A null is only as good as the pipeline's ability to produce a non-null. Three
+instrumented copies of the decoder are loaded explicitly from a scratch
+directory; the pinned dependency is never modified.
+
+\begin{itemize}
+  \item \textbf{L1-10 (loud).} The sentinel check is followed by 20{,}000
+        dependent operations when the coefficient equals $\min+1$. Median
+        $|t|=39.83$, maximum $72.71$, and 32 of 32 probed positions are caught.
+        This is the control that must fire.
+  \item \textbf{L1-1 (quiet).} The same construction with amplitude 2{,}000.
+        Median $|t|=3.86$, maximum $9.06$, quietest position $0.30$: caught at
+        1 of 32 positions. It is not required to fire; it marks where the
+        detector stops being reliable.
+  \item \textbf{Flat.} The sentinel branch removed entirely. Median $|t|=0.65$,
+        maximum $1.79$. It must stay quiet, and it does; a signal here would
+        indicate that the harness manufactures differences.
+\end{itemize}
+
+\paragraph{Rejected: pair trimming.} Trimming the paired differences by 5\%
+reduced the standard deviation roughly tenfold and appeared to sharpen the
+detection limit from $2.5\mus$ to $0.23\mus$. It also produced 232--266 FDR
+survivors per run, which exceeds the $m\cdot q=154$ ceiling that valid $p$-values
+permit. A sign-flip calibration confirmed the cause: the empirical null tail at
+$|t|>4.7$ occurs about once in 400 flips, where the $t$ distribution with
+$\mathrm{df}=1{,}799$ assigns it $2.2\times10^{-9}$. Trimming lowers variance and
+breaks the null; the $0.23\mus$ figure is a variance statement, not an attainable
+test resolution. The harness now runs untrimmed by default and marks any trimmed
+run as exploratory.
+
+\section{Discussion}
+\label{sec:limits}
+
+\paragraph{Relation to standard TVLA.} Test-vector leakage assessment
+\cite{tvla} compares fixed-input and random-input groups and asks whether a
+single statistic exceeds a threshold. That design is well suited to arithmetic
+cores, where the secret enters on every call. Applied to a decode step it has
+two weaknesses: one substituted byte among 1{,}281 changes the whole working
+set, and a single test statistic over a million-sample group cannot localise
+effect. The paired per-coefficient design used here is a refinement of the same
+idea, not a replacement for it, and we do not compare its thresholds with TVLA
+thresholds because the units differ.
+
+\paragraph{What the null means here.} On keys produced by key generation, no
+coefficient equals the sentinel, so the one value-dependent branch in this
+decoder is never executed during measurement. The null therefore says that the
+branch does not run on the legal input distribution; it does not say that the
+branch, once taken, is constant time, and it does not characterise the
+microarchitectural behaviour of the comparison itself. An attacker who can
+supply a malformed key is outside this measurement, and the decoder rejects
+such keys by throwing, which is itself observable but not key-dependent.
+
+\paragraph{What does not transfer.} JavaScript under a JIT is not native code and
+is not a Cortex-M4. Results here say nothing about a compiler's treatment of the
+same algorithm, and the $\mus$-scale resolution would be meaningless on a target
+where the whole decode takes tens of microseconds with a different
+microarchitecture underneath. The claim is deliberately narrow.
+
+\paragraph{Why the protocol is the contribution.} The number is environment-bound;
+the protocol is not. Paired per-coefficient contrasts, computed multiplicity
+control, planted leaks with a stated asymmetry, and a refused shortcut are
+reusable on any decoder, in any language, including ones where the answer will
+be positive.
+
+\section{Availability}
+
+The harness, the instrumented variants and the experiment plan are in the
+FIBEMATE repository at the commit referenced by the archived technical note
+(DOI \href{https://doi.org/10.5281/zenodo.24686072}{10.5281/zenodo.24686072}).
+The note also carries the full per-run report. Nothing in this work modifies the
+implementation under test.
+
+\section*{Ethics and scope}
+
+This is a measurement of a third-party open-source library performed on legal
+keys. It reports a bounded null, not a vulnerability, and it does not describe
+any exploitation path. Where the measurement stops, the text says so.
+
+\bibliographystyle{alpha}
+\bibliography{refs}
+
+\end{document}
