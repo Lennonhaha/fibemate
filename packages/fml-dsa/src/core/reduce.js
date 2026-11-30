@@ -48,18 +48,38 @@ function _decompose(r, gamma2) {
   const twoG2 = 2 * gamma2;
   const m = Math.floor((Q - 1) / twoG2);
 
-  // Step 2: r0 = r mod± (2γ₂)  — centered around 0, ∈ (-γ₂, γ₂]
-  let r0 = r % twoG2;
-  if (r0 > gamma2)        r0 -= twoG2;
-  else if (r0 <= -gamma2) r0 += twoG2;
+  // Step 2: r0 = r mod± (2γ₂).
+  // `r % twoG2` is an integer division whose latency tracks its operands, and the
+  // two corrections that followed were branches on a secret coefficient. Replace
+  // both with a fixed ladder: r < Q, so the quotient is at most m, and m
+  // subtract-and-select steps are exact for every input. m is 16 for ML-DSA-65/87
+  // and 44 for ML-DSA-44 — a parameter, not a secret.
+  let q = 0;
+  let rem = r;
+  for (let i = 0; i < m; i++) {
+    const d = rem - twoG2;
+    const ge = ~(d >> 31);      // -1 when rem >= twoG2, else 0
+    rem = (d & ge) | (rem & ~ge);
+    q -= ge;                    // q += 1 when the subtraction happened
+  }
 
-  // Steps 3-6: Q-1 boundary case (r - r0 may equal Q-1, which means r1=m)
-  if (r - r0 === Q - 1) return [0, r0 - 1];
+  // Centre into (-γ₂, γ₂]. rem ∈ [0, twoG2) here, so only the upper correction can
+  // fire; the lower one never could, since rem is never negative.
+  const neg = (gamma2 - rem) >> 31;   // -1 when rem > γ₂
+  rem -= twoG2 & neg;
+  let r1 = q - neg;
 
-  // Step 7: r1 = (r - r0) / (2γ₂).  Normalize into [0, m)
-  let r1 = (r - r0) / twoG2;
-  r1 = ((r1 % m) + m) % m;
-  return [r1, r0];
+  // Steps 3-6: Q-1 boundary case (r - r0 may equal Q-1, which means r1 = m).
+  // A constant-time select, not a branch.
+  const dEq = (r - rem) ^ (Q - 1);
+  const eqMask = ((dEq | -dEq) >> 31) ^ -1;   // -1 when equal, else 0
+  r1 = r1 & ~eqMask;
+  rem = rem + eqMask;                          // r0 - 1 when the case fired
+
+  // Step 7: r1 = (r - r0) / (2γ₂), normalised into [0, m). r1 ∈ [0, m], so one
+  // masked subtraction is enough.
+  r1 -= m & ~((r1 - m) >> 31);
+  return [r1, rem];
 }
 
 // Public: returns [r1, r0] where r1 ∈ [0, m-1], r0 ∈ (-γ₂, γ₂]
