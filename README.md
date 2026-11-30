@@ -255,6 +255,9 @@ These components form the **trusted security foundation** of FIBEMATE. All claim
 **Defensive publication — Zenodo, 2026-11-30.** *Side-Channel Evaluation of Falcon-512 Key Decoding and Hybrid PQC Downgrade Invariants.* Tianhe Liu. DOI [10.5281/zenodo.24686072](https://doi.org/10.5281/zenodo.24686072) · concept DOI [10.5281/zenodo.24686071](https://doi.org/10.5281/zenodo.24686071).
 Two independent disclosures: (1) a timing evaluation of Falcon-512 secret-key decoding in a JavaScript/JIT runtime, which reports a null result at a stated resolution — no single-coefficient effect of 2.5 µs or larger, 500,000 samples per class over three runs, 1,536 coefficients with FDR control over 3,072 tests; (2) the version-pinning and capability-stickiness invariants a shipped desktop client enforces against hybrid-to-classical downgrade, each paired with the negative test that fails on the pre-fix build. The source documents are also readable in this repository; the archive adds an immutable snapshot and a single citation target, and does not claim to be the first disclosure.
 
+**Defensive publication — Zenodo, 2026-11-30.** *CBOM Identifier Decomposition and Multi-Device Read By Epoch Invariants.* Tianhe Liu. DOI [10.5281/zenodo.24687657](https://doi.org/10.5281/zenodo.24687657) · concept DOI [10.5281/zenodo.24687656](https://doi.org/10.5281/zenodo.24687656).
+Two mechanisms: (1) a CycloneDX BOM builder that parses registered identifiers — TLS cipher suites, supported groups, FFDHE groups, signature schemes, JWA values — into their constituent algorithms instead of enumerating whole strings, plus a suppression rule set that omits mentions rather than annotating them, because CycloneDX has no "not a use" marker; measured on the ShorList catalogue, recognition rose from 203 to 807 of 1,429 positive forms, wrong-family rows fell from 4 to 0 and false alarms on 172 decoys from 16 to 0. (2) The multi-device ReadBy epoch invariants that keep an unread badge and a sender's read state consistent when each is computed from a different device set, with seven tests, two of them controls. Code is quoted from pinned public commits; a third candidate with no implementation behind it was excluded, not written up.
+
 ---
 
 ## ⚡ Performance Benchmarks
@@ -628,6 +631,18 @@ Referencing the platform or the defensive publications:
   doi         = {10.5281/zenodo.24686072},
   url         = {https://doi.org/10.5281/zenodo.24686072},
   note        = {Concept DOI: 10.5281/zenodo.24686071}
+}
+
+@techreport{liu_fibemate_defensive_cbom_2026,
+  author      = {Liu, Tianhe},
+  title       = {Defensive Publication: CBOM Identifier Decomposition and
+                 Multi-Device Read By Epoch Invariants},
+  institution = {Zenodo},
+  year        = {2026},
+  month       = nov,
+  doi         = {10.5281/zenodo.24687657},
+  url         = {https://doi.org/10.5281/zenodo.24687657},
+  note        = {Concept DOI: 10.5281/zenodo.24687656}
 }
 
 @software{liu_fibemate_platform_2026,
