@@ -252,6 +252,9 @@ These components form the **trusted security foundation** of FIBEMATE. All claim
 
 > TSR vwz-076 — FreeTSA RFC 3161 timestamp (2026-07-17 11:30:15 GMT, serial 0x06497CB4): [vwz-076-main-20260717.tsr](papers/vwz-076-main-20260717.tsr)
 
+**Defensive publication — Zenodo, 2026-11-30.** *Side-Channel Evaluation of Falcon-512 Key Decoding and Hybrid PQC Downgrade Invariants.* Tianhe Liu. DOI [10.5281/zenodo.24686072](https://doi.org/10.5281/zenodo.24686072) · concept DOI [10.5281/zenodo.24686071](https://doi.org/10.5281/zenodo.24686071).
+Two independent disclosures: (1) a timing evaluation of Falcon-512 secret-key decoding in a JavaScript/JIT runtime, which reports a null result at a stated resolution — no single-coefficient effect of 2.5 µs or larger, 500,000 samples per class over three runs, 1,536 coefficients with FDR control over 3,072 tests; (2) the version-pinning and capability-stickiness invariants a shipped desktop client enforces against hybrid-to-classical downgrade, each paired with the negative test that fails on the pre-fix build. The source documents are also readable in this repository; the archive adds an immutable snapshot and a single citation target, and does not claim to be the first disclosure.
+
 ---
 
 ## ⚡ Performance Benchmarks
@@ -607,6 +610,35 @@ FIBEMATE welcomes contributions from the PQC community. Here's how to get involv
 - **Discussions** — Join the conversation on [GitHub Discussions](https://github.com/Lennonhaha/fibemate/discussions)
 - **Security** — Report vulnerabilities privately via [SECURITY.md](./SECURITY.md)
 - **Citation** — If you use FIBEMATE in your work, cite via [CITATION.cff](./CITATION.cff)
+
+---
+
+## 📖 Cite this work
+
+Referencing the platform or the defensive publications:
+
+```bibtex
+@techreport{liu_fibemate_defensive_2026,
+  author      = {Liu, Tianhe},
+  title       = {Defensive Publication: Side-Channel Evaluation of Falcon-512 Key
+                 Decoding and Hybrid PQC Downgrade Invariants},
+  institution = {Zenodo},
+  year        = {2026},
+  month       = nov,
+  doi         = {10.5281/zenodo.24686072},
+  url         = {https://doi.org/10.5281/zenodo.24686072},
+  note        = {Concept DOI: 10.5281/zenodo.24686071}
+}
+
+@software{liu_fibemate_platform_2026,
+  author = {Liu, Tianhe},
+  title  = {FIBEMATE: a PQC engineering verification platform},
+  year   = {2026},
+  url    = {https://github.com/Lennonhaha/fibemate}
+}
+```
+
+Machine-readable metadata lives in [CITATION.cff](./CITATION.cff).
 
 ---
 

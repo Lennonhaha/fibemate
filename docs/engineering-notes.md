@@ -678,6 +678,22 @@ append 工具返回 `before=1364`，第一反应是「统计口径变了」，�
 **正解**
 回一句「目标不存在，18:4x 已删除，证据 size/mtime/sha256 如下；同目录还有一个 `-174342` 副本，需要一并处理吗？」然后把决定权交回去。多一次往返，少一次不可逆的越界。一句话：**「删了也没事」不是执行许可，「用户指定了这一条路径」才是。**
 
+## 26. 防御性公开的落点：DOI 是坐标，仓库是正文
+
+**怎么发生的**
+2026-11-30，T12（Falcon-512 私钥解码计时）与混合降级不变式两份研究文档已经在公开仓库里可读。为了在时间上留一个不可篡改的锚点，把它们打包成技术笔记发布到 Zenodo：DOI `10.5281/zenodo.24686072`，concept DOI `10.5281/zenodo.24686071`。
+
+**当时的误判**
+差点把这次发布说成「首次公开」。事实上三份文档在 Zenodo 之前就已经在 GitHub 上公开可读，先发优势早就用掉了；Zenodo 这条记录增加的只有三样东西：不可变快照、可引用的 DOI、检索索引。把这三样说成「首发」，是给自己埋一个一查就破的陈述。
+
+**判据**
+1. 防御性公开要成立，看的是「有争议时能不能指出一棵不会变的树」——所以 related identifier 必须钉到 commit（`/tree/<sha>`），不能指到仓库根，根会随 main 前进。
+2. DOI 只是坐标，正文仍在仓库；两者的关系要在描述里写清，并显式写 `does not claim to be the first disclosure`。
+3. DOI 不挂 ORCID，就不进作者的学术档案，可归因性少一半——`0009-0009-1407-686X` 必须写在 creator 上。
+
+**正解**
+对外引用只给 DOI，不给 GitHub 链接（链接会漂，DOI 不会）。仓库侧落点：`README.md` 的 Publications 段一条 + 「Cite this work」小节的 BibTeX；本条只记坐标与理由，不复述技术结论——结论在 `docs/research/falcon-keydecode-t12-report.md`，那里写明这是**带分辨率的零结果**（2.5 µs 或更大的单系数效应未检出），不是安全性声明。
+
 ## 附注：DCO 署名里的中文名 vs 纯 ASCII 硬闸门
 
 对外文本（PR body、commit message、release notes）走纯 ASCII 校验时，`Signed-off-by: 刘天赫 <research@fibemate.net>` 会被判 3 个非 ASCII 字符。
