@@ -13,9 +13,41 @@
 //                                              round-trip through the bundle
 const fs = require('fs');
 const path = require('path');
-const { buildBrowserSource, SOURCE } = require('./build-demo.js');
+const { buildBrowserSource, assertStrictShape, SOURCE } = require('./build-demo.js');
 
 const OUT = path.join(__dirname, '..', 'www', 'demo', 'ml-kem-768.js');
+
+// A gate that cannot be shown to fail is decoration. Both checks below are
+// negative first: feed them the exact defect they exist for and require a throw.
+if (process.argv.includes('--self-test')) {
+    const good = buildBrowserSource();
+    assertStrictShape(good);
+    let fails = 0;
+    const report = (conditional, label) => { console.log((conditional ? 'PASS' : 'FAIL') + '  ' + label); if (!conditional) fails++; };
+
+    // 1. The strict-shape guard catches a demoted directive (the #787 defect).
+    const demoted = good.replace("(function() {\n'use strict';\n", '(function() {\n');
+    if (demoted === good) { console.error('SELF-TEST FAIL: could not build a demoted bundle'); process.exit(1); }
+    let caught = false;
+    try { assertStrictShape(demoted); } catch (_) { caught = true; }
+    report(caught, 'strict-shape guard rejects a demoted directive');
+
+    // 2. The guard also catches a second directive (means the source was not
+    //    stripped cleanly, so one of them is inert).
+    const doubled = good.replace("(function() {\n'use strict';\n", "(function() {\n'use strict';\n'use strict';\n");
+    caught = false;
+    try { assertStrictShape(doubled); } catch (_) { caught = true; }
+    report(caught, 'strict-shape guard rejects a duplicate directive');
+
+    // 3. The drift detector is not blind: one byte of difference must be reported,
+    //    and at the right line.
+    const mutated = good.replace('function byteEncode', 'function byteEncodeX');
+    const d = firstDiff(good, mutated);
+    const wantLine = good.split('\n').findIndex((l) => l.includes('function byteEncode')) + 1;
+    report(!!d && d.line === wantLine, 'drift detector reports the first differing line (' + (d ? d.line : 'none') + ' vs ' + wantLine + ')');
+
+    process.exit(fails ? 1 : 0);
+}
 
 function firstDiff(a, b) {    const la = a.split('\n'), lb = b.split('\n');
     for (let i = 0; i < Math.max(la.length, lb.length); i++) {

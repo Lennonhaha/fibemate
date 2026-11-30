@@ -50,7 +50,7 @@ function buildBrowserSource() {
     // CodeQL flagged exactly that (js/useless-expression) on the generated file.
     // Hoist it to the top of the IIFE so the bundle actually runs strict.
     const body = src.replace(/^[\s\S]*?(['"])use strict\1;?\n/m, (m) => m.replace(/(['"])use strict\1;?\n/, ''));
-    return ''
+    const out = ''
         + '// SPDX-License-Identifier: GPL-3.0-only\n'
         + '// ML-KEM-768 (FIPS 203) — Browser-compatible standalone\n'
         + '// Auto-generated from packages/pqc-kem/src/ml-kem-768.js\n'
@@ -61,6 +61,26 @@ function buildBrowserSource() {
             .replace('if(typeof module!==\'undefined\'&&module.exports)module.exports=MLKEM768;', '')
         + '\nwindow.MLKEM768 = MLKEM768;\n'
         + '})();\n';
+
+    // Check the shape, not the intent. Reordering the polyfill is a one-line edit
+    // that silently demotes 'use strict' to a dead expression, and the last time
+    // it happened CodeQL found it on a PR hours later — after the bundle had been
+    // shipping non-strict. So: build fails here instead.
+    assertStrictShape(out);
+    return out;
+}
+
+// Exported so the drift gate can prove this check can fail (--self-test).
+function assertStrictShape(out) {
+    const lines = out.split('\n');
+    const open = lines.findIndex((l) => l.startsWith('(function()'));
+    const directives = lines.filter((l) => /^(['"])use strict\1;?$/.test(l)).length;
+    if (open < 0 || lines[open + 1] !== "'use strict';") {
+        throw new Error('demo bundle: first statement of the IIFE must be \'use strict\'');
+    }
+    if (directives !== 1) {
+        throw new Error('demo bundle: expected exactly one \'use strict\' directive, found ' + directives);
+    }
 }
 
 function main() {
@@ -71,5 +91,5 @@ function main() {
     console.log(`built www/demo/ml-kem-768.js (${browserSrc.length} bytes)`);
 }
 
-module.exports = { buildBrowserSource, SOURCE };
+module.exports = { buildBrowserSource, assertStrictShape, SOURCE };
 if (require.main === module) main();

@@ -181,6 +181,17 @@ for (const d of [1, 4, 10, 11]) {
   ok(compress(new Int16Array(N), d).every(c => c >= 0 && c < (1 << d)), `d=${d}: compressed values fit in d bits`);
 }
 
+// FIPS 203 §4.2.1 boundary: Compress takes the result mod 2^d, so q-1 wraps to 0
+// at d=4 (round(16*3328/3329) = 16 -> 0) and saturates at d=12. A clamp instead
+// of a mask returns 16 here, which is not representable in 4 bits.
+{
+  const top = new Int16Array(N).fill(Q - 1);
+  ok(compress(top, 4)[0] === 0, 'Compress_4(q-1) wraps to 0');
+  ok(compress(top, 12)[0] === (1 << 12) - 1, 'Compress_12(q-1) saturates at 4095');
+  const zero = new Int16Array(N).fill(0);
+  ok(compress(zero, 4)[0] === 0 && compress(zero, 12)[0] === 0, 'Compress_d(0) is 0');
+}
+
 // ===========================================================================
 console.log('\n== Bit codec: byteEncode / byteDecode ==');
 
@@ -198,8 +209,8 @@ for (const d of [12, 10, 4, 1]) {
   eqArr(byteDecode(byteEncode(canon, 12), 12), canon, '12-bit round trip over [0, q)');
 
   // Pack raw 12-bit fields by hand, the way an attacker-controlled public key
-  // arrives: byteEncode is bypassed on purpose, because it reduces mod q before
-  // writing and would hide what byteDecode does with a non-canonical field.
+  // arrives: byteEncode is not used, so a non-canonical field reaches byteDecode
+  // exactly as it does on the wire.
   const pack12 = (vals) => {
     const out = new Uint8Array(N * 12 / 8);
     for (let i = 0; i < N; i++) {
@@ -214,8 +225,9 @@ for (const d of [12, 10, 4, 1]) {
 
   // byteDecode maps a field holding q to 0 (one conditional subtraction). The
   // round trip through byteEncode is therefore NOT the identity on non-canonical
-  // input -- which is why encapsKeyCheck compares re-encoded bytes: comparing
-  // coefficients would accept a key whose field holds 4095.
+  // input -- byteEncode writes the decoded value back verbatim -- which is why
+  // encapsKeyCheck compares re-encoded bytes: comparing coefficients would accept
+  // a key whose field holds 4095.
   ok(byteDecode(pack12([Q]), 12)[0] === 0, 'byteDecode maps a field holding q to 0');
   ok(byteDecode(pack12([4095]), 12)[0] === 4095 - Q, 'byteDecode maps 4095 to 766');
 
@@ -230,9 +242,33 @@ for (const d of [12, 10, 4, 1]) {
     ok(bytesEqual(raw, reencoded), 'canonical coefficients do survive a byte-level round trip');
   }
 
-  // byteEncode normalises its input, so a coefficient of q encodes exactly like 0.
+  // byteEncode packs the low d bits and does not reduce. A coefficient of q is
+  // therefore written as q, not as 0 -- the old version normalised mod q, which
+  // cost two divisions per secret coefficient for input the protocol never
+  // produces. Decoding still canonicalises: byteDecode(q) is 0.
   const atQ = new Int16Array(N); atQ[0] = Q;
-  ok(bytesEqual(byteEncode(atQ, 12), byteEncode(new Int16Array(N), 12)), 'byteEncode reduces q to 0 before packing');
+  ok(bytesEqual(byteEncode(atQ, 12), pack12([Q])), 'byteEncode writes q verbatim (no reduction, low d bits)');
+  ok(byteDecode(byteEncode(atQ, 12), 12)[0] === 0, 'encode(q) decodes back to 0, so the wire stays canonical');
+
+  // The precondition is enforced only under FIBEMATE_KEM_STRICT, and only in a
+  // child process: the flag is read once at module load.
+  const { execFileSync } = require('child_process');
+  const srcPath = require.resolve('../src/ml-kem-768.js');
+  const probe = (body, env) => execFileSync(process.execPath, ['-e',
+    'const M=require(' + JSON.stringify(srcPath) + ');const Q=3329;const N=256;' + body,
+  ], { encoding: 'utf8', env: Object.assign({}, process.env, env) }).trim();
+  const TRY = (call) => 'try{' + call + ';console.log("NO_THROW")}catch(e){console.log("THROW:"+e.name)}';
+
+  ok(probe(TRY('M.byteEncode(new Int16Array(N).fill(Q),12)'), {}) === 'NO_THROW',
+    'byteEncode does not throw by default (shipped path stays branchless)');
+  ok(probe(TRY('M.byteEncode(new Int16Array(N).fill(Q),12)'), { FIBEMATE_KEM_STRICT: '1' }) === 'THROW:RangeError',
+    'byteEncode rejects a coefficient of q when the guard is on');
+  ok(probe(TRY('M.compress(new Int16Array(N).fill(-1),10)'), {}) === 'NO_THROW',
+    'compress does not throw by default');
+  ok(probe(TRY('M.compress(new Int16Array(N).fill(-1),10)'), { FIBEMATE_KEM_STRICT: '1' }) === 'THROW:RangeError',
+    'compress rejects a negative coefficient when the guard is on');
+  ok(probe(TRY('M.compress(new Int16Array(N).fill(0),10)'), { FIBEMATE_KEM_STRICT: '1' }) === 'NO_THROW',
+    'compress accepts canonical coefficients under the guard');
 }
 
 // ===========================================================================
