@@ -591,6 +591,11 @@ jobs:
       - name: The demo bundle is the current source
         run: node scripts/check-demo-drift.cjs --smoke
 
+      # The strict-mode assertion in the builder is the thing that would have caught
+      # #787's inert 'use strict' before CodeQL did. Prove it can fail.
+      - name: The demo bundle gate can fail
+        run: node scripts/check-demo-drift.cjs --self-test
+
   # --- Aggregate gate: did the jobs that were supposed to run, run? -------
   # GitHub counts a skipped required check as a pass, and only blocks on
   # cancelled when that exact context is required. On 2026-11-25 PR #703

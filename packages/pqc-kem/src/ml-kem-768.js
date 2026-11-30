@@ -23,6 +23,13 @@
 const { getParams, listParamSets, MLKEM_PARAMS } = require('./params');
 let _KYBER_N, _KYBER_Q, KYBER_K, _KYBER_ETA1, _KYBER_ETA2, KYBER_DU, KYBER_DV,
     KYBER_PUBLICKEYBYTES, KYBER_SECRETKEYBYTES, KYBER_CIPHERTEXTBYTES, KYBER_SSBYTES, _KYBER_QHALF;
+// FIBEMATE_KEM_STRICT is for development and test only. Do not set it in
+// pm2/systemd/env for production: the checks it enables are branches on secret
+// coefficients, which is exactly what these functions were changed to avoid.
+// It is read once at load so the shipped path costs a single false comparison.
+const CT_STRICT = typeof process !== 'undefined' && !!process.env
+    && process.env.FIBEMATE_KEM_STRICT === '1';
+
 let _currentParamSet = 'ML-KEM-768';
 
 function loadParams(paramSet) {
@@ -241,10 +248,55 @@ function shake256(d, len) {
 // ============================================================================
 // byteEncode/Decode, compress/decompress, CBD, sampleNTT, poly ops
 // ============================================================================
-function byteEncode(f,d){const out=new Uint8Array(N*d>>>3);for(let i=0;i<N;i++){let t=((f[i]%Q)+Q)%Q;for(let j=0;j<d;j++){const bi=i*d+j;out[bi>>>3]|=((t>>>j)&1)<<(bi&7)}}return out}
+// byteEncode writes the low d bits of each coefficient. It does not reduce.
+//
+// FIPS 203 only allows coefficients in [0, Q), and on that domain this is exact
+// and reversible. The previous version reduced mod Q first — two divisions per
+// secret coefficient — for input the protocol never produces. Truncating to d
+// bits instead is well defined for any input and costs nothing; the contract is
+// still stated, and checked under FIBEMATE_KEM_STRICT, because a caller that
+// hands over a value >= Q gets silently wrong bits rather than an error.
+function byteEncode(f,d){
+    const out=new Uint8Array(N*d>>>3);
+    for(let i=0;i<N;i++){
+        const t=f[i];
+        if(CT_STRICT&&(t<0||t>=Q))throw new RangeError('byteEncode: coefficient '+t+' outside [0,'+Q+')');
+        for(let j=0;j<d;j++){const bi=i*d+j;out[bi>>>3]|=((t>>>j)&1)<<(bi&7)}
+    }
+    return out
+}
 function byteDecode(data,d){const f=new Int16Array(N);for(let i=0;i<N;i++){let t=0;for(let j=0;j<d;j++){const bi=i*d+j;t|=((data[bi>>>3]>>>(bi&7))&1)<<j}if(d===12&&t>=Q)t-=Q;f[i]=t}return f}
-function compress(f,d){const g=new Int16Array(N);const rnd=3329>>1;for(let i=0;i<N;i++){const x=((f[i]%Q)+Q)%Q;g[i]=Number(((BigInt(x)*BigInt(1<<d)+BigInt(rnd))/BigInt(Q))&BigInt((1<<d)-1))}return g}
-function decompress(g,d){const f=new Int16Array(N);for(let i=0;i<N;i++)f[i]=Number(((BigInt(g[i])*BigInt(Q)+BigInt(1<<(d-1)))>>BigInt(d)));return f}
+
+// Compress_d(x) = round(2^d * x / Q) mod 2^d, as in FIPS 203 §4.2.1. The division
+// is the awkward part: x is a secret coefficient and both `/` and Math.floor are
+// value-dependent in this engine, so the quotient is built one bit at a time by
+// restoring division — d iterations of shift, compare, subtract, with the compare
+// turned into a mask. Remainders stay below 2Q so every intermediate is a Smi.
+//
+// The rounding step is the same trick: the quotient carry is masked in rather
+// than branched on, and the final mod 2^d is a mask. Compress_4(3328) = 0, not
+// 16 — the carry has to wrap, which the mask does and a plain clamp would not.
+//
+// @precondition f[i] in [0, Q); checked under FIBEMATE_KEM_STRICT only.
+function compress(f,d){
+    const g=new Int16Array(N);
+    const mask=(1<<d)-1;
+    for(let i=0;i<N;i++){
+        const x=f[i];
+        if(CT_STRICT&&(x<0||x>=Q))throw new RangeError('compress: coefficient '+x+' outside [0,'+Q+')');
+        let rem=x,q=0;
+        for(let j=0;j<d;j++){
+            rem<<=1;
+            const ge=~((rem-Q)>>31);   // all ones when rem >= Q
+            rem-=Q&ge;
+            q=(q<<1)|(ge&1);
+        }
+        q+=1+((rem-1665)>>31);         // +1 when rem >= (Q+1)/2
+        g[i]=q&mask;
+    }
+    return g;
+}
+function decompress(g,d){const f=new Int16Array(N);const rnd=1<<(d-1);for(let i=0;i<N;i++)f[i]=(g[i]*Q+rnd)>>d;return f}
 
 // Centered Binomial Distribution (FIPS 203 Alg 8 SamplePolyCBD_eta).
 // Samples 256 coefficients from 64*eta bytes of PRF output, little-endian bit order.
@@ -290,13 +342,11 @@ function polyFromMsg(msg){const m=new Int16Array(N);for(let i=0;i<N;i++)m[i]=((m
 // exists to remove — so the shipped path must not evaluate it. With the flag off
 // the comparison is short-circuited away; the test suite spawns a child process
 // with the flag on to prove the contract can fail.
-const POLY_TO_MSG_STRICT = typeof process !== 'undefined' && !!process.env
-    && process.env.FIBEMATE_KEM_STRICT === '1';
 function polyToMsg(f) {
     const m = new Uint8Array(32);
     for (let i = 0; i < N; i++) {
         const x = f[i];
-        if (POLY_TO_MSG_STRICT && (x < 0 || x >= Q)) {
+        if (CT_STRICT && (x < 0 || x >= Q)) {
             throw new RangeError('polyToMsg: coefficient ' + x + ' outside [0,' + Q + ')');
         }
         const lo = (832 - x) >> 31;
