@@ -694,6 +694,12 @@ append 工具返回 `before=1364`，第一反应是「统计口径变了」，�
 **正解**
 对外引用只给 DOI，不给 GitHub 链接（链接会漂，DOI 不会）。仓库侧落点：`README.md` 的 Publications 段一条 + 「Cite this work」小节的 BibTeX；本条只记坐标与理由，不复述技术结论——结论在 `docs/research/falcon-keydecode-t12-report.md`，那里写明这是**带分辨率的零结果**（2.5 µs 或更大的单系数效应未检出），不是安全性声明。
 
+**Part 2 的落点（2026-11-30 追加）**
+
+第二批同样走独立记录，不点 New version：CBOM 标识符分解与多设备 ReadBy Epoch，DOI `10.5281/zenodo.24687657`，concept DOI `10.5281/zenodo.24687656`。包内 01 是既有 ADR 的快照，02 是本批新写的文本（按代码与测试组装），所以这条 DOI 对第 2 项是真实锚点而不是转发。
+
+一个操作教训：Zenodo 的富文本编辑器会把粘贴进去的 HTML 当纯文本转义，页面上显示的是 `&lt;p&gt;` 这样的标签源码；描述要按纯文本贴，需要加粗就用编辑器按钮。修描述不改 DOI、也不产生新版本，但它是发布后才发现的问题——**发布前该在页面上看一眼渲染结果，而不是只看字段是否填满**。
+
 ## 附注：DCO 署名里的中文名 vs 纯 ASCII 硬闸门
 
 对外文本（PR body、commit message、release notes）走纯 ASCII 校验时，`Signed-off-by: 刘天赫 <research@fibemate.net>` 会被判 3 个非 ASCII 字符。
