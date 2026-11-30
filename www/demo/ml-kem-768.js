@@ -2,6 +2,7 @@
 // ML-KEM-768 (FIPS 203) — Browser-compatible standalone
 // Auto-generated from packages/pqc-kem/src/ml-kem-768.js
 (function() {
+'use strict';
 
 // Browser Buffer polyfill (Node.js built-in in original source)
 if (typeof Buffer === 'undefined') {
@@ -54,7 +55,6 @@ if (typeof Int16Array === 'undefined') { window.Int16Array = Int16Array; }
  * Use the WASM path for production workloads; this file is for auditability.
  */
 
-'use strict';
 
 // Runtime parameter set (AA: algorithm agility — switchable without recompile)
 const { getParams, listParamSets, MLKEM_PARAMS } = require('./params');

@@ -45,13 +45,19 @@ if (typeof Int16Array === 'undefined') { window.Int16Array = Int16Array; }
 // the committed file against it without writing anything.
 function buildBrowserSource() {
     const src = fs.readFileSync(SOURCE, 'utf8');
+    // The source opens with 'use strict'. Copying it as-is puts that string after
+    // the polyfill block, where it is no longer a directive and does nothing —
+    // CodeQL flagged exactly that (js/useless-expression) on the generated file.
+    // Hoist it to the top of the IIFE so the bundle actually runs strict.
+    const body = src.replace(/^[\s\S]*?(['"])use strict\1;?\n/m, (m) => m.replace(/(['"])use strict\1;?\n/, ''));
     return ''
         + '// SPDX-License-Identifier: GPL-3.0-only\n'
         + '// ML-KEM-768 (FIPS 203) — Browser-compatible standalone\n'
         + '// Auto-generated from packages/pqc-kem/src/ml-kem-768.js\n'
         + '(function() {\n'
+        + "'use strict';\n"
         + polyfill
-        + src
+        + body
             .replace('if(typeof module!==\'undefined\'&&module.exports)module.exports=MLKEM768;', '')
         + '\nwindow.MLKEM768 = MLKEM768;\n'
         + '})();\n';
