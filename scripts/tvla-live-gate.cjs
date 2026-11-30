@@ -20,9 +20,10 @@
  *   - TRIPLICATE: the harness runs every test three times and fails only when
  *     at least 2 of 3 runs cross the threshold. The median and max are printed.
  *
- * The allowlist still covers the two documented pure-JS leaks (NTT and invNTT,
- * recorded in docs/security-limitations.md 3.5). Everything else must be below
- * 4.5 in the majority of runs.
+ * The allowlist is empty: NTT, invNTT and modMul all now measure below the
+ * 4.5 threshold under the interleaved protocol (see #547). Keep it that way —
+ * adding an entry is a decision to document a known leak, not a way to go green.
+ * Every test must be below 4.5 in the majority of runs.
  *
  * Usage:
  *   node scripts/tvla-live-gate.cjs                          # run and judge
@@ -46,7 +47,9 @@ const TEST = path.join(ROOT, 'packages', 'fml-dsa', 'test', 'tvla-timing.test.js
 
 const DEFAULTS = {
   threshold: 4.5,
-  allow: ['NTT', 'invNTT'],
+  // 2026-11-30: empty. The branchless NTT/invNTT rewrite took both primitives
+  // below the threshold, so nothing is documented as leaked any more.
+  allow: [],
   runs: 3,
   samples: 5000,
 };
