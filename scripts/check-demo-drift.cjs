@@ -19,7 +19,7 @@
 //   node scripts/check-demo-drift.cjs --self-test  prove the gate can fail
 const fs = require('fs');
 const path = require('path');
-const { buildBrowserSource, assertStrictShape, SOURCE, TARGETS } = require('./build-demo.js');
+const { buildBrowserSource, assertStrictShape, SOURCE, TARGETS, REF_TARGETS, hash12, rewriteVersionRefs, checkVersionRefs } = require('./build-demo.js');
 
 function rel(p) { return path.relative(path.join(__dirname, '..'), p).split(path.sep).join('/'); }
 
@@ -56,6 +56,22 @@ if (process.argv.includes('--self-test')) {
     //    forgets the gate, this notices the gate is checking the ones it knows.
     report(TARGETS.length >= 2 && TARGETS.every((t) => fs.existsSync(t)),
         'the gate covers every served copy (' + TARGETS.map(rel).join(', ') + ')');
+
+    // 5. A reference with no ?v= is the cache bug this gate exists for: immutable +
+    //    unchanged URL means a month of old bytes. It must be reported, not fixed silently.
+    const noV = '<script src="./crypto/ml-kem-768.js"></script>';
+    report(checkVersionRefs(noV, 'abcdef123456').length === 1, 'version gate reports a reference with no ?v=');
+
+    // 6. A reference still carrying the previous hard-coded hash is the same defect
+    //    wearing a disguise.
+    const staleV = '<script src="https://fibemate.net/crypto/ml-kem-768.js?v=1780170397"></script>';
+    report(checkVersionRefs(staleV, 'abcdef123456').length === 1, 'version gate reports a stale ?v=');
+
+    // 7. The current hash passes, and a sentence that merely names the file (the
+    //    homepage evidence list) is not a reference and must not be flagged.
+    const okV = '<script src="/crypto/ml-kem-768.js?v=abcdef123456"></script>' +
+        '\n<li>ml-kem-768.js &mdash; 4ee3d9b3...</li>';
+    report(checkVersionRefs(okV, 'abcdef123456').length === 0, 'version gate accepts the current hash and ignores prose');
 
     process.exit(fails ? 1 : 0);
 }
@@ -114,6 +130,7 @@ function smoke(code) {
 
 const fresh = buildBrowserSource();
 let drifted = 0;
+const ROOT = path.join(__dirname, '..');
 
 for (const target of TARGETS) {
     const name = rel(target);
@@ -138,6 +155,29 @@ for (const target of TARGETS) {
     }
 }
 
+// The bytes can be current and the URL stale: `Cache-Control: immutable` keys on the
+// URL, so a returning visitor keeps whatever ?v= pointed at a month ago. Check the
+// references, not just the files.
+for (const ref of REF_TARGETS) {
+    const file = path.join(ROOT, ref.file);
+    const bundle = path.join(ROOT, ref.bundle);
+    if (!fs.existsSync(file) || !fs.existsSync(bundle)) {
+        console.error('MISSING ' + (fs.existsSync(file) ? rel(bundle) : ref.file));
+        drifted++;
+        continue;
+    }
+    const hash = hash12(fs.readFileSync(bundle));
+    const problems = checkVersionRefs(fs.readFileSync(file, 'utf8'), hash);
+    if (!problems.length) {
+        console.log('OK   ' + ref.file + ' -> ' + ref.bundle + '?v=' + hash);
+        continue;
+    }
+    drifted++;
+    for (const p of problems) {
+        console.error('DRIFT ' + ref.file + ':' + p.line + ' loads ' + p.ref + ' as ' + p.found + ', content hash is ?v=' + hash);
+    }
+}
+
 if (!drifted) process.exit(0);
 
 if (process.argv.includes('--fix')) {
@@ -145,6 +185,15 @@ if (process.argv.includes('--fix')) {
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.writeFileSync(target, fresh);
         console.log('rewrote ' + rel(target));
+    }
+    // Second pass: the hashes above are only correct after the bytes are on disk.
+    const freshHash = new Map();
+    for (const target of TARGETS) freshHash.set(rel(target), hash12(fs.readFileSync(target)));
+    for (const ref of REF_TARGETS) {
+        const file = path.join(ROOT, ref.file);
+        const { html, count } = rewriteVersionRefs(fs.readFileSync(file, 'utf8'), freshHash.get(ref.bundle));
+        if (count) fs.writeFileSync(file, html);
+        console.log('stamped ' + count + ' reference(s) in ' + ref.file);
     }
     process.exit(0);
 }

@@ -19,6 +19,7 @@
 // namespace — importers must read window.MLKEM768, not the namespace.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const SOURCE = path.join(__dirname, '..', 'packages/pqc-kem/src/ml-kem-768.js');
 const PARAMS = path.join(__dirname, '..', 'packages/pqc-kem/src/params.js');
@@ -29,6 +30,60 @@ const TARGETS = [
     path.join(__dirname, '..', 'www', 'demo', 'ml-kem-768.js'),
     path.join(__dirname, '..', 'www', 'crypto', 'ml-kem-768.js'),
 ];
+
+// The bundle is served with `Cache-Control: public, max-age=2592000, immutable`, so
+// the URL is the cache key: if the query string does not change, a returning visitor
+// keeps the old bytes for a month and never even revalidates. A hard-coded ?v= is
+// therefore the same defect as no ?v= at all — it just hides longer. Every reference
+// gets the content hash of the file it loads, and scripts/check-demo-drift.cjs fails
+// when one of them is stale.
+const REF_TARGETS = [
+    { file: 'www/mlkem-quickstart.html', bundle: 'www/crypto/ml-kem-768.js' },
+    { file: 'www/pqc-hybrid-e2e.html', bundle: 'www/crypto/ml-kem-768.js' },
+    { file: 'www/crypto/test-ml-kem-kat.html', bundle: 'www/crypto/ml-kem-768.js' },
+    { file: 'www/demo/index.html', bundle: 'www/demo/ml-kem-768.js' },
+    { file: 'www/bench/wasm-bench.html', bundle: 'www/crypto/ml-kem-768.js' },
+];
+
+// Only <script src> and import() load the bundle; a sentence that mentions the file
+// name (the homepage evidence list does) must never be rewritten.
+const REF_PATTERNS = [
+    /(src=["'])([^"']*?ml-kem-768\.js)(\?v=[0-9a-f]+)?(["'])/g,
+    /(import\(\s*['"])([^"']*?ml-kem-768\.js)(\?v=[0-9a-f]+)?(['"]\s*\))/g,
+];
+
+function hash12(buf) {
+    return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12);
+}
+
+function rewriteVersionRefs(html, hash) {
+    let count = 0;
+    let out = html;
+    for (const source of REF_PATTERNS) {
+        out = out.replace(new RegExp(source.source, 'g'), (m, head, ref, _v, tail) => {
+            count++;
+            return head + ref + '?v=' + hash + tail;
+        });
+    }
+    return { html: out, count };
+}
+
+// Pure so --self-test can prove it fails on a stale reference.
+function checkVersionRefs(html, hash) {
+    const problems = [];
+    html.split('\n').forEach((line, i) => {
+        for (const source of REF_PATTERNS) {
+            const rx = new RegExp(source.source, 'g');
+            let m;
+            while ((m = rx.exec(line)) !== null) {
+                if (m[3] !== '?v=' + hash) {
+                    problems.push({ line: i + 1, ref: m[2], found: m[3] || '(none)' });
+                }
+            }
+        }
+    });
+    return problems;
+}
 
 // Browser Buffer polyfill
 const polyfill = `
@@ -146,7 +201,22 @@ function main() {
         fs.writeFileSync(target, browserSrc);
         console.log(`built ${path.relative(path.join(__dirname, '..'), target)} (${browserSrc.length} bytes)`);
     }
+
+    // Stamp every reference with the hash of the file it actually loads.
+    const root = path.join(__dirname, '..');
+    const hashes = new Map();
+    for (const t of TARGETS) hashes.set(path.relative(root, t).split(path.sep).join('/'), hash12(fs.readFileSync(t)));
+    for (const ref of REF_TARGETS) {
+        const file = path.join(root, ref.file);
+        const hash = hashes.get(ref.bundle);
+        if (!hash) { console.error('no hash for ' + ref.bundle); process.exitCode = 1; continue; }
+        const before = fs.readFileSync(file, 'utf8');
+        const { html, count } = rewriteVersionRefs(before, hash);
+        if (count === 0) { console.error('WARN no bundle reference found in ' + ref.file); continue; }
+        if (html !== before) fs.writeFileSync(file, html);
+        console.log(`stamped ${count} reference(s) in ${ref.file} with ?v=${hash}`);
+    }
 }
 
-module.exports = { buildBrowserSource, assertStrictShape, SOURCE, TARGETS };
+module.exports = { buildBrowserSource, assertStrictShape, SOURCE, TARGETS, REF_TARGETS, hash12, rewriteVersionRefs, checkVersionRefs };
 if (require.main === module) main();

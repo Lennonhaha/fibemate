@@ -167,7 +167,7 @@ async function benchMLKEMNative(count) {
 async function benchMLKEMPureJS(count) {
   log('正在加载 ML-KEM PureJS 模块...');
   try {
-    const mod = await import('/crypto/ml-kem-768.js');
+    const mod = await import('/crypto/ml-kem-768.js?v=a0a042b6b442');
     // Classic script: import() runs it, window.MLKEM768 is the export surface.
     const client = window.MLKEM768 || mod.MLKEM768;
     if (!client || !client.generateKeypair) throw new Error('window.MLKEM768 missing after import');
