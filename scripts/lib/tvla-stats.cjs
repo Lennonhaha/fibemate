@@ -85,11 +85,29 @@ const CHUNK = 100;
  * Block designs are invalid for wall-clock timing: a 5,000-sample block runs at
  * a different CPU frequency than the next one, and with n that large even 0.5%
  * drift produces |t| > 10.
+ * @param {Record<string, () => void>} [preludes] Per-group work to run BEFORE the
+ *   timed call (e.g. refreshing a buffer's contents). Kept outside the timer on
+ *   purpose: a memcpy inside the timed region would show up as a group effect
+ *   that has nothing to do with what is being measured.
  */
-function sampleInterleaved(fns, n, offset) {
+function sampleInterleaved(fns, n, offset, preludes = {}) {
   const keys = Object.keys(fns);
+  // The six-order rotation below is written for exactly three groups: every
+  // group occupies every position once per cycle. A fourth group would be
+  // silently left out and stay all zeros, which reads downstream as a gigantic
+  // timing difference. Refuse instead of mismeasuring.
+  if (keys.length !== 3) {
+    throw new TypeError(
+      `sampleInterleaved expects exactly 3 measurement groups (A, Ap, B), got ${keys.length}: ${keys.join(', ')}`,
+    );
+  }
   for (const key of keys) {
-    for (let i = 0; i < Math.max(50, n * 0.02); i++) fns[key]();
+    for (let i = 0; i < Math.max(50, n * 0.02); i++) {
+      // Warmup has to run the prelude too, or a group whose buffer is filled by
+      // its prelude measures (or crashes on) an empty buffer.
+      if (preludes[key]) preludes[key]();
+      fns[key]();
+    }
   }
   const out = {};
   for (const key of keys) out[key] = new Float64Array(n);
@@ -97,7 +115,10 @@ function sampleInterleaved(fns, n, offset) {
     const order = ORDERS[(Math.floor(start / CHUNK) + offset) % ORDERS.length];
     const end = Math.min(n, start + CHUNK);
     for (let i = start; i < end; i++) {
-      for (const key of order) out[key][i] = timeNS(fns[key]);
+      for (const key of order) {
+        if (preludes[key]) preludes[key]();
+        out[key][i] = timeNS(fns[key]);
+      }
     }
   }
   const groups = {};
