@@ -49,14 +49,20 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: npm ci
-      # Runs the timing test against this checkout. The allowlist covers the two
-      # documented pure-JS leaks (NTT and invNTT, both measured and recorded in
-      # docs/security-limitations.md 3.5); any other primitive leaking fails.
+      # Runs the timing test against this checkout with the #547 plan A protocol:
+      # three independent runs, a control group (same inputs twice) per run, and
+      # a single 4.5 threshold. The allowlist covers the two documented pure-JS
+      # leaks (NTT and invNTT, recorded in docs/security-limitations.md 3.5); any
+      # other primitive above 4.5 in a majority of runs fails. A control group
+      # above 4.5 makes the gate exit 3 (INCONCLUSIVE) - deliberately red, because
+      # an unmeasurable machine must not look like a pass.
       - name: TVLA live gate (current code)
         shell: bash
         run: |
           set -o pipefail
-          node scripts/tvla-live-gate.cjs --json-out="$RUNNER_TEMP/live-tvla.json" 2>&1 | tee "$RUNNER_TEMP/tvla-live.log"
+          node scripts/tvla-live-gate.cjs \
+            --runs=3 --samples=5000 \
+            --json-out="$RUNNER_TEMP/live-tvla.json" 2>&1 | tee "$RUNNER_TEMP/tvla-live.log"
 
       - name: TVLA summary check
         shell: bash
@@ -75,10 +81,10 @@ jobs:
             echo "### TVLA - threshold |t| < 4.5"
             echo '```'
             if [ -f "$RUNNER_TEMP/tvla-live.log" ]; then
-              grep -E 'OK|WARN|EXPECTED|FAIL|allowlist|samples:' "$RUNNER_TEMP/tvla-live.log" || echo '(no live TVLA lines)'
+              grep -E 'OK|IMPROVED|EXPECTED|FAIL|INCONCLUSIVE|allowlist|runs:|measured on' "$RUNNER_TEMP/tvla-live.log" || echo '(no live TVLA lines)'
             fi
             if [ -f "$RUNNER_TEMP/tvla.log" ]; then
-              grep -E 'PASS|EXPECTED|FAIL|INSUFFICIENT|Summary:|TVLA SUMMARY' "$RUNNER_TEMP/tvla.log" || echo '(no TVLA digest lines)'
+              grep -E 'PASS|EXPECTED|FAIL|INCONCLUSIVE|INSUFFICIENT|Summary:|TVLA SUMMARY' "$RUNNER_TEMP/tvla.log" || echo '(no TVLA digest lines)'
             else
               echo '(log missing - step did not run)'
             fi

@@ -21,7 +21,8 @@
  *   node scripts/tvla-summary.js --min-samples=100 --allow-leak=NTT \
  *        --include="$RUNNER_TEMP/live-tvla.json"
  *
- * Exit codes: 0 all good / 1 threshold breach or insufficient evidence / 2 usage
+ * Exit codes: 0 all good / 1 threshold breach, inconclusive measurement or
+ * insufficient evidence / 2 usage
  */
 
 'use strict';
@@ -173,6 +174,7 @@ function main() {
   let expected = 0;
   let warned = 0;
   let failed = 0;
+  let inconclusive = 0;
   let insufficient = 0;
   let totalSamples = 0;
 
@@ -192,7 +194,10 @@ function main() {
     }
     const breaches = rec.t > THRESHOLD;
     const allowlisted = allow.has(label) || allow.has(String(label).split(':').pop());
-    if (rec.status === 'new-leak') {
+    if (rec.status === 'inconclusive') {
+      console.log(`  INCONCLUSIVE ${label}: control group crossed ${THRESHOLD} (${samples} samples) - the environment could not be measured`);
+      inconclusive++;
+    } else if (rec.status === 'new-leak') {
       console.log(`  FAIL ${label}: |t|= ${rec.t.toFixed(2)} > ${THRESHOLD} (${samples} samples)`);
       failed++;
     } else if (rec.status === 'expected-leak' || (rec.status === null && breaches && allowlisted)) {
@@ -210,15 +215,19 @@ function main() {
     }
   }
 
-  console.log(`\n  Summary: ${passed} passed, ${expected} expected, ${warned} warned, ${failed} failed, ${insufficient} insufficient (${filesChecked} files checked, ${skipped} skipped, ${totalSamples} samples)`);
+  console.log(`\n  Summary: ${passed} passed, ${expected} expected, ${warned} warned, ${failed} failed, ${inconclusive} inconclusive, ${insufficient} insufficient (${filesChecked} files checked, ${skipped} skipped, ${totalSamples} samples)`);
 
   if (filesChecked === 0) {
     console.error('\nTVLA SUMMARY: NO EVIDENCE - nothing measured. Pass --include=<live report>.');
     return opts.strict ? 1 : 0;
   }
 
-  if (failed > 0 || insufficient > 0) {
-    console.error(`\nTVLA SUMMARY: ${failed > 0 ? 'THRESHOLD BREACHED' : ''}${failed > 0 && insufficient > 0 ? ' AND ' : ''}${insufficient > 0 ? 'INSUFFICIENT EVIDENCE' : ''}`);
+  if (failed > 0 || inconclusive > 0 || insufficient > 0) {
+    const reasons = [];
+    if (failed > 0) reasons.push('THRESHOLD BREACHED');
+    if (inconclusive > 0) reasons.push('INCONCLUSIVE MEASUREMENT');
+    if (insufficient > 0) reasons.push('INSUFFICIENT EVIDENCE');
+    console.error(`\nTVLA SUMMARY: ${reasons.join(' AND ')}`);
     return opts.strict ? 1 : 0;
   }
 
