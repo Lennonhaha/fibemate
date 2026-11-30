@@ -3,10 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const src = fs.readFileSync(
-    path.join(__dirname, '..', 'packages/pqc-kem/src/ml-kem-768.js'),
-    'utf8'
-);
+const SOURCE = path.join(__dirname, '..', 'packages/pqc-kem/src/ml-kem-768.js');
 
 // Browser Buffer polyfill
 const polyfill = `
@@ -44,17 +41,28 @@ if (typeof Buffer === 'undefined') {
 if (typeof Int16Array === 'undefined') { window.Int16Array = Int16Array; }
 `;
 
-let browserSrc = ''
-    + '// ML-KEM-768 (FIPS 203) — Browser-compatible standalone\n'
-    + '// Auto-generated from packages/pqc-kem/src/ml-kem-768.js\n'
-    + '(function() {\n'
-    + polyfill
-    + src
-        .replace('if(typeof module!==\'undefined\'&&module.exports)module.exports=MLKEM768;', '')
-    + '\nwindow.MLKEM768 = MLKEM768;\n'
-    + '})();\n';
+// Pure: same input always yields the same string, so the drift gate can compare
+// the committed file against it without writing anything.
+function buildBrowserSource() {
+    const src = fs.readFileSync(SOURCE, 'utf8');
+    return ''
+        + '// ML-KEM-768 (FIPS 203) — Browser-compatible standalone\n'
+        + '// Auto-generated from packages/pqc-kem/src/ml-kem-768.js\n'
+        + '(function() {\n'
+        + polyfill
+        + src
+            .replace('if(typeof module!==\'undefined\'&&module.exports)module.exports=MLKEM768;', '')
+        + '\nwindow.MLKEM768 = MLKEM768;\n'
+        + '})();\n';
+}
 
-const outDir = path.join(__dirname, '..', 'www', 'demo');
-if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'ml-kem-768.js'), browserSrc);
-console.log(`✅ www/demo/ml-kem-768.js (${browserSrc.length} bytes)`);
+function main() {
+    const browserSrc = buildBrowserSource();
+    const outDir = path.join(__dirname, '..', 'www', 'demo');
+    if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'ml-kem-768.js'), browserSrc);
+    console.log(`built www/demo/ml-kem-768.js (${browserSrc.length} bytes)`);
+}
+
+module.exports = { buildBrowserSource, SOURCE };
+if (require.main === module) main();

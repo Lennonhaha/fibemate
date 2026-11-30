@@ -165,10 +165,9 @@ function ntt(f) {
     return f;
 }
 
-// NOTE: this pure-JS iNTT is not constant-time. V8's JIT makes the timing of
-// the modular operations input-dependent; do not use this path where an attacker
-// can measure latency. The native addon is the supported path for
-// side-channel-sensitive use. Tracked in #547.
+// The iNTT butterfly runs on the branchless field layer (modAdd/modSub/modMul),
+// so no operation here depends on a coefficient: the only varying operand is the
+// ZETAS index, which is public. See #784 — this note used to say the opposite.
 function intt(f) {
     let step = 1;
     for (let s = 2; s <= 8; s++) {
@@ -277,7 +276,10 @@ function vecDotNTT(a,b,k){let acc=new Int16Array(N);for(let i=0;i<k;i++)acc=poly
 function matVecMulNTT(A,v,k){const r=[];for(let i=0;i<k;i++){let row=new Int16Array(N);for(let l=0;l<k;l++)row=polyAddNTT(row,polyMulNTT(A[i][l],v[l]));r[i]=row}return r}
 function vecAddNTT(a,b,k){const r=[];for(let i=0;i<k;i++)r[i]=polyAddNTT(a[i],b[i]);return r}
 function polyFromMsg(msg){const m=new Int16Array(N);for(let i=0;i<N;i++)m[i]=((msg[i>>>3]>>>(i&7))&1)*1665;return m}
-function polyToMsg(f){const m=new Uint8Array(32);for(let i=0;i<N;i++){const x=((f[i]%Q)+Q)%Q;if(x>832&&x<2497)m[i>>>3]|=1<<(i&7)}return m}
+// polyToMsg reads decrypted coefficients, so the 1-bit threshold test must not
+// branch. Both comparisons become masks and the byte write becomes a masked OR.
+// f is canonical here: its only caller feeds modSub output, which is [0, Q).
+function polyToMsg(f){const m=new Uint8Array(32);for(let i=0;i<N;i++){const x=f[i];const lo=(832-x)>>31;const hi=(x-2497)>>31;m[i>>>3]|=(1<<(i&7))&lo&hi}return m}
 
 // Back-compat wrapper for the legacy samplePoly(seed, nonce) signature
 // (nonce = (i<<8)|j → seed‖j‖i, FIPS 203 double-byte packing).
