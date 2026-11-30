@@ -54,10 +54,10 @@ function runKAT(count) {
       const enc = mlKem.encapsulate(kp.publicKey);
       
       // Decapsulate (returns ss = SHA3-256(K_bar || H(ct)), not K_bar)
-      const dec = mlKem.decapsulate(enc.ciphertext, kp.secretKey);
+      const dec = mlKem.decapsulate(kp.secretKey, enc.ciphertext);
       
       // Verify decapsulate is deterministic: same ct + sk —same ss
-      const dec2 = mlKem.decapsulate(enc.ciphertext, kp.secretKey);
+      const dec2 = mlKem.decapsulate(kp.secretKey, enc.ciphertext);
       
       if (Buffer.from(dec).equals(Buffer.from(dec2))) {
         passed++;

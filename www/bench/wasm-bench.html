@@ -168,14 +168,16 @@ async function benchMLKEMPureJS(count) {
   log('正在加载 ML-KEM PureJS 模块...');
   try {
     const mod = await import('/crypto/ml-kem-768.js');
-    const client = mod.MLKEM768;
+    // Classic script: import() runs it, window.MLKEM768 is the export surface.
+    const client = window.MLKEM768 || mod.MLKEM768;
+    if (!client || !client.generateKeypair) throw new Error('window.MLKEM768 missing after import');
     
     log('ML-KEM PureJS 加载成功，基准测试中...');
     
     const start = performance.now();
     const keyPairs = [];
     for (let i = 0; i < count; i++) {
-      keyPairs.push(client.keygen());
+      keyPairs.push(client.generateKeypair());
     }
     const keygenMs = performance.now() - start;
     
@@ -183,21 +185,21 @@ async function benchMLKEMPureJS(count) {
     const start2 = performance.now();
     const cts = [];
     for (let i = 0; i < count; i++) {
-      cts.push(client.encaps(keyPairs[i % count].publicKey));
+      cts.push(client.encapsulate(keyPairs[i % count].publicKey));
     }
     const encapMs = performance.now() - start2;
     
     const start3 = performance.now();
     for (let i = 0; i < count; i++) {
-      client.decaps(cts[i % count].cipherText, keyPairs[i % count].secretKey);
+      client.decapsulate(keyPairs[i % count].secretKey, cts[i % count].ciphertext);
     }
     const decapMs = performance.now() - start3;
     
     const fullStart = performance.now();
     for (let i = 0; i < 50; i++) {
-      const k = client.keygen();
-      const e = client.encaps(k.publicKey);
-      client.decaps(e.cipherText, k.secretKey);
+      const k = client.generateKeypair();
+      const e = client.encapsulate(k.publicKey);
+      client.decapsulate(k.secretKey, e.ciphertext);
     }
     const fullMs = performance.now() - fullStart;
     

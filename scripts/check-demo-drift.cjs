@@ -1,24 +1,30 @@
-// check-demo-drift.cjs — the browser bundle must be a function of the source.
+// check-demo-drift.cjs — the served browser bundles must be a function of the source.
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// www/demo/ml-kem-768.js is generated from packages/pqc-kem/src/ml-kem-768.js.
-// Nothing stopped it from going stale: #786 changed the field layer and the
-// bundle kept the old Barrett reducer until this gate existed. A stale bundle is
-// not a build artifact problem, it is a shipped copy of the crypto with the
-// previous generation of bugs.
+// Two files are served from packages/pqc-kem/src/ml-kem-768.js:
+//
+//   www/demo/ml-kem-768.js    (demo page, import())
+//   www/crypto/ml-kem-768.js  (<script src> on the quickstart and hybrid pages,
+//                              window.MLKEM768 in hybrid-kem-client.js, bench import())
+//
+// Both are checked. The crypto one used to be hand-maintained and had drifted into a
+// third implementation with its own Barrett reducer — a stale bundle is not a build
+// artifact problem, it is a shipped copy of the crypto with the previous generation
+// of bugs.
 //
 //   node scripts/check-demo-drift.cjs          exit 1 on drift
-//   node scripts/check-demo-drift.cjs --fix    rewrite the bundle, then exit 0
+//   node scripts/check-demo-drift.cjs --fix    rewrite both bundles, then exit 0
 //   node scripts/check-demo-drift.cjs --smoke  also run a keygen/encaps/decaps
 //                                              round-trip through the bundle
+//   node scripts/check-demo-drift.cjs --self-test  prove the gate can fail
 const fs = require('fs');
 const path = require('path');
-const { buildBrowserSource, assertStrictShape, SOURCE } = require('./build-demo.js');
+const { buildBrowserSource, assertStrictShape, SOURCE, TARGETS } = require('./build-demo.js');
 
-const OUT = path.join(__dirname, '..', 'www', 'demo', 'ml-kem-768.js');
+function rel(p) { return path.relative(path.join(__dirname, '..'), p).split(path.sep).join('/'); }
 
-// A gate that cannot be shown to fail is decoration. Both checks below are
-// negative first: feed them the exact defect they exist for and require a throw.
+// A gate that cannot be shown to fail is decoration. Both checks below are negative
+// first: feed them the exact defect they exist for and require a throw.
 if (process.argv.includes('--self-test')) {
     const good = buildBrowserSource();
     assertStrictShape(good);
@@ -46,46 +52,40 @@ if (process.argv.includes('--self-test')) {
     const wantLine = good.split('\n').findIndex((l) => l.includes('function byteEncode')) + 1;
     report(!!d && d.line === wantLine, 'drift detector reports the first differing line (' + (d ? d.line : 'none') + ' vs ' + wantLine + ')');
 
+    // 4. Every served copy is covered. If someone adds a third path to TARGETS and
+    //    forgets the gate, this notices the gate is checking the ones it knows.
+    report(TARGETS.length >= 2 && TARGETS.every((t) => fs.existsSync(t)),
+        'the gate covers every served copy (' + TARGETS.map(rel).join(', ') + ')');
+
     process.exit(fails ? 1 : 0);
 }
 
-function firstDiff(a, b) {    const la = a.split('\n'), lb = b.split('\n');
+function firstDiff(a, b) {
+    const la = a.split('\n'), lb = b.split('\n');
     for (let i = 0; i < Math.max(la.length, lb.length); i++) {
         if (la[i] !== lb[i]) return { line: i + 1, committed: (la[i] || '<none>').slice(0, 100), fresh: (lb[i] || '<none>').slice(0, 100) };
     }
     return null;
 }
 
-const fresh = buildBrowserSource();if (!fs.existsSync(OUT)) {
-    console.error('MISSING www/demo/ml-kem-768.js — run node scripts/build-demo.js');
-    process.exit(1);
-}
-const committed = fs.readFileSync(OUT, 'utf8');
-
-if (committed === fresh) {
-    console.log('OK   www/demo/ml-kem-768.js matches packages/pqc-kem/src/ml-kem-768.js (' + Buffer.byteLength(fresh, 'utf8') + ' bytes)');
-    if (process.argv.includes('--smoke')) smoke(committed);
-    process.exit(0);
-}
-
 // Run the bundle the way the page does — an IIFE with no module system — and check
 // that a keypair actually round-trips. Drift tells you the file is stale; this
-// tells you it works.
+// tells you it works. No require() shim: a browser has none, and handing one over
+// is how the bundle's `require('./params')` stayed invisible.
 function smoke(code) {
     const vm = require('vm');
-    const pkgDir = path.dirname(SOURCE);
-    const shim = (id) => require(id.startsWith('.') ? path.resolve(pkgDir, id) : id);
     const sandbox = {
-        console, require: shim, crypto: require('crypto').webcrypto,
+        console, crypto: require('crypto').webcrypto,
         Uint8Array, Int16Array, Uint16Array, Array, Math, Number, String, BigInt,
         TextEncoder, TextDecoder,
     };
     sandbox.window = sandbox;
     sandbox.globalThis = sandbox;
     vm.createContext(sandbox);
-    vm.runInContext(code, sandbox, { filename: 'www/demo/ml-kem-768.js' });
+    vm.runInContext(code, sandbox, { filename: 'bundle' });
     const M = sandbox.window.MLKEM768;
     if (!M) throw new Error('bundle did not expose window.MLKEM768');
+    if (typeof M.keygen === 'function') throw new Error('bundle still exports the legacy keygen alias');
     const kp = M.generateKeypair();
     const e = M.encapsulate(kp.publicKey);
     const got = M.decapsulate(kp.secretKey, e.ciphertext);
@@ -96,17 +96,56 @@ function smoke(code) {
     }
     console.log('OK   bundle round-trip: pk ' + kp.publicKey.length + ' / sk ' + kp.secretKey.length +
         ' / ct ' + e.ciphertext.length + ' / ss ' + a.length);
+
+    // The round-trip above only proves the bundle agrees with itself. Compare it to
+    // the package on the same deterministic inputs: in this sandbox there is no
+    // require('crypto'), so the bundle must be reaching SHA-3 through @noble — the
+    // path a browser takes and the one that was broken before.
+    const pkg = require(SOURCE);
+    const d = new Uint8Array(32).fill(1), z = new Uint8Array(32).fill(2), m = new Uint8Array(32).fill(3);
+    const kb = M.generateKeypairDerand(d, z), kpkg = pkg.generateKeypairDerand(d, z);
+    if (Buffer.compare(Buffer.from(kb.publicKey), Buffer.from(kpkg.publicKey)) !== 0) throw new Error('bundle pk != package pk');
+    if (Buffer.compare(Buffer.from(kb.secretKey), Buffer.from(kpkg.secretKey)) !== 0) throw new Error('bundle sk != package sk');
+    const eb = M.encapsulateDerand(kb.publicKey, m), ep = pkg.encapsulateDerand(kb.publicKey, m);
+    if (Buffer.compare(Buffer.from(eb.ciphertext), Buffer.from(ep.ciphertext)) !== 0) throw new Error('bundle ct != package ct');
+    if (Buffer.compare(Buffer.from(eb.sharedSecret), Buffer.from(ep.sharedSecret)) !== 0) throw new Error('bundle ss != package ss');
+    console.log('OK   bundle == package on a deterministic vector (pk/sk/ct/ss byte-identical, @noble SHA-3 path)');
 }
-const d = firstDiff(committed, fresh);
-console.error('DRIFT www/demo/ml-kem-768.js is not the current source');
-if (d) {
-    console.error('  first difference at line ' + d.line);
-    console.error('  committed: ' + d.committed);
-    console.error('  from source: ' + d.fresh);
+
+const fresh = buildBrowserSource();
+let drifted = 0;
+
+for (const target of TARGETS) {
+    const name = rel(target);
+    if (!fs.existsSync(target)) {
+        console.error('MISSING ' + name + ' — run node scripts/build-demo.js');
+        drifted++;
+        continue;
+    }
+    const committed = fs.readFileSync(target, 'utf8');
+    if (committed === fresh) {
+        console.log('OK   ' + name + ' matches packages/pqc-kem/src/ml-kem-768.js (' + Buffer.byteLength(fresh, 'utf8') + ' bytes)');
+        if (process.argv.includes('--smoke')) smoke(committed);
+        continue;
+    }
+    drifted++;
+    const d = firstDiff(committed, fresh);
+    console.error('DRIFT ' + name + ' is not the current source');
+    if (d) {
+        console.error('  first difference at line ' + d.line);
+        console.error('  committed: ' + d.committed);
+        console.error('  from source: ' + d.fresh);
+    }
 }
+
+if (!drifted) process.exit(0);
+
 if (process.argv.includes('--fix')) {
-    fs.writeFileSync(OUT, fresh);
-    console.log('rewrote www/demo/ml-kem-768.js');
+    for (const target of TARGETS) {
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, fresh);
+        console.log('rewrote ' + rel(target));
+    }
     process.exit(0);
 }
 console.error('  fix: node scripts/build-demo.js');
