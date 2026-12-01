@@ -29,7 +29,7 @@
 
 ## 服务器验证
 
-```
+```text
 main:               5e302395
 experimental/vwz-lg: 693a18dc
 VWZ tensor:         HTTP 200

@@ -65,7 +65,7 @@ introduced the `null` default and the 501 short-circuit returns.
 
 `scripts/health-check.js:79` on `origin/main`:
 
-```
+```js
 const hasGarbage = /锟斤拷|\uFFFD{2,}|\\u[0-9a-f]{4}/.test(r.body);
 ```
 

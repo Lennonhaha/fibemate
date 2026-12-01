@@ -14,7 +14,7 @@
 
 ## 架构概览
 
-```
+```text
 GitHub Actions (每日 02:00 UTC)
     │
     ├── CodeQL Analysis

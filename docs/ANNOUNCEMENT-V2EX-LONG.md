@@ -54,7 +54,7 @@ TLS 1.3 混合密钥交换（IANA #4590），双棘轮（Double Ratchet）协议
 
 ### 工程证据链
 
-```
+```text
 KAT 测试：    ML-KEM-768 10,000 轮 · ML-DSA-65 75 向量 · SM2/SM3/SM4 全部通过
 TVLA：        ML-KEM-768 软件 36/36 · 硬件 33/36 · HMAC-SM3 6/6
 FPGA：        43/43 行为模型 PASS

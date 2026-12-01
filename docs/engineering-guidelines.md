@@ -66,7 +66,7 @@ A gate without the third part is an assumption, not a check.
 
 The official Isabelle image (`makarius/isabelle:Isabelle2025-2`) declares, as inspected:
 
-```
+```yaml
 Entrypoint: ["Isabelle/bin/isabelle"]     # relative, not absolute
 WorkingDir: /home/isabelle
 ```

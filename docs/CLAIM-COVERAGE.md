@@ -17,7 +17,7 @@ not gated yet, and the list has a budget: it fails when it grows.
 
 ## Two numbers, never one ratio
 
-```
+```text
 [claim-coverage] contracts: 24/24 bound (must 24/24, 100%)
 [claim-coverage] backlog (visible, not gated): 7 unbound must-bind statements
 [claim-coverage] corpus context: 1,386 claim lines in 281 files; a contract is one assertion, not one line

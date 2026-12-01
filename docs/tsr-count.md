@@ -14,7 +14,7 @@
 
 Measured on 2026-11-16 at `2bac9661` (clean tree):
 
-```
+```text
 files           372
 basenames       260
 tokens           92
@@ -85,7 +85,7 @@ A day later the numbers moved for a boring reason: commit `4b3892d` (#538) added
 two tracked files, `www/docs/tsa/lg-080.tsr` and `www/docs/tsa/lg-082.tsr`. At
 `ef6e327` the counter reports:
 
-```
+```text
 files           364
 basenames       261
 tokens           93

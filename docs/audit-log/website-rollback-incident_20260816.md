@@ -22,7 +22,7 @@
 
 ## 修复
 
-```
+```bash
 git checkout main
 git reset --hard origin/main   # → ada13019
 ```

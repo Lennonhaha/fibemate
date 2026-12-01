@@ -40,7 +40,7 @@ main 与 experimental/vwz-lg 分叉自 `917ed3978`（2026-07-22），各自独�
 
 ## 提交
 
-```
+```text
 main:
   bd4def194 docs: archive branch-discipline cleanup record (main/experimental separation)
 experimental/vwz-lg:

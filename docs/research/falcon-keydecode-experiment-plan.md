@@ -54,7 +54,7 @@ T1（拒绝循环迭代数）、T2（FFT 中间值）、T3（采样树下标/字
 
 单次解码的实际成本（本机 pilot，20,000 次，**仅用于定 N，不是泄漏结果**）：
 
-```
+```text
 decode  mean=23.88us p50=19.60us p90=35.40us p99=73.20us max=1242.70us
 alloc   mean= 2.35us p50= 1.60us p90= 2.70us p99= 6.10us max= 453.90us
   (alloc = 3 × new Int8Array(512),解码里的分配本身)
@@ -261,7 +261,7 @@ if ((poly[i] & 1) === 1) { acc += 1; }   // L1-1
 
 ## 9. 结论模板（写报告时逐字套）
 
-```
+```text
 在 Node v22.22.3 / <CPU 型号> / @noble/post-quantum 0.7.1（falcon.js sha256 0db64ec7…）下，
 主判据为单系数配对差分：K1（v ↔ −v）与 K2（min+1 ↔ 0）各 1536 个系数、每位置 R=2000 对、3 轮（m = 3072），
 BH-FDR q=0.05 校正后显著位置 0 个，最小 q = <值>；Bonferroni 硬下限 |t| ≥ 6.009 无命中。
