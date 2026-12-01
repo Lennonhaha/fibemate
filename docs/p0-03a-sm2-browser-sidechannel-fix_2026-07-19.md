@@ -77,7 +77,7 @@ function modInv(a, m) {
 
 ## 三、性能基准：Fermat vs extEuclid
 
-```
+```text
 === modInv Benchmark (SM2_N, 256-bit) ===
 Iterations: 100
 
@@ -99,7 +99,7 @@ Correctness: YES (100/100 一致)
 ## 四、测试结果
 
 ### 4.1 浏览器版 — 12/12 PASS
-```
+```text
  Key Generation       ✅
  Sign / Verify         ✅ 4/4 (roundtrip + wrong-sig + wrong-msg)
  k-masking sig         ✅ 10/10 unique, all verify
@@ -110,7 +110,7 @@ Correctness: YES (100/100 一致)
 ```
 
 ### 4.2 Node.js 版 — 10/10 PASS
-```
+```text
  keygen valid          ✅
  sign ok               ✅
  verify ok             ✅

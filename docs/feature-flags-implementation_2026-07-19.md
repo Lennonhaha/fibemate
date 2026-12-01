@@ -21,7 +21,7 @@
 
 ## Flag 体系
 
-```
+```text
 FIBEMATE_EXPERIMENTAL=1          # 主开关，打开所有实验模块
   ├── FIBEMATE_NO_VWZ=1          # 关闭 VWZ 签名研究
   ├── FIBEMATE_NO_LG=1           # 关闭 LookingGlass 混淆
@@ -35,7 +35,7 @@ FIBEMATE_ARCHIVE=1               # 启用 SM2 归档端点
 ```
 
 ## 生产模式（默认）
-```
+```bash
 FIBEMATE_EXPERIMENTAL=0  # 或直接不设置，所有 flag 默认 OFF
 node src/index.js
 ```
@@ -52,7 +52,7 @@ Mixnet/Phase4/VWZ 等模块输出 `Skipped` 而非 `启动`。
 
 ## 测试结果
 
-```
+```text
 scripts/test-flags.js           25/25 PASS
 scripts/test-flags-integration.js  18/18 PASS
 ```

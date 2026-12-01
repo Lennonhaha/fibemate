@@ -15,7 +15,7 @@
 
 ## 2. 命令行接口
 
-```
+```text
 Commands:
   tsr-verify check <path>       验证指定目录下所有 .tsr 文件
   tsr-verify check <file.tsr>   验证单个 TSR 文件
@@ -33,7 +33,7 @@ Options:
 
 ## 3. 输出示例
 
-```
+```text
 🔐 TSR Evidence Chain Verifier v1.0
 
 📁 Scanning: ./docs/tsa/
@@ -59,7 +59,7 @@ Options:
 
 ## 4. 验证逻辑
 
-```
+```text
 For each .tsr file:
   1. openssl ts -reply -in file.tsr -text  解析 TSR
   2. 检查 Status: Granted

@@ -281,7 +281,7 @@ done | grep <路径>
 **判据**
 开 PR 之前跑三条，比读任何日志都直接：
 
-```
+```bash
 git switch main && git pull --ff-only        # 先回到主干
 git switch -c <branch>                      # 再从主干起
 git log --oneline origin/main..HEAD         # 只应出现本 PR 的提交
@@ -392,7 +392,7 @@ allowlist 不是「已修好」，是「已点名」。它一旦被当成绿灯�
 
 **判据**：
 
-```
+```bash
 gh api repos/<owner>/<repo>/rulesets --jq '.[].id'
 gh api repos/<owner>/<repo>/rulesets/<id> \
   --jq '[.rules[] | select(.type=="required_status_checks")
@@ -513,7 +513,7 @@ done
 
 本次收尾实测（`server_name` 去掉 `www` 之后）：
 
-```
+```text
 try=1 apex_code=200 docs_location=https://fibemate.link/docs/
 try=2 apex_code=200 docs_location=https://fibemate.link/docs/
 try=3 apex_code=200 docs_location=https://fibemate.link/docs/
@@ -771,7 +771,7 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 **怎么发生的**
 2026-12-01 凌晨，Nightly 的 `core-validation` 已经红了十个小时（run `46496494576`，2026-11-30T19:33Z，head `1113df3`）：
 
-```
+```text
 ❌ ML-KEM roundtrip: decapsulate: secretKey must be 2400 bytes, got 1088
 5/6 checks passed
 ```

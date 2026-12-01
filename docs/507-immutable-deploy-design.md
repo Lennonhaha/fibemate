@@ -84,7 +84,7 @@ own ad-hoc detector. The detectors are the symptom.
 
 Each deploy materialises a **new** directory from a commit, verifies it, then flips a symlink.
 
-```
+```text
 /opt/fibemate/
   releases/
     331e1a1/            <- src/ www/ packages/ node_modules/ build manifest
@@ -98,7 +98,7 @@ Each deploy materialises a **new** directory from a commit, verifies it, then fl
 
 Build, per release, on the host:
 
-```
+```bash
 git -C /opt/fibemate-mirror archive <sha> | tar -x -C releases/<sha>
 cd releases/<sha>
 npm ci --omit=dev            # cache poisoning is a known failure mode, see #526
@@ -108,7 +108,7 @@ sha256sum ... > BUILD-MANIFEST   # every tracked file + the addon
 
 Cutover:
 
-```
+```bash
 ln -sfn releases/<sha> current.tmp && mv -T current.tmp current   # atomic
 pm2 restart fibemate --update-env                                 # cwd = /opt/fibemate/current
 ```
