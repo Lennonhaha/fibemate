@@ -61,7 +61,7 @@ ML-KEM 只参与**根密钥建立与周期性刷新**（密钥派生层），不
 - 每消息前向保密（经典安全）保持不变；
 - 根密钥的量子安全由 ML-KEM-768 提供（抗 harvest-now-decrypt-later）。
 
-```
+```text
 ┌──────────────────────────────────────────────┐
 │  应用消息层：P-256/X25519 DH 棘轮 (65B hdr)    │  ← 每消息，不变
 ├──────────────────────────────────────────────┤
@@ -95,7 +95,7 @@ ML-KEM 只参与**根密钥建立与周期性刷新**（密钥派生层），不
 
 参考 Signal X3DH（SPK 独立化修正版，修复 DH2=DH3 退化）：
 
-```
+```text
 Alice                                    Bob (服务器密钥簿)
   │ 1. 拉取 Bob: IK_B, SPK_B, SIGN, OPK_B  │
   │←──────────────────────────────────────│
@@ -114,7 +114,7 @@ Alice                                    Bob (服务器密钥簿)
 
 ### 4.2 PQ 混合扩展（Hybrid X3DH）
 
-```
+```text
 Alice                                          Bob
   │ 1. 拉取 Bob 公钥（含 ML-KEM pk_B）          │
   │←──────────────────────────────────────────│
@@ -153,7 +153,7 @@ Alice                                          Bob
 
 ### 5.1 状态
 
-```
+```text
 会话状态:
   rootKey   (32B) — 棘轮根，每次 DH ratchet 更新
   sendChain / recvChain  — 发送/接收链 (chainKey)
@@ -164,7 +164,7 @@ Alice                                          Bob
 
 ### 5.2 棘轮推进
 
-```
+```text
 每收到对端新 ratchet 公钥 (DHr 更新):
   rootKey, chainKey = KDF_RK(rootKey, DH(DHs, DHr))
   新消息: msgKey = KDF_CK(chainKey); header 携带 DHs_pk
@@ -175,7 +175,7 @@ Alice                                          Bob
 
 ### 5.3 消息格式
 
-```
+```text
 明文:  [header ‖ ciphertext ‖ ad]
 header: { dh_pk: 33B, pn: 4B, n: 4B, pq_ct?: 1088B }   // pq_ct 仅刷新消息携带
 AEAD:  AES-256-GCM(key=msgKey, nonce=12B, ad=header)
@@ -195,7 +195,7 @@ AEAD:  AES-256-GCM(key=msgKey, nonce=12B, ad=header)
 
 `docs/tla/C2.tla` — SM2 + ML-KEM-768 混合密钥交换，2 并行会话，TLC 模型检查。
 
-```
+```text
 Client: init → sentCH → rcvdSK → active → closing
 Server: waiting → sentSH → sentSK → active → closing
 消息: ClientHello → ServerHello → ClientKeyFinish → Finished
