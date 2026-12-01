@@ -35,7 +35,7 @@ served one, so adding a record advances `main` without touching `R`.
 Measured right after this directory was merged (`docs` commit `5e35746` on top of served
 `e0394fe`):
 
-```
+```text
 ALIGNED served=e0394fe R=e0394fec83a1ff3f48c1d689719ea12f3271d8e8 debt=0
 manifest commit: e0394fec83a1ff3f48c1d689719ea12f3271d8e8
 ```
@@ -74,7 +74,7 @@ node scripts/deploy-evidence.cjs --prev e0394fe
 
 produces:
 
-```
+```text
 Against `e0394fe`: **+7** file(s) -- 7 added, 0 deleted, 2 modified (a modification changes
 content, not the count).
 ```
@@ -96,7 +96,7 @@ Two runs on one commit in the same concurrency group is the common cause: a push
 run starts, a dispatch supersedes it, GitHub cancels the first. Seen here on `fba1646` —
 `44894469620` (push) cancelled, `44894481383` (dispatch) success, same `deploy-dry-run`:
 
-```
+```bash
 gh run list -R Lennonhaha/fibemate --workflow deploy-dry-run.yml -L 3 \
   --json headSha,event,conclusion | jq '.[] | select(.headSha=="fba1646")'
 ```
