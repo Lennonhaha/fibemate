@@ -18,7 +18,7 @@ Signal 协议的安全根基是椭圆曲线 Diffie-Hellman（ECDH）。每条消
 
 FIBEMATE 的目标不是从零发明一个新协议。而是在不改变消息格式（保持 65 字节 P-256 header）、不改变已有 DH 棘轮逻辑的前提下，**用 ML-KEM-768 为初始握手和周期性密钥刷新添加量子抗性层**。
 
-```
+```text
 设计原则：
   ① ML-KEM 仅用于根密钥派生，不参与每消息棘轮
   ② 消息 header 保持纯 P-256 (65B)，兼容旧客户端
@@ -30,7 +30,7 @@ FIBEMATE 的目标不是从零发明一个新协议。而是在不改变消息�
 
 ## 三、协议分层视图
 
-```
+```text
 ┌──────────────────────────────────────────────┐
 │  应用消息                                     │
 │  每消息: P-256 DH 棘轮 (65B header)           │  ← 不变
@@ -97,7 +97,7 @@ const rootKey = hkdfSync(Buffer.concat([pqSS, ecSS]), zeros, 'FIBEMateHybridX3DH
 
 ## 五、为什么棘轮层只用 P-256？
 
-```
+```text
 问题：为什么不用 ML-KEM 替换每消息棘轮？
 
 答案：因为 ML-KEM 的 ciphertext 是 1088 字节，而 P-256 公钥只有 65 字节。
@@ -118,7 +118,7 @@ const rootKey = hkdfSync(Buffer.concat([pqSS, ecSS]), zeros, 'FIBEMateHybridX3DH
 
 ML-KEM re-key 的防御策略：
 
-```
+```text
 100 条消息后：
   Alice: generatePQKeypair() → { newPk, newSk }
          发送 newPk 给 Bob
@@ -140,7 +140,7 @@ ML-KEM re-key 的防御策略：
 
 这是整个实现中最隐蔽的 bug。API 文档写的是 `decapsulate(sk, ct)`，但在包装器里参数顺序被反转了一次，测试又反转了一次——结果测试通过了，实际调用失败了。
 
-```
+```text
 错误调用链:
   应用层: decapsulate(ct, sk)     ← 看起来合理
   包装器: mlkem.decapsulate(ct, sk) ← 悄悄反转
@@ -179,7 +179,7 @@ function hkdfSync(ikm, salt, info, length = 32) {
 
 ## 八、验证数据
 
-```
+```text
 双棘轮 PQ 混合全链路验证 (2026-07-25):
   ① Alice initAsAlice() → rootKey + kemCt + ekPub     ✅
   ② Bob initAsBob(alice.kemCt, alice.ekPub) → rootKey  ✅

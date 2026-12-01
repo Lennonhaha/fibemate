@@ -17,17 +17,17 @@
 ### 状态机（2 并行会话）
 
 **Client 侧**（`cState[i]`）：
-```
+```text
 init → sentCH → rcvdSK → active → closing
 ```
 
 **Server 侧**（`sState[i]`）：
-```
+```text
 waiting → sentSH → sentSK → active → closing
 ```
 
 **消息交换序列**：
-```
+```text
 ClientHello (pq+sm2)   →
                         ← ServerHello (pq+sm2)
 ClientKeyFinish (tlsExporter) →
@@ -56,7 +56,7 @@ SM2 ephemeral 随机数和 ML-KEM 封装随机数各自独立采样 → `key_i �
 | K5 | Server active 需 Client 已发送 ClientKeyFinish | ✅ |
 
 **K3 强形式**（核心扩展）：
-```
+```text
 K3_StrongKeyIndependence ==
   \A i \in 1..MaxSessions:
   \A j \in 1..MaxSessions:
@@ -66,7 +66,7 @@ K3_StrongKeyIndependence ==
 
 ## 模型检查结果
 
-```
+```text
 TLC2 Version 2026.07.14.071606
 Running breadth-first search with fp 70 and seed 0 with 4 workers on 2 cores
 Running on 2 cores with 359MB heap and 64MB offheap memory (Linux 6.8.0, Ubuntu 21.0.11)
@@ -117,7 +117,7 @@ Lossy network 模型允许消息丢失，导致单向握手卡住：
 
 ## 产出文件
 
-```
+```text
 docs/tla/
   C2.tla    — TLA+ 模块（~250行，含注释）
   C2.cfg    — TLC 配置（7条不变式）
