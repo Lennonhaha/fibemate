@@ -16,6 +16,9 @@
 //   same-inputs  A and A' are both "20 random polynomials, cycled". Identical
 //                distribution, identical working set, different closures. Any
 //                |t| here is the ruler talking, because there is no secret to leak.
+//   value-only   both arms cycle 20 preallocated arrays, so the working set is the
+//                same; A's twenty hold one fixed polynomial, B's hold twenty
+//                different ones. Only the coefficients differ.
 //   cache-asym   A is one fixed polynomial reused, B is 20 rotating polynomials —
 //                the shape the real NTT test uses. If |t| jumps here but not in
 //                same-inputs, the difference is footprint, not coefficients.
@@ -87,11 +90,29 @@ async function main() {
     return () => ntt(pool[i++ % pool.length]);
   };
 
+  // value-only: A cycles twenty arrays that all hold the same coefficients, B
+  // cycles twenty that hold different ones. Both traverse the same twenty
+  // addresses in the same order, so the working set is identical and only the
+  // values differ. This is the arm that answers "does the value matter", which
+  // cache-asym cannot: there A touches one array and B touches twenty.
+  const fixedPool = () => {
+    const pool = [];
+    for (let i = 0; i < 20; i += 1) pool.push(Int32Array.from(fixed));
+    let i = 0;
+    return () => ntt(pool[i++ % pool.length]);
+  };
+
   const arms = [
     {
       name: 'same-inputs',
       note: "A and A' both cycle 20 random polynomials",
       makeA: cycler,
+      makeB: cycler,
+    },
+    {
+      name: 'value-only',
+      note: 'A cycles 20 copies of one poly, B cycles 20 different ones',
+      makeA: fixedPool,
       makeB: cycler,
     },
     {
