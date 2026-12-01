@@ -1,4 +1,5 @@
 # FIBEMATE — Hacker News Show HN 公告草稿
+
 **版本：** v0.1 (2026-08-05)
 **状态：** 草稿，待 8/30 微调后发布
 **发布日：** 2026-08-31 08:00 PDT
@@ -32,6 +33,7 @@ Every claim is backed by a runnable test + DigiCert/FreeTSA timestamped evidence
 ### Honest about limitations
 
 This is an engineering record, not a product:
+
 - ML-KEM-768 is implemented in pure JS — educational performance, not production-grade
 - SM2 verification side-channel: TVLA PASS on masked implementations, but pure-JS verify is not constant-time
 - LookingGlass v2.2: wreath-product recursive obfuscation engine (experimental, default off)
@@ -57,6 +59,7 @@ Questions, feedback, and collaboration welcome.
 ## 草稿笔记
 
 **标题备选：**
+
 - "Show HN: FIBEMATE — Full-Stack PQC Engineering Validation (ML-KEM + 国密 + FPGA + Formal Verification)"
 - "Show HN: I built a complete post-quantum crypto platform from math to FPGA hardware"
 - "Show HN: FIBEMATE — 26 interactive visualizations of post-quantum cryptography algorithms"

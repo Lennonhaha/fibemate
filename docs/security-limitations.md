@@ -68,6 +68,7 @@ TLA+ 形式化验证仅覆盖 SM2+ML-KEM C-2 混合握手协议逻辑（7 条不
 > 检测方式对照（见 §10.2）：KAT 仅验证合法输入；fuzz 才覆盖恶意输入。C 原生插件缺少 fuzz 覆盖，是静默高危漏洞的潜在来源（类比历史 ML-KEM nonce 截断、decapsulate 参数顺序错误——均靠交叉验证而非 fuzz 发现）。
 
 **计划（待启动）**：
+
 - 引入 `libFuzzer` / `AFL++` 针对 `native/` 的边界与异常输入构造 harness（encaps / decaps / keygen 入口）
 - 接入 `OSS-Fuzz` 持续模糊测试工作流（CI 门禁，long-running 覆盖）
 - 与现有 liboqs C 交叉验证互补：cross-validation 验证正确性，fuzz 验证鲁棒性
@@ -211,6 +212,7 @@ TLA+ 形式化验证仅覆盖 SM2+ML-KEM C-2 混合握手协议逻辑（7 条不
 | **Cheshire Cat** (已归档) | 纯研究 | ⚠️ 理论原型，无工程实现 |
 
 **默认关闭策略** (2026-06-28 四层理由):
+
 1. 安全隔离 — 实验模块不应污染 ML-KEM+SLH-DSA 通信链路
 2. 工程稳定 — WASM 体积/多层张量延迟未穷尽
 3. 文档自洽 — 官网始终只展示默认启用的 FIPS 标准链路
@@ -225,7 +227,6 @@ TLA+ 形式化验证仅覆盖 SM2+ML-KEM C-2 混合握手协议逻辑（7 条不
 | `@noble/hashes` | SHA3/SHAKE fallback | 文档完备 · PG/OCB |
 | `crypto.subtle` (browser) | WebCrypto SHA3 | 浏览器原生 |
 | `crypto` (Node.js) | Node 内置 SHA3 | 标准 Node API |
-
 
 所有依赖均可通过 `keccak` 内联实现兜底，无外部强制依赖链。
 
@@ -258,6 +259,7 @@ TLA+ 形式化验证仅覆盖 SM2+ML-KEM C-2 混合握手协议逻辑（7 条不
 密码库的安全缺陷具备**强传染性**：任何人基于 FIBEMATE 搭建上层系统，**自动继承底层全部缺陷**。即使明确声明"仅工程演示"，公开代码必然被复用。
 
 历史案例:
+
 - ML-KEM nonce 截断 (旧时域版本): 自测往返正常，但密码安全性完全破坏——**静默高危逻辑漏洞**，仅靠外部交叉验证发现
 - `decapsulate` 参数顺序错误: 自测试全部通过，但 liboqs 交叉验证全 fail
 

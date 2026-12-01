@@ -10,6 +10,7 @@
 用户要求把 monkeycode-ai 预览环境（`https://8000-...monkeycode-ai.online/crypto/lgv2/lgv3_heatmap3d.html`）的「LG v2.3 diffuse 3D 扩散颗粒云」挂到官网可视化页。
 
 用户三问拍板：
+
 1. 挂到 **viz-index 可视化索引页**
 2. 研究线 v2.3 WASM **进 main**（标注默认关闭）
 3. 加**诚实声明**（混淆引擎不提供密码学安全保证）
@@ -17,6 +18,7 @@
 ## 交付物
 
 ### 1. 新页面目录 `www/docs/lgv3-diffuse-heatmap/`
+
 自包含 5 文件：
 
 | 文件 | 大小 | 说明 |
@@ -28,10 +30,12 @@
 | `vendor/three/examples/jsm/controls/OrbitControls.js` | 30KB | OrbitControls r160 |
 
 ### 2. viz-index.html 加卡片
+
 - `analysis` 分类新增「LG v2.3 扩散颗粒云」卡片，href 指向 `lgv3-diffuse-heatmap/index.html`
 - 「可视化页面」计数 14 → 15
 
 ### 3. 诚实声明（index.html 顶部）
+>
 > ⚠️ 本页可视化 lgv3_diffuse 的运行态扩散行为。LookingGlass 是混淆引擎，不提供密码学安全保证，不增强 LWE 格硬度，默认关闭、永不进入生产加密路径。仅作研究展示。
 
 ## 关键技术决策

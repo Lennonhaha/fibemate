@@ -1,4 +1,5 @@
 # 依赖版本锁定报告
+
 **日期**: 2026-07-16
 **范围**: FIBEMATE 工作区 (Node.js + Rust/WASM)
 
@@ -29,6 +30,7 @@
 | `sm-crypto` | `^0.4.0` | 0.4.0 | 0.4.0 | **已最新** → 精确锁定 `0.4.0` | P1 |
 
 > **注意**: `@noble/*` 各包版本需匹配（内部有 peer 关系）。建议统一升至 `1.x` 系列：
+>
 > - `@noble/curves`: `1.3.4`
 > - `@noble/hashes`: `1.3.4`
 > - `@noble/post-quantum`: `0.11.0`（如有新版本）
@@ -99,16 +101,19 @@
 ## 五、实施行动计划
 
 ### P0（本周，必须）
+
 1. `bcryptjs` 升级测试：dev 环境升级到 `3.0.3`，跑完整测试套件，确认 API 兼容
 2. 为 `www/` 和 `reg-server/` 生成 `package-lock.json`
 
 ### P1（下周）
+
 3. `ws` → `8.21.0` 精确锁定
 4. `express` → `4.21.2` 精确锁定（**不要升到 5.x**，breaking change）
 5. `package-lock.json` 提交到 Git（所有子包）
 6. 为 workspace root 补全 `package-lock.json`
 
 ### P2（可选）
+
 7. `@noble/*` 统一升级到 `1.x` 系列（需深度测试）
 8. 添加 `engines` 字段到所有 package.json（`"node": ">=18"`）
 9. `devDependencies` 分离（测试工具、类型定义）
@@ -118,11 +123,13 @@
 ## 六、npm install / pnpm 工作区说明
 
 当前 workspace **疑似 pnpm 工作区**（MEMORY.md 提及 pnpm），但：
+
 - pnpm CLI 未安装
 - 无 `pnpm-lock.yaml`
 - 各子包独立运行
 
 **建议选择其一并统一**：
+
 - 选项 A：切换回 npm（推荐，简单）
 - 选项 B：安装 pnpm 并迁移到 pnpm 工作区
 
@@ -133,6 +140,7 @@
 ## 七、临时依赖（lgv2_v222 目录清理）
 
 以下二进制文件不应进入 git（已在 `lookingglass-v2` repo 的 .gitignore 中）：
+
 ```text
 compute_seed.exe    129 KB
 test_rs.exe         130 KB
@@ -152,6 +160,7 @@ test_rs.exe         130 KB
 ## 九、GitHub Actions CI 建议
 
 建议在 `.github/workflows/` 添加：
+
 ```yaml
 # npm-audit.yml
 - run: npm audit --audit-level=high

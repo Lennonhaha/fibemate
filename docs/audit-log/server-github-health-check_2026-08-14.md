@@ -10,11 +10,13 @@
 ## 二、GitHub 报警 —— 未解决（需决策）
 
 ### Dependabot（62 条）
+
 - open 45：high 12 / medium 23 / low 10
 - 其余 fixed 15 / dismissed 1 / auto_dismissed 1
 - 与上次「54 条」对比：open 数从 54 → 45（第一档升级 ws/js-yaml/ip-address/underscore/mongoose 后减了 9 条）
 
 ### Code Scanning（576 条，此前记录 545）
+
 - open 488：error 60 / warning 96 / note 332
 - 其余 fixed 58 / dismissed 30
 - **open error 60 条分布**：
@@ -25,6 +27,7 @@
 - 历史遗留占大头：403 条为 8/2 历史
 
 ### 判断
+
 - 无新增 critical；high 级 12 条里多为 electron devDependency（tools/pqc-desktop，不部署）
 - wasm-sm2 的 shift-out-of-range 是 AssemblyScript 生成代码的正常模式，需评估是否 dismiss
 

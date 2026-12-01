@@ -20,6 +20,7 @@
 ## index.html 首页实际卡片盘点
 
 ### 区块一 `#visualizations`（交互式密码学可视化）— 7 张卡
+
 1. NTT 蝶形运算
 2. PQC 算法体检仪表盘
 3. 格拓扑结构
@@ -29,6 +30,7 @@
 7. 密码资产审计仪表盘（standalone，与 CARS 卡内 crypto-audit 重复）
 
 ### 区块二 `#engineering-viz`（工程可视化工具集）— 33 张卡（标题却写「37 个」）
+
 1. CARS vs IBM 双框架雷达
 2. PQC 性能基准
 3. TVLA 侧信道看板
@@ -64,17 +66,20 @@
 33. 文档中心
 
 ### HTML 文件层（独立于首页卡片）
+
 - `www/docs/*.html`：55 个（含 7 个 tsa 存档 + 若干纯文档页）
 - `www/viz/*.html`：9 个
 - `www/` 根目录交互式动画页：约 12 个（double-ratchet-animation、key-lifecycle-trace、ml-kem-flow-animation 等）
 
 ## 数字来源的真相
+
 - **14** = `viz-index.html` 里 `pages` 数组最初只列了 14 个条目（实际数组现为 15 个，也已过时）
 - **26** = 某次里程碑「9→26 可视化」的定格值（见 MEMORY.md D-15~D-19 记录「可视化 9→26」），后被多处引用固化
 - **37** = index.html 工程区块标题手写值，与实际 33 张卡不符（少 4）
 - **28** = 内部笔记增量，从未写入正式文档
 
 ## 建议
+
 1. **术语统一**：区分「可视化页面」（HTML 文件）vs「首页可视化卡片」（入口）vs「交互式工具」（工程区块总称），三者不可混用。
 2. **选定唯一权威数字**写入 facts.md，并同步 README / ARCHITECTURE / announcement / viz-index.html / index.html 区块标题。
 3. 推荐口径：**以 index.html 首页实际渲染的卡片数为准**，或**以 `www/docs + www/viz` 中真实交互式 HTML 文件数为准**（需先按「交互式可视化」标准筛一遍）。

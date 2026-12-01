@@ -94,7 +94,6 @@ says which.
 - OSV scan, OpenSSF Scorecard, `nginx-drift`, `deploy-dry-run` — visible, not required.
 - `tvla-live-gate` — fails its own job, but that job is nightly and not in the ruleset.
 
-
 ## Alert taxonomy: Scorecard alerts are not CodeQL alerts
 
 The two arrive in the same endpoint (`/code-scanning/alerts`), so a count that mixes them

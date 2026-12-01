@@ -20,14 +20,17 @@ FPGA (Artix-7 35T FGG484)
 ## CI/CD 流水线
 
 ### CI (Push / PR)
+
 - **node-test**: Node.js 单元测试 (test-keccak.js, test-fibemate.js)
 - **docs-check**: Markdown 格式检查 (markdownlint + dead link)
 
 ### Nightly (每日 06:00 UTC)
+
 - **kat-smoke**: 跨语言 KAT 测试 (JS + Rust, ML-KEM-768 KAT 10,000)
 - **wasm-build**: lgv2 Rust to WASM 编译验证
 
 ### Release (发布触发)
+
 - **publish**: @fibemate/* 包发布到 npm
 
 > **构建注意**: 优先使用 npm ci 而非 npm install（基于 lockfile 确保跨平台一致）。Windows 下 __dirname 在 ESM 模块中为脚本目录。

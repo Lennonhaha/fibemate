@@ -27,6 +27,7 @@
 ### 已验证的物理连接方案
 
 **外置 CH340 模块接线：**
+
 ```text
 FPGA N19 (PMOD1 pin1) → CH340 RXD
 FPGA T19 (PMOD1 pin2) → CH340 TXD

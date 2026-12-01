@@ -22,6 +22,7 @@
 ### 1.2 核心文献
 
 #### Albrecht-Player-Scott (2015) — 量子 BKZ 复杂度估计
+
 - **标题**：`Estimate_all_the_DATA - On the hardness of LWE and Ring-LWE with small error`
 - **作者**：Martin R. Albrecht, Rachel Player, Sam Scott
 - **来源**：Cryptology ePrint Archive, Report 2015/046
@@ -33,6 +34,7 @@
   - 结论：即使考虑量子 BKZ，ML-KEM-768 仍提供约 128-bit 安全
 
 #### Regev (2009) — LWE 困难性基础
+
 - **标题**：`On lattices, learning with errors, random linear codes, and cryptography`
 - **作者**：Oded Regev
 - **来源**：Journal of the ACM 56 (6), 1–40
@@ -40,6 +42,7 @@
 - **意义**：LWE 的困难性建立在量子计算假设上（非经典计算）
 
 #### Peikert (2016) — LWE 十年综述
+
 - **标题**：`A decade of Lattice Cryptography`
 - **作者**：Chris Peikert
 - **来源**：Foundations and Trends in Theoretical Computer Science 10 (4), 2016
@@ -74,6 +77,7 @@
 ### 2.2 核心文献
 
 #### Chen-Nguyen (2011) — BKZ 实验校准
+
 - **标题**：`BKZ 2.0: Better lattice security estimates`
 - **作者**：Yuanmi Chen, Phong Q. Nguyen
 - **来源**：ASIACRYPT 2011
@@ -82,12 +86,14 @@
 - **引用**：NIST PQC 安全级别定义的主要实验依据之一
 
 #### Schnorr-Euchner (1994) — BKZ 前身
+
 - **标题**：`Lattice basis reduction: Improved practical algorithms and solving subset sum problems`
 - **作者**：Claus P. Schnorr, Martin Euchner
 - **来源**：Mathematical Programming 66 (1994)
 - **核心内容**：提出 HKZ/Schnorr-Euchner 约化算法，为 BKZ 奠定基础
 
 #### Hanrot-PUlmke-Steger (2004) — NTRU 安全性
+
 - **标题**：`New partial key exposure attacks on RSA`
 - **来源**：Crypto 2004（与 BKZ 相关）
 - **核心内容**：BKZ 对 NTRU 类格的安全性分析

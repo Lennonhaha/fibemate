@@ -208,6 +208,7 @@ function hkdfSync(ikm, salt, info, length = 32) {
 ## 十、关键代码
 
 完整实现位于仓库根目录：
+
 - `double-ratchet.js` (563 行) — P-256 双棘轮基类
 - `double-ratchet-pq.js` (435 行) — ML-KEM-768 混合层
 - `benchmark.cjs` — 性能基准测试

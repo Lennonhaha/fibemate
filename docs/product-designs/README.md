@@ -19,6 +19,7 @@
 **细化完成**：01–10 份均已完成伪代码级别的实现细节补充；11 份为纯设计文档（基于已有 `pqc-detector.js` 扩展）。
 
 **四方向覆盖**：
+
 - 🧩 开发工具：01-pqc-migrate / 05-kat-verifier / 06-vscode
 - 🛡️ 安全工具：02-tsr-verify / 08-docker
 - 🎓 培训工具：07-ctf / 09-desktop

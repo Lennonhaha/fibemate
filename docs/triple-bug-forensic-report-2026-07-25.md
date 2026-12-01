@@ -34,7 +34,8 @@ function decapsulate(ct, sk) {          // 包装器签名: (ct, sk)
 | 底层 C addon | `decapsulate(secretKey, ciphertext)` | 收到 `(ct, sk)` | 反转 |
 | 结果 | 参数名=ct 实际值是 sk | 参数名=sk 实际值是 ct | **完全错位** |
 
-**技术细节**: 
+**技术细节**:
+
 - 旧 API 是 `mlkem.decaps(ct, sk)`（注意是 `decaps` 不是 `decapsulate`）
 - NTT 域重写后新 API 是 `mlkem.decapsulate(sk, ct)`
 - 包装器 `decapsulate(ct, sk)` 的签名沿用了旧 API 的参数顺序，但底层已经变了
@@ -75,7 +76,8 @@ function decapsulate(ct, sk) {          // 包装器签名保持不变: (ct, sk)
 }
 ```
 
-**修复策略**: 
+**修复策略**:
+
 - 包装器对外签名保持 `decapsulate(ct, sk)`（应用层习惯）
 - 内部调用显式写为 `mlkem.decapsulate(sk, ct)`（匹配底层真实签名）
 - 应用层无需改任何调用代码
@@ -151,6 +153,7 @@ $ git log --oneline --all -- double-ratchet.js
 ### 教训
 
 `.gitignore` 中的通配符规则需要**尽可能精确**：
+
 - `*t.js` ❌ 匹配任何以 `t.js` 结尾的文件
 - `**/scripts/*t.js` ✅ 只匹配 `scripts/` 下的测试文件
 - 最好用 `**/scripts/*test*.js` 或 `**/scripts/*.test.js` 更明确
@@ -250,8 +253,9 @@ function hkdfSync(ikm, salt, info, length = 32) {
 ---
 
 > 本报告基于 git 仓库完整历史逐 commit 取证。所有代码片段均可通过指定 SHA 复现。
-> 
+>
 > 取证 SHA:
+>
 > - 初版: `db81c7f`
 > - 修复: `02aeac5`
 > - 当前: `43356ee3`

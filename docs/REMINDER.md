@@ -15,12 +15,14 @@
 ### #30 合并步骤（已核查无 breaking）
 
 兼容性核查结论（2026-08-15 完成）：
+
 - exports 8 个子路径完全一致（无增删）
 - fml-dsa 依赖的 `genCrystals`/`XOF128` 签名不变
 - 核心 diff = NTT 性能优化（`isKyber:true` 路径 `%`→条件修正，约 20% 提速）
 - fml-dsa 走 `isKyber:false`（Dilithium，Q=8380417），**不受影响**
 
 合并后必跑验证：
+
 ```bash
 npm install
 cd packages/fml-dsa && npm test
@@ -71,10 +73,12 @@ P0 已修（commit `4785b92c`）：#578 SSRF 白名单 + 2 个 JS 引号语法 b
 | 噪音 + 其余 warning | ~100 | 批量 dismiss（unused-variable / whitespace / duplicate-property 等） |
 
 > error 级误报判定依据：
+>
 > - #123/#122 `js/user-controlled-bypass`：`if (msg.type !== 'auth')` 只是路由分支，信任根是 `jwt.verify(msg.token, SECRET)`。
 > - #37/#36 `js/type-confusion`：`q` 只用于 `String.includes()`，无 SQL/路径/命令拼接。
 >
 > warning 级误报判定依据：
+>
 > - #543 `js/remote-property-injection`（src/db-sqlite.js:300）：L298 已显式拒绝 `__proto__`/`constructor`/`prototype`，L300 用 `Object.prototype.hasOwnProperty.call()` 白名单访问，已是标准防御写法。
 > - #28 `js/tainted-format-string`（www/websocket-manager.js:123）：JS 模板字符串非 printf，`${...}` 插值不会把字符串当格式符执行，C 威胁模型套 JS 误报。
 > - #579 `js/file-system-race`（scripts/daily-audit.js:173）：单进程同步 CLI，`readFileSync`↔`writeFileSync` 之间无异步窗口，TOCTOU 不成立。
@@ -107,6 +111,7 @@ P0 已修（commit `4785b92c`）：#578 SSRF 白名单 + 2 个 JS 引号语法 b
 **背景**：ML-KEM 的安全性基础是 LWE 问题。量子计算机对 LWE 的威胁是否比经典计算机更大？是否存在类似 Shor 对 RSA 的指数级量子加速？（目前**未知**，是活跃研究领域）
 
 **核心文献**：
+
 - Albrecht-Player-Scott 2015：`Estimate_all_the_DATA - On the hardness of LWE and Ring-LWE with small error`（ePrint 2015/046）
   - 给出量子 BKZ 对 ML-KEM-768 的复杂度估计：2^{128+}
   - 文档：`docs/security/lwe-quantum-bkz-literature.md` 已建立
@@ -114,6 +119,7 @@ P0 已修（commit `4785b92c`）：#578 SSRF 白名单 + 2 个 JS 引号语法 b
 - Peikert 2016：`A decade of Lattice Cryptography`（FoT 2016）
 
 **行动项**：
+
 - [ ] 细读 Albrecht-Player-Scott 2015 全文，提取对 ML-KEM-768 的具体量子安全估计
 - [ ] 对比 Chen-Nguyen 2011 BKZ 校准与 FIBEMATE 现有参数文档
 - [ ] 整理 Ducas 等人量子格攻击综述（2020+ 新结果）
@@ -124,6 +130,7 @@ P0 已修（commit `4785b92c`）：#578 SSRF 白名单 + 2 个 JS 引号语法 b
 **背景**：ML-KEM-768 参数选择基于 BKZ 约化算法复杂度估计。更精确的 BKZ 复杂度模型可支撑参数文档更新。
 
 **核心文献**：
+
 - Chen-Nguyen 2011：`BKZ 2.0: Better lattice security estimates`（ASIACRYPT 2011）
   - 通过实验给出 BKZ 实际运行时间与块大小 β 的精确关系
   - NIST PQC 安全级别定义的主要实验依据之一
@@ -131,6 +138,7 @@ P0 已修（commit `4785b92c`）：#578 SSRF 白名单 + 2 个 JS 引号语法 b
 - Albrecht-Player-Scott 2015：量子 BKZ 复杂度（见 §5.1）
 
 **行动项**：
+
 - [ ] 对比 Chen-Nguyen BKZ β→复杂度表与 FIBEMATE 现有安全参数说明
 - [ ] 梳理 ML-KEM-768 的具体 β 值与对应安全级别
 - [ ] 更新 `docs/security/` 中的 BKZ 复杂度参数表（附注：量子 vs 经典）
@@ -140,6 +148,7 @@ P0 已修（commit `4785b92c`）：#578 SSRF 白名单 + 2 个 JS 引号语法 b
 **2026-08-15 用户确认**：继续研究 Slaman × FIBEMATE 设计哲学（**仅哲学类比，非技术方案**）。
 
 **背景**：
+
 - Theodore A. Slaman（加州大学伯克利分校，1954-）是递归论/可计算性理论专家
 - 2024 年论文：*Extending Borel's Conjecture from Measure to Dimension*
   - 证明在 Laver 宇宙（满足 ZFC 但否定 CH）中，强维数定理不成立
@@ -155,12 +164,14 @@ P0 已修（commit `4785b92c`）：#578 SSRF 白名单 + 2 个 JS 引号语法 b
 | Borel 猜想的宇宙依赖性 | 从单算法验证到全栈验证的必要性 | 同上 |
 
 **明确边界**：
+
 - ❌ **不能**写为"安全假设可以切换宇宙"——安全假设是计算复杂度假设，不可切换公理
 - ❌ **不能**写为"基于 Slaman/Hamkins 数学宇宙的安全增强"——两者均不提供密码学工具
 - ✅ **可以**作为叙事框架（解释"为什么 FIBEMATE 做全栈验证"），严格标注"哲学类比·灵感来源"
 - ✅ **可以**引用 Slaman 论文作为数学诚实性旁注（数学真理的公理依赖性 ↔ 工程假设的明确声明）
 
 **落地方式待确认**（2026-08-15 待用户拍板）：
+
 - A：写入 `docs/philosophy/slaman-fibemate-analogy.md`（进 git，对外可见）
 - B：桌面存档（本地，不推送 GitHub）
 - C：仅做内部参考笔记，不形成文档

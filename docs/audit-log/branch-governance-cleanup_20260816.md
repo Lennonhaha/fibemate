@@ -9,6 +9,7 @@
 ### 分支拓扑（治理前）
 
 本地有 4 个 remote 指向不同步：
+
 - `origin`（HTTPS token）
 - `github-ssh`（SSH 443，被 QMTAP 阻断）
 - `server`（ssh://fibemate:443）

@@ -1,6 +1,7 @@
 # GitHub 仓库三项核查（2026-08-15 13:09）
 
 ## 任务
+
 1. 字体/乱码规范核查
 2. 遗漏文件核查
 3. 研究线与生产线是否重叠核查
@@ -12,6 +13,7 @@
 `docs/audit-log/encoding-repair_2026-08-14.md` [4x U+FFFD replacement char]
 
 定位 4 处 U+FFFD，全部是**故意示例，不是损坏**：
+
 - L10: `U+FFFD（\uFFFD）替换符` — 文档正文举例展示乱码符号
 - L11: `被损坏成 `\uFFFD?`` — 举例展示「吞换行」乱码形态
 - L40/L63: `/锟斤拷|\uFFFD{2,}|/` — 引用检测正则（豁免正则命中）
@@ -43,5 +45,6 @@
 2. **src/index.js experimental require 路径残留**（`../experimental/mixnet/mixnet-transport` 在 main 分支不存在，但被 flags 门控，生产不触发）——冻结期不动，8/31 后评估
 
 ## 处理
+
 - 问题 1：改归档文档 2 处故意 \uFFFD 字符 → `\uFFFD` 转义写法（改文档不碰检测器，保持检测器严格性）
 - 问题 2：记录到 REMINDER，8/31 后评估

@@ -1,4 +1,5 @@
 # 格封装 VWZ 张量混合陷门签名方案
+
 ## 阶段 1 · 数学定义与算法框架（终审稿）
 
 **路线 C · 完整数学构造文档**
@@ -61,6 +62,7 @@ $$f_T(\mathbf{x})_k = \sum_{i=1}^{d}\sum_{j=1}^{d} T_{i,j,k} \cdot x_i \cdot x_j
 | 插值自由变量 | $\mathbb{F}_q$ 均匀随机 | $d-\lambda$ 个独立元素 | CSPRNG |
 
 **张量变换**（混淆操作）：
+
 - 给定可逆矩阵 $A, B, C \in \text{GL}_d(\mathbb{F}_q)$
 - 混淆张量 $\tilde{T} = (A, B, C) \circ T$ 定义为：
 

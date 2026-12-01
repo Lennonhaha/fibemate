@@ -75,15 +75,19 @@ and require a security reasoning section in the PR (see [Code Review](#code-revi
    - `perf/description` — performance improvements
 3. **Keep changes focused**: One PR = one logical change
 4. **Test your changes**:
+
    ```bash
    npm test                          # Unit tests
    node ci-smoke.mjs --json 2>&1    # Integration smoke tests
    ```
+
 5. **Verify no regressions** in existing KAT vectors
 6. **Sign your commits** (DCO required):
+
    ```bash
    git commit -s -m "feat: description"
    ```
+
 7. Submit the PR against `main` (not `master`)
 
 ### Pre-submit self-checks (recommended)
@@ -110,7 +114,6 @@ git config core.hooksPath scripts/hooks
 ```
 
 It runs the encoding check on staged text files and the patterns listed in `scripts/hooks/forbidden-literals.txt`. Skip it for a single commit with `git commit --no-verify`.
-
 
 ### Commit Style
 
@@ -398,7 +401,6 @@ We welcome everyone regardless of experience level. If you're stuck, ask in
 
 > Active contributors who submit 2–3 quality PRs may be invited as Collaborators
 > with write access.
-
 
 ## What a reviewable PR looks like
 

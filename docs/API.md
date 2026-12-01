@@ -95,6 +95,7 @@ const isValid = verify(hashValue, signature, keypair.publicKey);
 ```
 
 **安全增强 (P0-03a):**
+
 - k-masking: `k' = k + r·N` (320-bit 随机掩码)
 - modInv: 费马小定理 `a^(N-2)` 替代扩展欧几里得
 - TVLA: N=5000 |t|<5 ✅

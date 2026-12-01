@@ -3,10 +3,12 @@
 ## 一、本次已完成的动作
 
 ### 1. 拉回服务器「磁盘先行」文件到本地
+
 - `www/vwz-tensor/`（整个目录，之前本地完全缺失）：4 个 HTML + 1 JSON + lib/（three.module.js 1.2MB + OrbitControls.js）
 - `www/lg-tensor/`（之前本地只有 tensor-field.html）：补齐 lib/（three.module.js + OrbitControls.js）+ lg-matrix-data.json
 
 ### 2. 修复 .gitignore 误伤（4 条裸规则加 `/` 根锚定）
+
 | 行 | 原规则 | 改为 | 误伤对象 |
 |----|--------|------|----------|
 | 370 | `lg-matrix-data.json` | `/lg-matrix-data.json` | www/lg-tensor/lg-matrix-data.json |
@@ -23,11 +25,13 @@
 ## 三、真正的 documentation.html 死链根因（路径/版本分离）
 
 nginx root = `/opt/fibemate-repo/www`，所以：
+
 - 首页链接 `/docs/documentation.html` → 对外服务的是 `www/docs/documentation.html`
 - 但 `www/docs/documentation.html` **本地不存在、git 未跟踪**（服务器上有 6869B 旧版）
 - 而 git 跟踪的是根 `docs/documentation.html`（9603B 新版，88 个链接）
 
 **两个版本差异**：
+
 - 根 docs 新版：88 个链接，绝大多数指向 `/docs/*.md`（80 个 md 文件在根 docs/）
 - www/docs 旧版：47 个链接，指向 `/docs/*.md`（www/docs/ 下只有 18 个 md）
 
@@ -36,16 +40,19 @@ nginx root = `/opt/fibemate-repo/www`，所以：
 ## 四、待你拍板的决策（阻塞项）
 
 ### 决策 A：documentation.html 用哪个版本、放哪个位置？
+
 - **选项 1**：把根 `docs/documentation.html` 复制到 `www/docs/documentation.html`（nginx 能服务），但需同时解决 79 个 `.md` 死链
 - **选项 2**：改首页链接指向根 docs 的正确路径（但 nginx root 不含根 docs/，需加 location alias）
 - **选项 3**：documentation.html 是「自动生成」的导航页，应重新生成，让链接只指向真实存在的 `www/docs/` 内容
 
 ### 决策 B：`/docs/*.md` 的 80 个 md 文件为什么不部署到 www/docs/？
+
 - 这是独立的部署架构问题（md 是否通过某种构建转成 html？还是根本不该在 documentation.html 里链接 md？）
 
 ## 五、已提交并三端同步 ✅
 
 commit `d3462752a`（11 files, +107822/-11），三端一致（本地 == GitHub == 服务器）：
+
 - `.gitignore` 4 条裸规则加 `/` 根锚定
 - `www/vwz-tensor/`（4 HTML + JSON + lib/）
 - `www/lg-tensor/lib/` + lg-matrix-data.json
@@ -55,14 +62,17 @@ commit `d3462752a`（11 files, +107822/-11），三端一致（本地 == GitHub 
 ## 六、documentation.html 架构问题已解决 ✅（方案 C）
 
 ### 根因（彻底）
+
 `scripts/generate-doc-index.js` 本身设计正确（默认扫 www/docs/ → 输出 www/docs/documentation.html）。但曾有人用错误参数生成一次，产物错误提交到根 `docs/documentation.html`（76284acd4），88 个链接中 79 个指向根 docs/*.md = 死链。而正确位置 `www/docs/documentation.html` 从未进 git → 首页 `/docs/documentation.html` 一直 404。
 
 ### 修复（commit `92b31fe5e`，2 files +27/-27）
+
 1. 重新生成 www/docs/documentation.html（干净，18 链接 0 死链，无乱码）
 2. 删除根 docs/documentation.html（错误产物，唯一引用来自 index.html 且指向 /docs/ 正确路径）
 3. 三端同步
 
 ### 验证
+
 - 线上 curl https://fibemate.net/docs/documentation.html → **200, 5643B**
 - 三端 HEAD = 92b31fe5
 - check-encoding.cjs 通过，0 编码损坏

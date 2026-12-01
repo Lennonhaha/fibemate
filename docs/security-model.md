@@ -17,6 +17,7 @@
 | **FIBEMATE 实现** | FIBEMATE WASM/Node.js + STM32 C + FPGA v5 RTL，KAT 10,000/10,000 通过，TVLA N=10,000 通过 |
 
 **学术参考：**
+
 - FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard
 - libjade: https://github.com/formosa-crypto/libjade — EasyCrypt formally verified implementation
 
@@ -116,7 +117,6 @@
 ---
 
 > 后量子密码的部署状态（哪一层真的用了混合密钥交换、如何黑盒验证）见 `docs/pqc-boundary.md`。本文只讨论安全假设与边界，不陈述部署进度。
-
 
 ## 4. 参考文献
 

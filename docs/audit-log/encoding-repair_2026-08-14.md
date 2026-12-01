@@ -14,6 +14,7 @@
 ## 二、修复范围（38 文件，+281/-224）
 
 ### 代码级损坏（吞换行/语法错误，P0）
+
 - `mixnet/mix-node.js`（14 处）：SphinxPacket/forwardToNextHop 等函数定义被吞进注释，恢复
 - `mixnet/healthcheck.js`（6 处）：同类吞换行
 - `scripts/bench-diff.js`：printReport 整个 box-drawing 表格（═┌│）GBK 损坏，重写为 ASCII 表格
@@ -31,6 +32,7 @@
 - `www/tests/e2e/*.spec.js`（5 个）：`'window.location.origin + '/api''` 反引号损坏
 
 ### 注释级损坏（em-dash/中文，不影响运行）
+
 - `packages/pqc-kem/src/ml-kem-768.js`（37 处）：ML-KEM 核心代码注释 em-dash + HW(even) 括号
 - `api/a2a/a2a-core.js`（8 处）、`scripts/*.cjs`（多个）、`packages/pqc-kem/native/bench.js` 等
 

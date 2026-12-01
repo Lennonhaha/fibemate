@@ -28,6 +28,7 @@
 ```
 
 **关键点**：
+
 - 静态站点 document root = `/opt/fibemate-repo/www`
 - API 服务 = pm2 进程 `fibemate`，跑 `/opt/fibemate-repo/src/index.js`（端口 3001，仅回环监听）
 - 数据（SQLite db + JWT secret）= `/opt/fibemate-repo/data/`
@@ -318,6 +319,7 @@ pm2 restart fibemate
 1. **生产专属 origin 必须走环境变量，禁止硬编码**
    - 代码（`src/index.js`）只保留开发/通用 origin（localhost、tauri、fibemate.net 等）
    - 生产 IP / 域名 / 端口通过 `ALLOWED_ORIGINS_EXTRA` 注入：
+
      ```js
      if (process.env.ALLOWED_ORIGINS_EXTRA) {
        for (const o of process.env.ALLOWED_ORIGINS_EXTRA.split(',')) {
@@ -326,6 +328,7 @@ pm2 restart fibemate
        }
      }
      ```
+
    - 部署侧 `.env`：`ALLOWED_ORIGINS_EXTRA=http://<SERVER_IP>,http://<SERVER_IP>:3001,https://<SERVER_IP>`
    - `.env` 不进 Git，仅存于服务器并备份至 E 盘备份目录（见 AGENTS.md 备份纪律）
 
@@ -358,7 +361,6 @@ pm2 restart fibemate --update-env
 ---
 
 ## 八、Tauri 桌面端 + 移动端（独立仓库）
-
 
 - Tauri 桌面端：独立仓库 `Lennonhaha/fibemate-tauri`（与 main 生产线**严格分离**）
 - 移动端（Capacitor Android）：独立仓库，P3 排期

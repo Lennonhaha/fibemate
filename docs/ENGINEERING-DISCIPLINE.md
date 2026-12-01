@@ -5,6 +5,7 @@
 - **适用**：核心开发、运维、行政、对外披露全流程
 - **宗旨**：不假装完整，不掩盖错误；用机器约束机器，用证据约束言论
 - **效力**：与本文件冲突的口头/聊天记录一律无效；本文件与 `TOOLS.md` 冲突时，操作细节以 `TOOLS.md` 为准，原则以本文件为准
+
 ---
 
 ## 总纲：四条判据（2026-11-20 立）
@@ -31,6 +32,7 @@ PR 合进 main、CI 全绿、release 打包成功，都不等于线上在跑这�
 
 **第一条【依赖升级审批】**
 Dependabot PR 一律不点一键 Merge / 一键 Fix。
+
 1. 升级前查版本跨度（major/minor/patch）与**可达性**：以 `package-lock.json` 的 `dev` 字段为准，**不以工具提示或截图为准**。
 2. 传递依赖被上游锁死时，允许 `tolerable_risk` dismiss，但备注必须含三要素：**上游无已发布补丁 + 可达性判据 + 复评条件**。
 3. **硬约束 A**：`dismissed_comment` 上限 **280 字符**（超出返回 422）。写理由前先本地计数，含换行也算 1 字符。
@@ -38,14 +40,17 @@ Dependabot PR 一律不点一键 Merge / 一键 Fix。
 
 **第二条【SBOM 双副本铁律】**
 动 `package.json` / `package-lock.json` / `Cargo.toml` 后：
+
 ```bash
 node scripts/gen-sbom.js sbom.cdx.json
 cp sbom.cdx.json www/docs/sbom.cdx.json
 git add sbom.cdx.json www/docs/sbom.cdx.json
 ```
+
 三件缺一即红。CI 的 `sbom` job 是**两步**校验：根 SBOM 与**已发布副本**分别比对；失败特征是 `generated=N committed=N` 但 +/− 明细不同。禁止 `--no-verify` 或强行 push 绕过。
 
 **第三条【形式化验证准入】**
+
 1. 时序性质必须写进 `.cfg` 的 `PROPERTY` 行，并绑定 CI 门禁（`TLA+ model change`）。
 2. **硬约束 B**：只有 CI 日志出现 `Checking N branches of temporal properties` 才算真跑过；看不到这一行 = 没跑。
 3. 抓出的假不变式，必须把**根因 + 反例 + 修正后实测**归档进 `ASSURANCE_CASE.md`，包括**我们第一次给出的错误根因**。
@@ -56,18 +61,21 @@ git add sbom.cdx.json www/docs/sbom.cdx.json
 
 **第四条【零上下文审查】**
 核心协议、密码学接口、状态机设计，必须经过与作者**不同源**的审查：
+
 - 首选确定性工具（TLA+/TLC、CodeQL、KAT、形式化检查器）；
 - 次选隔离的零上下文 AI 窗口（只给产物，不给设计者意图）；
 - **不得**用"再问同一个模型同一段上下文"充当独立审查。
 
 **第五条【CI 不可控因素】**
 runner 排队取消、第三方 API 波动导致的 `cancelled` / 基础设施报错：
+
 - **禁止**为了迎合报错改业务代码或删测试；
 - 标准动作：记录 `attempt` 次数与各 attempt 的 job 结论，原样 rerun；
 - 事故记录必须区分 `cancelled` 与 `failed`，并写出真实耗时（禁止"2 秒通过"这类未核实的形容词）。
 
 **第六条【合并顺序与 rebase】**
 PR 落后 base 导致 `mergeable_state=behind` / required checks 无法落位时：
+
 1. worktree 内 `git rebase origin/main` → `git push --force-with-lease`；
 2. **禁止** GitHub UI「Update branch」（生成无 signoff 的 merge commit，DCO 必挂）；
 3. 重放后三查：commit 数不变、`--stat` 与 PR 元数据一致、逐 commit DCO trailer 仍在。
@@ -90,12 +98,14 @@ PR 落后 base 导致 `mergeable_state=behind` / required checks 无法落位时
 
 **第九条【事实即链接】**
 对外材料（BP/PPT/HTML/进展稿）：
+
 1. 凡写"已完成"，必须能当场点开证据：merged PR / npm 包 / API 数值 / 官方回执。
 2. 未闭合事项一律写"推进中"，**不得出现"已"字**。
 3. 禁语：官方认证 / 官方合作伙伴 / 高危（除非有 CVSS）/ 已拿下 / 实测全覆盖 / 未开源内核（当实际已开源时）。
 
 **第十条【数字口径三要素】**
 任何数字必须同时给出：**口径 + 生成日期 + 可复现命令**。示例：
+
 - TSR：`366 份 .tsr（2026-11-25，git ls-files '*.tsr' | wc -l），其中 257 个不同 basename、94 个 lg-NNN 令牌（sha256 去重）、109 份为逐字节副本`
 - TLA+：`generated 133,891 / distinct 26,115`（两个数必须成对出现，禁止只写其一）
 - Scorecard：`8.1（2026-11-14 api.securityscorecards.dev 实测，commit <sha>）`
@@ -114,26 +124,31 @@ PR 落后 base 导致 `mergeable_state=behind` / required checks 无法落位时
 
 **N1【结论必须落单】——日志不算闭环**
 任何"结论级"发现（一个缺陷、一个口径错误、一个失效假设），必须落到 **Issue 号**或 **CI 门禁步骤** 之一。只有 memory/聊天记录的，视为**未闭环**，不得在后续材料中引用为"已知问题"。
+
 - 判据：被引用时能给出 issue 链接或 workflow 步骤名。
 - 反例：2026-10-25 已确认"KAT 75/75 测的是 noble"，仅写入日志；2026-11-14 又当新发现报了一次 —— 20 天内同一结论被发现两次。
 
 **N2【官方向量直测本实现】——缺则该模块 CI 红**
 每个密码原语必须有针对**本仓库实现**的 KAT。测试文件内必须写明**被测对象**（函数或模块名）；引用第三方库的 KAT 只能作为对照，不能替代。缺该测试的模块，CI 判定为红。
+
 - 判据：测试文件内出现被测函数名；且替换实现会使其失败（可变异验证）。
 - 反例：`scripts/kat-verify.mjs` 长期把 NIST 向量喂给 `@noble/post-quantum`，从未测过本实现，"KAT 75/75"只证明参考实现正确。
 
 **N3【数字单一源】——由 `docs/metrics.json` 生成或校验**
 对外数字只能来自 `docs/metrics.json`。每条必须携带 **值 + 口径(scope) + 日期 + 可复现命令** 四要素。文档中的数字要么由脚本生成，要么由 `scripts/check-metrics.cjs` 校验；git 可复算的条目由该脚本每次 CI 重算比对。新增对外数字而未登记 = 红。
+
 - 判据：`node scripts/check-metrics.cjs` 退出码 0；同一个数字在仓库内不存在两个不同取值。
 - 反例：`267 / 260 / 201,467 / 101,467 / 133,891` 曾在一周内互相矛盾并同时挂在活页上。（`metrics-gate:allow-retired`：本行是禁用名单的说明文本，不是引用。）
 
 **N4【写入前查存在性】——覆盖已有文件前必须 diff**
 写任何文件前先判断**是否已存在**：已 tracked 的文件先 `git ls-files --error-unmatch <path>` 与 `git diff`；未 tracked 的先 `Test-Path`。覆盖他人已有内容视为事故，**新建文件优于覆盖同名文件**。
+
 - 判据：覆盖类操作在提交说明或 PR 描述中给出被覆盖文件的 diff 摘要。
 - 反例：2026-11-14 用 `Copy-Item` 覆盖仓库根 `GOVERNANCE.md`（既有 2,306 B 英文治理文档），靠 `git checkout` 才恢复。
 
 **N5【历史截断声明】——早于 git 下限的断言必须标注**
 引用早于本地 git 可考范围的事实，必须写成"**可取证下限 + 推断**"两段。禁止把推断写成结论。仓库为浅克隆时，须在材料中写明下限日期。
+
 - 判据：历史断言的句式包含"至少 N 天（某日 commit 可考）"或"可取证下限 / 推断"字样。
 - 反例：把"解码器缺陷存在四个月"当结论 —— 本地 git 仅回溯至 2026-10-28，四个月是推断。
 
@@ -143,21 +158,25 @@ PR 落后 base 导致 `mergeable_state=behind` / required checks 无法落位时
 
 **N6【CI 红先定位步骤，再下结论】**
 报告"某个 job 红了"之前，必须先给出**红在第几步**与日志末行。同一个 job 里"测试会话死掉"与"覆盖率低于地板"是两种完全不同的事故，处置相反。
+
 - 判据：结论中带 step 名 + 关键日志行；时长异常（远快于正常）本身即为线索。
 - 反例：2026-11-15 把 `coverage` 红读成"覆盖率跌了"，实际是第 5 步 `Run the merged coverage session` 失败（`no report written`），没走到阈值判定；同一 commit 的下一个 commit 反而绿，说明不是覆盖率问题。
 
 **N7【配置默认值不得吞掉显式零】**
 `x = cfg.x || DEFAULT` 会把 `0` / `''` / `false` 当"没传"，使配置**无法表达关闭**。默认值一律用 `??`，或 `typeof === 'number' && Number.isFinite(...)` 判型；概率夹紧 `[0,1]`，区间保证 `max >= min`。
+
 - 判据：新增回归测试必须能区分"传 0"与"不传"，且抽样次数足以暴露残留概率（例：残留 2% 时抽 500 次，期望失败约 10 次）。
 - 反例：`traffic-shaping.js` 传 `dropProbability: 0` 仍按 0.02 丢包，隐匿至 #493；暴露它的是错误信息里的 `0.02` 与构造参数 `0` 不一致。
 
 **N8【"检查项全绿"不等于"可合并"】**
 `check-runs` 与 `merge API` 是两套门禁，不能互相代证。合并被拒时**先读 API 正文**，不要只看计数。
+
 - 判据：`mergeable_state` 与 `check-runs` 双清 + 合并请求返回 2xx；405 正文含 `A conversation must be resolved` 时，走 GraphQL 查 `reviewThreads{isResolved}` 并逐条 resolve。
 - 反例：2026-11-15 PR #491 的 bad=0、状态 `clean`，首次合并仍 405；根因是 CodeQL bot 的 thread 未解决，**修掉告警不会自动 resolve**（thread 变 `outdated=true` 仍 `isResolved=false`）。
 
 **N9【Required check 不得配 `paths:` 过滤】**
 被设为必需的门禁，其 workflow **不得**在 `pull_request` 上加 `paths:` 过滤；并且它上报的 context 名必须是**这个 workflow 一定会在每个 PR 上产出的那个名字**。
+
 - 机制：`paths:` 不匹配 → workflow 不触发 → 必需检查永远 "expected" → 该仓库**所有** PR 永久 BLOCKED（merge API 返回 405 `Required status check "X" is expected.`）。
 - 正解：去掉过滤，新增一个**总是运行**的汇总 job（`if: always()`，`needs:` 全部重 job），由它在无密码学改动时直接报成功、有改动时汇总重 job 结果；scope job 无法判断时**必须报红**（fail-closed），不得升级为结果未知即放行。
 - 判据：`gh api repos/{o}/{r}/commits/{sha}/check-runs` 里能看到**该 context 本身**；且在一个只改 `docs/` 的 PR 上也在数十秒内出现且为绿。
@@ -212,6 +231,7 @@ PR 落后 base 导致 `mergeable_state=behind` / required checks 无法落位时
 **形态**：`run:` 块内直接插值 `${{ github.event.workflow_run.head_branch }}`。该字段来自外部（分支名/tag 名可由任何有推送权的人构造），而该 job 持有 `issues: write`，等价于把外部字符串送进 shell。
 
 **修法（三层）**：
+
 1. 事件值一律经 `env:` 传入，在 bash 内以 `"$REF"` 引用，`run:` 块内 `${{` 命中数 **0**；
 2. `package` / `version` 再过字符集白名单（`^[a-z0-9][a-z0-9._-]*$` 一类），拒绝路径穿越与元字符；
 3. 解析逻辑抽成 `resolve.sh`，可脱离 Actions 单独跑。
@@ -333,6 +353,7 @@ rolled back and reloaded
 但文件从未写盘。用户照那份描述表扬，复核时才发现产出是零。
 
 **判据**：一个交付只有三种可核状态，三者必居其一——
+
 1. **文件存在且可读**：给出路径 + 字节数 + 行数，且字节数是读出来的（`fs.readFileSync(...).length`），不是估的；
 2. **命令已执行**：给出退出码，以及输出里的关键一行；
 3. **远端已改变**：给出 PR 号 / comment id / commit SHA。
@@ -340,6 +361,7 @@ rolled back and reloaded
 三者都没有的，一律记 **unbound**，不许记"完成"。
 
 **配套三条**：
+
 - 报"已写入"前回读一次，四项都要有值：字节数、行数、BOM、U+FFFD 计数；
 - 报"已提交"前跑 `git rev-parse --short HEAD`；报"已发送"前拿到返回 id；
 - 同一份材料里"计划"和"产出"必须分开写，标题里带"计划"的段落不得出现在交付清单里。
@@ -444,7 +466,6 @@ node scripts/gh-patrol.cjs --hours 10         # 实时出报告，exit 1 = 有�
 
 **同族**：20.11（测量工具同化）、20.12（禁硬编码易腐字段）。共同点还是一句话——**先写清「验的是哪个对象、哪个时刻」，再谈红绿**。
 
-
 ## 20.15 加密与密钥交互变更的发版门禁：两台设备，缺一不发（D28，2026-11-22）
 
 3.3.8 的包在本机启动正常、能登录、控制台无异常，但对端发来的消息全部是 `⚠ 解密失败`。根因不在密码学，而在预密钥上传死锁（见 20.16）。真正能证明故障的两条证据，恰好都在**单端看不见**的地方：服务端 `POST /api/auth/update-keys` 计数为 0，服务端保存的 `hybridKeyId` 仍是 2026-10-09 的旧键，而客户端手里是一小时前生成的新键。
@@ -486,7 +507,6 @@ getMyPreKeyBundle()
 
 **自检**：拿本次实测当回归样本——3.3.8 上 `getMyPreKeyBundle()` 在 8 秒内必须不返回、`uploaded` 标记为 `null`、服务端 `update-keys` 计数为 0；3.3.9 上三条必须同时反转（立即返回、标记为当前 keyId、计数 > 0）。只反转其中一条，说明探针本身没验到点上。
 
-
 ## 20.17 乱码扫描器必须自带正负向控制（D30，2026-11-22）
 
 一次乱码巡检里，判定脚本把 CJK 范围写宽，把大量正常中文判成乱码（当轮记录 1686 条误报）；另一版只认 PUA 与 U+FFFD，又会漏掉「整行被二次解码」的损伤。两次都不是扫错文件，而是**判据本身没被验证**。
@@ -504,7 +524,6 @@ getMyPreKeyBundle()
 **修法纪律**：能还原就不改写。先去历史里找干净原文（`git log -S`、逐版本比对），确认不可逆才重写措辞，并在 PR 里写明。
 
 **同族**：20.11（工具同化）、20.14（读错对象）。共同点仍是那句——**判据本身也要被检验，否则红绿都不算数**。
-
 
 ## 20.18 多字节文本只走字节通道（D31，2026-11-22）
 

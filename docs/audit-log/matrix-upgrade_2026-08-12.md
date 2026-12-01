@@ -1,12 +1,14 @@
 # LG v2.2 矩阵模拟升级 — 2026-08-12 06:28 CST
 
 ## 背景
+
 Python 模拟原先用 XOR+S-box 模型，与真实 LG v2.2 (Rust) 的 Kronecker+sparse-offset 模型不一致。
 本次升级将 Python 模拟精确对齐 Rust 实现 (matrices.rs + lib.rs)。
 
 ## 新增文件
 
 ### simulate_lg_matrix.py (280行)
+
 - 7 层不可约群表示 Kronecker 乘积 → 48×48 活跃子空间
 - expand_to_256() with identity padding → 256×256 全局矩阵
 - Barrett reduction (wrapping, branchless, 匹配 Rust barrett_reduce)

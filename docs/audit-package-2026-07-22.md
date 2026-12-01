@@ -156,7 +156,6 @@ docker run --rm fibemate-bench
 
 For audit queries: open a GitHub issue with `[audit]` prefix, or email the repository owner.
 
-
 ## 9. Update: 2026-07-22 Quality Assurance Documentation (HEAD `bf9ae819`)
 
 The following documents were added after the initial audit package (HEAD `99b3bd47`):

@@ -22,6 +22,7 @@ FIBEMATE 的开发过程中大量使用了 AI 辅助工具（代码生成、测�
 | 决策参与 | 分析、建议、模拟讨论 | 不能承担安全决策的法律责任 |
 
 OpenSSF 要求"多贡献者"的核心是：
+
 - **人类身份**（不同组织 / 独立自然人）
 - **防止单点故障**（Bus Factor > 1）
 - **法律可追溯性**（CLA、签名提交、真实身份）
@@ -100,10 +101,12 @@ C Native Addon 从 5 天 CI 连续失败到可复现构建：
 根据 OpenSSF 官方解释，满足 Silver 级"multiple contributors"的典型方式包括：
 
 ### 1. 非安全类贡献（可被计数）
+
 - 外部开发者提交文档修复、测试用例、CI 改进、非密码学代码重构
 - 学生/实习生在指导下提交 PR 并签署 DCO
 
 ### 2. 安全相关决策（需真人参与）
+
 - 邀请 OQS / liboqs 社区成员 Review 一次 ML-KEM / SM2 相关 PR
 - 邀请国内 PQC 研究者（如铜锁 / Tongsuo 团队）对 KDF / TVLA 设计进行非正式评审
 
@@ -111,6 +114,7 @@ C Native Addon 从 5 天 CI 连续失败到可复现构建：
 > 项目页面（13695）中相关条目的 justification 必须如实说明当前贡献者结构。
 
 ### 短期可执行动作（8-31 开源后）
+
 - [ ] 邀请至少 1 名外部真人 Contributor 提交非安全类 PR（文档 / 测试）
 - [ ] 邀请至少 1 名具有密码学背景的真人 Reviewer 对核心算法 PR 进行 Review
 - [ ] 在 CONTRIBUTING.md 中明确区分"AI 辅助"与"人类 Contributor"的角色

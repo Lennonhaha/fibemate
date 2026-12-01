@@ -68,6 +68,7 @@
 ---
 
 *附：本次修正的落地位置*
+
 - `docs/papers/engineering-verification-pqc/main.tex` — `\draftmarkers` opt-in 开关
 - `sections/02-formalization.tex` — 「Undefined subjects」列，14/15 口径
 - `sections/04-case-study.tex` — T2_B2 从「未闭合」改写为「已闭合且诊断被证实」

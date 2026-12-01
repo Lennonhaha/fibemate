@@ -41,6 +41,7 @@ Path A 指在标准 TLS 1.3 层使用 X25519MLKEM768 混合密钥交换（NIST �
 ## 5. 替代方案
 
 **Path C-2（当前活跃）**：应用层 SM2-MLKEM768 混合密钥交换
+
 - 实现：`src/tls-hybrid-extension.js` + `www/crypto/hybrid-kem-client.js`
 - IANA TLS NamedGroup #4590
 - 不依赖 OpenSSL provider，纯应用层实现

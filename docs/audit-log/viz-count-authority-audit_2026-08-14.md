@@ -21,15 +21,18 @@
 ## 三、首页实际渲染的卡片与链接
 
 ### 区块一 `#visualizations`（交互式密码学可视化）
+
 - **7 张卡片**，实际提取到 **13 个 href**（去重后 12 个，`crypto-audit.html` 出现 2 次）
 - 卡片 6「CARS 密码敏捷性评估」内含 6 个二级链接（radar/self-assessment/crypto-audit/cbom-viewer/cbom-graph/cryptolaw-assessment）
 - 卡片 7「密码资产审计仪表盘」与卡片 6 内的 `crypto-audit` 重复
 
 ### 区块二 `#engineering-viz`（工程可视化工具集）
+
 - **33 张卡片**，区块标题却写「**37 个交互式工具**」（多标 4 个）
 - 实际提取 **34 个 href**（含 `viz-index.html` 索引入口 + `documentation.html` 文档中心入口）
 
 ### 首页两区块去重后总链接数：**46 个 href**
+
 其中 **4 个是死链**（本地文件不存在）：
 
 | 死链 | 原因 |

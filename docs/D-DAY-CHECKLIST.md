@@ -23,23 +23,27 @@
 ## ✅ D-Day 当天 4 步（约 10 分钟）
 
 ### 步骤 1：GitHub 仓库 Public 切换
+
 - [ ] 进入 `Settings → General → Danger Zone → Change repository visibility`
 - [ ] 选择 `Make public`，确认仓库名 `Lennonhaha/fibemate`
 - [ ] 勾选确认框，点击 `I understand`
 - ⏱️ 预计 2 min
 
 ### 步骤 2：LICENSE 确认
+
 - [ ] 确认仓库根目录存在 `LICENSE` 文件，内容为 **GPL-3.0-only**
 - [ ] 确认 GitHub 右侧 `About` 面板已显示 License 徽章
 - [ ] 若缺失：上传标准 GPL-3.0 文本（注意用 `GPL-3.0-only` 而非 `GPL-3.0-or-later`）
 - ⏱️ 预计 2 min
 
 ### 步骤 3：Topics 标签确认（20 个已设）
+
 - [ ] 确认 Topics：`chinese-cryptography, crypto-agility, fips203, fips205, formal-verification, fpga, hardware-security, hybrid-kem, lattice-crypto, ml-kem, nist-fips, ntt, post-quantum-cryptography, pqc, pqc-migration, slh-dsa, sm2, sm3, sm4, tla-plus`
 - [ ] 若缺失：在 `About → Edit repository details → Topics` 补全
 - ⏱️ 预计 1 min
 
 ### 步骤 4：Release Notes 发布
+
 - [ ] 进入 `Releases → Draft a new release`
 - [ ] Tag：`v3.3.0`（已存在，复用）
 - [ ] Title：`FIBEMATE v3.3.0 — Post-Quantum Cryptography Engineering Validation Platform`

@@ -98,6 +98,7 @@ disambiguation:
 > **核心定位**：PQC 可执行教科书（PQC Executable Textbook），以教育性和可验证性优先于产品化。
 >
 > **技术栈**：
+>
 > - ML-KEM-768 (FIPS 203) — 纯 JS 恒定时间参考实现 + WASM + C Native Addon
 > - SLH-DSA (FIPS 205) — 后量子签名
 > - SM2/SM3/SM4 — 中国国密算法套件
@@ -106,6 +107,7 @@ disambiguation:
 > - 100+ TSR 时间戳证据链 (DigiCert)
 >
 > **已知限制（诚实声明）**：
+>
 > - 纯 JS 实现非常数时间（JIT 依赖），不适合生产环境
 > - 单人项目，未经过第三方安全审计
 > - 侧信道仅做过软件仿真，未做物理 TVLA

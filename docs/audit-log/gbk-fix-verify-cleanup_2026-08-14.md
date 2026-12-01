@@ -13,6 +13,7 @@
    sm2-frontend-verification.html=2, timestamps/index.html=0）。**GitHub 上已干净。**
 
 用户看到的「GitHub 乱码」实为以下之一：
+
 - 旧的 GitHub 页面缓存（修复已上线）
 - 截图中的「页面加载出错」是 GitHub 临时故障页，非文件损坏
 
@@ -34,12 +35,14 @@
 ## ⚠️ 待用户决策：工作区 50+ 未提交文件
 
 `git status` 显示大量未提交修改（来自 D-18/D-19 工作，非本次任务）：
+
 - 已修改（M）：~45 个文件（api/a2a/a2a-core.js、mixnet/*、packages/pqc-kem/*、scripts/*、www/* 等）
 - 未跟踪（??）：~60 个文件（各类 codeql/dependabot 审计报告 md、wasm-sm2/、中文名 md、本次诊断脚本等）
 
 这些**不在本次 5 文件任务范围**，保持未提交。若需整体推送需用户单独确认（避免误打包）。
 
 ## 验证命令存档
+
 ```bash
 git fetch origin main
 git show refs/remotes/origin/main:double-ratchet-pq.js | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log('GBK='+/鈥|鈫|鈺|鈮|閬|閳|閸|閺|閻/.test(s),'em-dash='+(s.match(/—/g)||[]).length))"

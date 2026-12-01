@@ -1,4 +1,5 @@
 # TVLA Evaluation Defense Document
+
 ## For Peer Review Response (ML-KEM-768 Implementation)
 
 **Date**: 2026-06-04  
@@ -31,6 +32,7 @@
 ### 1.2 Improved TVLA Experiments (Fixing Methodology Issues)
 
 We identified that the original TVLA v2 used sequential A→B measurement, which introduced V8 JIT compilation bias. We re-ran all tests with:
+
 - **Interleaved A/B measurement** (eliminate JIT bias)
 - **2000-iteration warmup** (stabilize JIT state)
 - **`--predictable` mode** (disable V8 JIT entirely)
@@ -79,6 +81,7 @@ We designed three sub-experiments to understand the `compress()` timing behavior
 | C | Does output Hamming weight affect timing? | |t| = 0.66 | Not significant |
 
 **Key observation**:
+
 - Fixed input: ~50 μs (very fast)
 - Random input: ~900 μs (18× slower)
 
@@ -112,14 +115,14 @@ We attempted three simple timing attacks against `decapsulate()`:
 
 ### Q1: "Your TVLA v2 shows |t|=23.93 for compress(). Isn't this a side-channel vulnerability?"
 
-**A**: 
+**A**:
 > The |t|=23.93 result in our original TVLA v2 evaluation indicates a statistically significant timing difference in the `compress()` operation. We have conducted additional experiments (summarized below) and conclude that this does **not** constitute an exploitable side-channel vulnerability:
-> 
+>
 > 1. **Input is public**: In ML-KEM, the input to `compress()` is either (a) the public key (known to all) or (b) intermediate values that the attacker can compute locally.
 > 2. **Constant-time decapsulation**: Our `decapsulate()` implementation uses constant-time arithmetic masking (no branches on secret data). The `compress()` timing difference cannot be exploited to recover the shared secret.
 > 3. **Attack verification**: We attempted three simple timing attacks (correlation, correct/wrong ciphertext, key bit recovery). **All attacks failed** (see Experiment #4 results in the appendix).
 > 4. **Methodology improvement**: Our improved TVLA methodology (interleaved measurement, warmup) confirms the timing difference is real, but not exploitable in the protocol context.
-> 
+>
 > We have provided full experimental data and scripts at [link] for transparency.
 
 ---
@@ -127,12 +130,13 @@ We attempted three simple timing attacks against `decapsulate()`:
 ### Q2: "Why did your improved TVLA show WORSE results (|t|=104 for compress)?"
 
 **A**:
-> The improved methodology uses interleaved A/B measurement and warmup iterations to eliminate V8 JIT compilation bias. The higher |t| value (104 vs 23.93) reflects **more accurate measurement**, not a worse implementation. 
-> 
+> The improved methodology uses interleaved A/B measurement and warmup iterations to eliminate V8 JIT compilation bias. The higher |t| value (104 vs 23.93) reflects **more accurate measurement**, not a worse implementation.
+>
 > Specifically:
+>
 > - Original TVLA v2: Sequential A→B measurement introduced systematic bias (Group B appeared slower due to JIT warmup).
 > - Improved TVLA: Interleaved A/B eliminates this bias, revealing the true timing difference.
-> 
+>
 > The timing difference is real and input-dependent, but as explained in Response #1, it does not leak secret information.
 
 ---
@@ -141,11 +145,11 @@ We attempted three simple timing attacks against `decapsulate()`:
 
 **A**:
 > Constant-time programming is essential for operations that process **secret data**. In ML-KEM, the secret is the private key (sk). Our implementation ensures:
-> 
+>
 > 1. **Key generation** (`generateKeypair`): No timing leak (|t| = 0.40).
 > 2. **Encapsulation** (`encapsulate`): No timing leak (|t| = 0.47).
 > 3. **Decapsulation** (`decapsulate`): No timing leak (|t| = 0.44), uses constant-time selection.
-> 
+>
 > Operations like `compress()` process public data and do not need constant-time implementations. Optimizing them for performance (even at the cost of input-dependent timing) is standard practice and does not introduce security vulnerabilities.
 
 ---
