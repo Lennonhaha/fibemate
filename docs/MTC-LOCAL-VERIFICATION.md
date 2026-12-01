@@ -53,7 +53,7 @@ rights, `GOPROXY=https://goproxy.cn`). Docker Desktop was attempted first and ab
 
 ## Result 1 — an MTC certificate is issued
 
-```
+```text
 Step 2: Building TBSCertificateLogEntry (SPKI hashed)...
         SPKI hash: 620cb89a2a9cd338257242d0506c4128c54b76bc2555aec82f21b44c7c5538ed
         Log entry: 283 bytes DER
@@ -86,7 +86,7 @@ figure should be quoted as if it were the other.
 
 `mtc-verify-cert`, a separate binary from the issuer, with no access to the issuer's state:
 
-```
+```text
 Format:       MTC-spec (signatureAlgorithm = id-alg-mtcProof)
 Serial/Index: 1
 Not Before:   2026-11-11T04:56:59Z
@@ -107,7 +107,7 @@ Mode:           signatureless
 `openssl x509 -text` parses the same file without complaint, which matters independently: it means
 the object is still an X.509 certificate, not a private blob that only the issuing tool can read.
 
-```
+```text
 Signature Algorithm: 1.3.6.1.4.1.44363.47.0
 Issuer: 1.3.6.1.4.1.44363.47.1=mtc-demo-log
 Subject: C=US, O=MTC Demo, CN=demo.example.com
@@ -125,7 +125,7 @@ Certificate SHA-256 (PEM file): `c57c946f2aeb5f1a086c5c54ee00040968fcdbc2c5bb611
 `mtc-interop` validates this harness against `bwesterb/mtc` (Bas Westerbaan's reference
 implementation), i.e. against code with a different author:
 
-```
+```text
   PASS  RFC 9162 Leaf Hash
   PASS  RFC 9162 Interior Hash
   PASS  RFC 9162 Tree Root (power of 2)

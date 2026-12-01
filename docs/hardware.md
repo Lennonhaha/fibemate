@@ -27,7 +27,7 @@
 ### 已验证的物理连接方案
 
 **外置 CH340 模块接线：**
-```
+```text
 FPGA N19 (PMOD1 pin1) → CH340 RXD
 FPGA T19 (PMOD1 pin2) → CH340 TXD
 FPGA GND              → CH340 GND
@@ -47,7 +47,7 @@ CH340 VCC             → 3.3V
 
 上电后约 0.5 秒，UART 输出：
 
-```
+```text
 FibeMate FPGA alive
 NTT OK
 ```
@@ -131,7 +131,7 @@ vivado -mode batch -source scripts/program.tcl -nojournal -nolog
 
 ### 状态机
 
-```
+```text
 WAIT_POR → LOAD_RAMP → FWD_START → FWD_WAIT → FWD_DONE
                                                     ↓
                            INV_CHECK ← INV_WAIT ← INV_START
@@ -159,7 +159,7 @@ WAIT_POR → LOAD_RAMP → FWD_START → FWD_WAIT → FWD_DONE
 
 ## 文件结构
 
-```
+```text
 fpga/
 ├── constraints/
 │   └── a7lite_35t.xdc          # 主 XDC 约束文件

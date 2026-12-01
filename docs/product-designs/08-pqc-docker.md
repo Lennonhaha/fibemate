@@ -16,7 +16,7 @@
 
 **目标用户**：学生、教师、自学者
 
-```
+```bash
 docker run -p 8080:80 fibemate/pqc-learn
 ```
 
@@ -27,7 +27,7 @@ docker run -p 8080:80 fibemate/pqc-learn
 - 预装 `@noble/post-quantum` + `@noble/curves`
 
 **Dockerfile 骨架**：
-```
+```dockerfile
 FROM nginx:alpine
 COPY www/ /usr/share/nginx/html/
 EXPOSE 80
@@ -39,7 +39,7 @@ EXPOSE 80
 
 **目标用户**：安全研究员、红队、学生
 
-```
+```bash
 docker run -p 8080:80 -p 3000:3000 fibemate/pqc-attack
 ```
 
@@ -57,7 +57,7 @@ docker run -p 8080:80 -p 3000:3000 fibemate/pqc-attack
 
 **目标用户**：密码学工程师
 
-```
+```bash
 docker run fibemate/pqc-bench --algorithm ML-KEM-768 --rounds 10000
 ```
 

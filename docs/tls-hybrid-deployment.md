@@ -27,7 +27,7 @@ FIBEMATE 在 TLS 1.3 传输层部署 X25519MLKEM768 混合密钥交换，实现�
 
 ### 1.2 架构
 
-```
+```text
 ┌──────────────────────────────────────────────────────┐
 │                 TLS 1.3 握手                          │
 │                                                      │
@@ -130,7 +130,7 @@ openssl list -kem-algorithms -provider oqsprovider -provider default | grep X255
 ```
 
 预期输出：
-```
+```text
 X25519MLKEM768 @ oqsprovider
 ```
 
@@ -225,7 +225,7 @@ echo "" | openssl s_client -servername fibemate.net -connect 127.0.0.1:8443 \
 ```
 
 **预期输出**：
-```
+```text
 Server Temp Key: X25519, 253 bits
 Cipher    : TLS_AES_256_GCM_SHA384
 ```
@@ -257,7 +257,7 @@ echo "" | openssl s_client -servername fibemate.net -connect fibemate.net:443 \
 
 FIBEMATE 使用 `sslh` 在 443 端口复用 SSH 和 HTTPS。`sslh` 将 TLS 流量转发到 Nginx 的 8443 端口，Nginx 在 8443 上执行混合握手。外部验证应连接 443，内部验证用 8443。
 
-```
+```text
 外部客户端 → 443 (sslh) → 8443 (Nginx, hybrid TLS)
                         → SSH
 ```
