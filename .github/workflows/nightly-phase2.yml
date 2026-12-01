@@ -22,6 +22,10 @@ on:
         description: Measure the TVLA ruler (same inputs vs asymmetric cache footprint) as well as the gate
         type: boolean
         default: false
+      paired:
+        description: Run the TVLA harness with paired sampling (v5) instead of interleaved chunks
+        type: boolean
+        default: false
 
 concurrency:
   group: nightly-phase2
@@ -70,6 +74,10 @@ jobs:
 
   # === TVLA summary validation ===
   tvla-summary:
+    # Opt-in only: TVLA_PROTOCOL=paired switches the harness to the paired design.
+    # Unset (schedule, plain dispatch) keeps the interleaved v4.1 protocol.
+    env:
+      TVLA_PROTOCOL: ${{ inputs.paired && 'paired' || '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
