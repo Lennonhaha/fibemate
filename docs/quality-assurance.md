@@ -34,7 +34,7 @@ FIBEMATE 作为后量子密码全栈工程平台，代码安全与运行稳定�
 
 在 `git commit` 时自动触发，统一代码风格，消除因格式不一致导致的 code review 噪音。
 
-```
+```text
 工具: Prettier + trailing-whitespace + end-of-file-fixer
 覆盖: .js / .mjs / .json / .md / .yaml
 策略: 自动修复；无法自动修复则阻断
@@ -44,7 +44,7 @@ FIBEMATE 作为后量子密码全栈工程平台，代码安全与运行稳定�
 
 在 `git commit` 时与 L1 并行执行，拦截高危 JavaScript 模式和安全敏感模式。
 
-```
+```text
 工具: ESLint (strict rule set)
 检测: eval / new Function / 隐式全局 / 未捕获 Promise / 不安全类型转换
 策略: 阻断高危项；warning 可提交但产生日志
@@ -54,7 +54,7 @@ FIBEMATE 作为后量子密码全栈工程平台，代码安全与运行稳定�
 
 在 `git commit` 时串行执行 (L2 通过后)，验证密码核心模块未被提交的代码彻底破坏。
 
-```
+```text
 工具: test/smoke-crypto.js
 覆盖: ML-KEM-768 keygen→encaps→decaps 闭环；SM2 签名→验签→篡改拒绝
 策略: 任意失败 → 阻断 commit；目标 < 2 秒
@@ -64,7 +64,7 @@ FIBEMATE 作为后量子密码全栈工程平台，代码安全与运行稳定�
 
 在 push / PR 时由 CI 自动触发。PR 合并的**强制门禁**，不允许跳过。
 
-```
+```text
 稳定性：
   - 全量单元测试套件
   - 基础 KAT 向量验证 (ML-KEM 100 组)
@@ -85,7 +85,7 @@ FIBEMATE 作为后量子密码全栈工程平台，代码安全与运行稳定�
 
 每日 06:00 UTC (14:00 CST) 自动执行，承载 PR 阶段无法快速完成的**重型测试**。
 
-```
+```text
 稳定性：
   - 完整 KAT 测试 (ML-KEM 10,000 组)
   - 长时间压力测试 (数万次 KEM，监控内存泄漏)
@@ -107,7 +107,7 @@ FIBEMATE 作为后量子密码全栈工程平台，代码安全与运行稳定�
 
 在 Release tag 推送时触发，或手动触发。验证**完整业务流程**在真实环境中运行无误。
 
-```
+```text
 测试项：
   - 完整跨浏览器 Demo 验证 (Chrome / Firefox / Safari)
   - 性能基准复测，对比历史基线无退化
@@ -120,7 +120,7 @@ FIBEMATE 作为后量子密码全栈工程平台，代码安全与运行稳定�
 
 在正式公开发布前执行，为最高层级门禁。**任意高危项不通过则推迟发布**。
 
-```
+```text
 安全准入：
   - 汇总近期 fuzz 结果，确认无高危崩溃
   - Feature Flag 人工复核 (生产构建默认关闭实验模块)

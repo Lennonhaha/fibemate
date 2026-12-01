@@ -260,7 +260,7 @@ PR 落后 base 导致 `mergeable_state=behind` / required checks 无法落位时
 
 删掉 10 个非令牌、数字全部改成 364 之后，文案门禁是绿的；但 `git grep` 还有 **6 处**仍在用旧数字：
 
-```
+```text
 N 个 `.tsr` / N 份</strong> RFC 3161 / <strong>N</strong> 份 RFC 3161
 N 份 TSR / N 份存证文件 / N 行，与本节同口径
 ```
@@ -285,7 +285,7 @@ N 份 TSR / N 份存证文件 / N 行，与本节同口径
 
 `fibemate.link` 的 443 被重置，第一假设是 stream 的 SNI map 缺条目。实测推翻：
 
-```
+```text
 nginx -T             → map 中有 fibemate.link → 127.0.0.1:8443
 服务器本机 :443       → 证书链完整、TLS1.3 建立
 服务器 → 公网 IP:443  → 同样正常
@@ -300,7 +300,7 @@ nginx -T             → map 中有 fibemate.link → 127.0.0.1:8443
 
 部署 24dd535 时前置检查写的是"新树里不得出现 374"：
 
-```
+```text
 new_tree 364_hits=17 374_hits=4
 ABORT: new tree homepage numbers wrong
 trap: rc=1
@@ -356,7 +356,7 @@ rolled back and reloaded
 实际是解析失败。这里的 `.tsr` 是 TimeStampResp（外层 PKIStatusInfo + 内层 token），
 不是裸 ContentInfo，`pkcs7` 报 `wrong tag` 后退出，脚本把空输出当成"没有证书"：
 
-```
+```bash
 openssl ts -reply -in <file> -token_out -out token.der   # 先解套
 openssl pkcs7 -inform DER -in token.der -print_certs -noout
 ```
@@ -435,7 +435,7 @@ README、站点与 PR 描述里的"published <timestamp> at commit <sha>"每 pus
 
 **自检**
 
-```
+```bash
 node scripts/gh-patrol.cjs --self-test        # 14 条，含三个负向控制
 node scripts/gh-patrol.cjs --hours 10         # 实时出报告，exit 1 = 有人要看
 ```
@@ -465,7 +465,7 @@ node scripts/gh-patrol.cjs --hours 10         # 实时出报告，exit 1 = 有�
 
 **形态**：去重（single-flight）缓存的持有者 `await` 了一个会回调自己的外部钩子，钩子为了组装完整结果又回来取同一个 Promise，于是双方互等，永远不结束。
 
-```
+```text
 getMyPreKeyBundle()
   -> ensureHybridPreKey()            单飞 promise 占位，尚未 settle
      -> await _maybeUploadHybridKey()
@@ -523,7 +523,7 @@ getMyPreKeyBundle()
 
 同一句中文（`刘天赫 <research@fibemate.net> — provenance check`）三种写法实测：
 
-```
+```text
 默认重定向  100 B  首字节 ff fe  严格解码 THROW   宽容解码 5 个 U+FFFD
 Out-File -Encoding utf8   62 B  首字节 ef bb bf  严格解码 ok      0 个 U+FFFD
 [IO.File]::WriteAllText   57 B  首字节 e9 8d 92  严格解码 ok      0 个 U+FFFD
@@ -581,7 +581,7 @@ Out-File -Encoding utf8   62 B  首字节 ef bb bf  严格解码 ok      0 个 U
 
 给工程笔记追加两节，顺手用 JS 模板字面量把正文包起来（因为要在一行命令里完成）。落地即报错：
 
-```
+```text
 SyntaxError: Unexpected identifier 'docs'
 ```
 
