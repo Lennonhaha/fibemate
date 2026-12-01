@@ -32,7 +32,7 @@ by NIST, but the second is the sample set, not the full validation set. Any clai
 
 ## Commands
 
-```
+```bash
 node scripts/cross-validate-pqclean.cjs \
   --vectors  <acvp>/ML-KEM-keyGen-FIPS203__prompt.json \
   --expected <acvp>/ML-KEM-keyGen-FIPS203__expectedResults.json \

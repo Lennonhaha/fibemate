@@ -49,7 +49,7 @@
 
 ## 验证结果
 
-```
+```text
 10/10 PASS
   [PASS] No 'Security Reduction' as claim (only negative denials)
   [PASS] No 'Custom assumption'

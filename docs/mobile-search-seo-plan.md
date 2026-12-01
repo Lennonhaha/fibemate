@@ -21,7 +21,7 @@
 
 ### 2.1 Topics 标签（2026-08-08 通过 GitHub API）
 
-```
+```text
 post-quantum-cryptography, pqc, gmssl, sm2, ml-kem,
 ml-dsa, fpga-crypto, rust-crypto, openssf, privacy-communication
 ```

@@ -79,7 +79,7 @@ token is a fact worth keeping; deleting the request would turn a gap into silenc
 
 ## Reproduce
 
-```
+```bash
 node scripts/count-tsr.cjs                 # raw 364, invalid 0, valid 364
 node scripts/check-tsr-copy.cjs            # 13 public files, numbers match
 node scripts/check-metrics.cjs             # registry matches the tree

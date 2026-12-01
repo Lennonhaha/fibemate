@@ -9,7 +9,7 @@ each defect if it came back.
 
 1. Query merged pull requests in the window (from 2026-05-09):
 
-   ```
+   ```bash
    gh api --paginate "search/issues?q=repo:Lennonhaha/fibemate+is:pr+is:merged+merged:>=2026-05-09"
    ```
 

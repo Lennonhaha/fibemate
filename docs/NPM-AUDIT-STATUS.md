@@ -6,7 +6,7 @@
 
 ## 结论：23 条 Dependabot 告警全部为传递性依赖，零触及核心 PQC 代码
 
-```
+```text
 packages/algorithm-registry  → 0 matches
 packages/fml-dsa            → 0 matches
 packages/key-lifecycle      → 0 matches

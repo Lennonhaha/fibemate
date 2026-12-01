@@ -48,7 +48,7 @@ assumed.
 
 ## 3. Measured results
 
-```
+```text
 cyclonedx-python-lib: 11.12.0
 
 JSON in -> JSON out / XML out

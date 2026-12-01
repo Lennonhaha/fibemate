@@ -249,7 +249,7 @@ timestamp token is served with the exact committed bytes; and every file tracked
 `docs/tsa/` is either served byte-identically or refused with 403 by the nginx deny rule that
 is supposed to cover its extension. On its first run against production:
 
-```
+```text
 [FAIL] live:archive: 1 of 266 tracked files not delivered as expected
     mismatch docs/tsa/2026-10/verify_cyclonedx_data_loss.py
              (94b28f6d2de183e6 != accd674461443e26)

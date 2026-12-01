@@ -90,7 +90,7 @@ gh api repos/Lennonhaha/fibemate/rulesets/24591608 | jq '.rules[] | {type, param
 Once `allowed_merge_methods` is `["squash"]`, the merge API **defaults to `merge`** and
 fails with:
 
-```
+```text
 HTTP 405 — Merge commits are not allowed on this repository.
 ```
 

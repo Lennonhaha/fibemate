@@ -80,7 +80,7 @@ flowchart TD
 
 ## 通报模板
 
-```
+```text
 标题: [FIBEMATE Security Advisory] GHSA-xxxx-xxxx-xxxx
 
 严重级别: Critical / High / Medium / Low

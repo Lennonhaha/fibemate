@@ -22,7 +22,7 @@
 
 ## Runtime Simulation (Node.js browser-like)
 
-```
+```text
 Environment: Node.js v22.22.2, require=null (keccak inline path)
 Module:      window.MLKEM768 (22 exports)
 

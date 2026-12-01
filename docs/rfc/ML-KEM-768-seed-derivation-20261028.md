@@ -11,7 +11,7 @@ Scope: `fibemate` repo. Not part of any release; nothing in this document has be
 `src/crypto/ml-kem-768-td.js` (the pure time-domain implementation, no NTT) derives the
 key-generation seed as
 
-```
+```js
 const seed = sha3_512(d);           // line 275 (generateKeypair)
 const keyseed = sha3_512(d);        // line 486 (generateKeypairWithSeed)
 ```

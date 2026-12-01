@@ -215,7 +215,7 @@ produced a confident wrong sentence.
 
 ## 9. Reproduce
 
-```
+```bash
 node scripts/falcon-decode-tvla.cjs --mode=full --pairs=2000 --samples=500000 \
      --runs=3 --pool=512 --json-out=tmp/t12-full2.json
 ```
