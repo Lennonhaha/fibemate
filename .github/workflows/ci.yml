@@ -435,10 +435,14 @@ jobs:
           node-version: '22'
 
       - name: Check markdown formatting
-        run: |
-          npx --yes markdownlint-cli@0.40.0 \
-            --disable MD013 MD033 MD041 MD046 \
-            README.md CONTRIBUTING.md BUILD.md docs/*.md 2>/dev/null || true
+        # Observation mode: findings are printed and counted, the step does not
+        # fail yet (1871 historical findings as of 2026-12-01). Flip to
+        # --enforce once the backlog is cleared. The runner exits 2 if the
+        # linter receives no files, so this can never quietly check nothing.
+        run: node scripts/ci-markdownlint.cjs --json "$RUNNER_TEMP/markdownlint.json"
+
+      - name: Markdown gate guard (must not be a no-op)
+        run: node scripts/test-markdownlint-guard.cjs
 
       - name: Check dead links in docs
         run: |

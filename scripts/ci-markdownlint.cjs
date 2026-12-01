@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+'use strict';
+// SPDX-License-Identifier: Apache-2.0
+//
+// Runs markdownlint over the documentation scope and reports what it found.
+//
+// Two modes:
+//   default      print findings, exit 0 (observation mode while historical
+//                warnings are being worked off)
+//   --enforce    exit 1 if there is at least one finding (hard gate)
+//
+// It also refuses to be a no-op: if the linter prints its usage text instead of
+// findings, this exits 2. That failure mode is real - `--disable A B C` swallows
+// every following argument as a rule name, so a missing `--` terminator turns the
+// file list into nothing, the linter prints "Usage:", and the step still goes
+// green because the exit code is masked.
+
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const argv = process.argv.slice(2);
+const flag = (name) => argv.includes(name);
+const value = (name, dflt) => {
+  const i = argv.indexOf(name);
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
+};
+
+const root = path.resolve(value('--root', path.join(__dirname, '..')));
+const enforce = flag('--enforce');
+const jsonOut = value('--json', '');
+const verbose = flag('--verbose');
+
+const scope = ['README.md', 'CONTRIBUTING.md', 'BUILD.md', 'docs']
+  .map((p) => path.join(root, p))
+  .filter((p) => fs.existsSync(p));
+
+if (scope.length === 0) {
+  console.error('ci-markdownlint: no documentation in scope under ' + root);
+  process.exit(2);
+}
+
+const args = [
+  '--yes',
+  'markdownlint-cli@0.40.0',
+  '--disable',
+  'MD013',
+  'MD033',
+  'MD041',
+  'MD046',
+  '--',
+  ...scope,
+];
+
+const r = spawnSync('npx', args, {
+  cwd: root,
+  encoding: 'utf8',
+  maxBuffer: 1 << 28,
+  shell: process.platform === 'win32',
+});
+const out = `${r.stdout || ''}${r.stderr || ''}`;
+
+if (/^Usage: markdownlint/m.test(out)) {
+  console.error('ci-markdownlint: the linter received no files (usage text printed).');
+  console.error('ci-markdownlint: check that the rule list is terminated by `--`.');
+  process.exit(2);
+}
+if (r.error) {
+  console.error('ci-markdownlint: could not run the linter: ' + r.error.message);
+  process.exit(2);
+}
+
+const findings = [];
+for (const line of out.split(/\r?\n/)) {
+  const m = line.match(/^(.+?):(\d+)(?::\d+)? (MD\d{3})\/([^\s]+)/);
+  if (!m) continue;
+  const abs = path.isAbsolute(m[1]) ? m[1] : path.join(root, m[1]);
+  findings.push({
+    file: path.relative(root, abs).replace(/\\/g, '/'),
+    line: Number(m[2]),
+    rule: m[3],
+    name: m[4],
+    text: line.trim(),
+  });
+}
+
+const byRule = new Map();
+const byFile = new Map();
+for (const f of findings) {
+  byRule.set(f.rule, (byRule.get(f.rule) || 0) + 1);
+  byFile.set(f.file, (byFile.get(f.file) || 0) + 1);
+}
+
+console.log(`markdownlint: ${findings.length} finding(s) in ${byFile.size} file(s), scope ${scope.length} path(s)`);
+if (findings.length) {
+  const rules = [...byRule].sort((a, b) => b[1] - a[1]).slice(0, 12);
+  console.log('  by rule: ' + rules.map(([k, n]) => `${k}(${n})`).join(' '));
+  const files = [...byFile].sort((a, b) => b[1] - a[1]).slice(0, 12);
+  console.log('  by file: ' + files.map(([k, n]) => `${k}(${n})`).join(' '));
+}
+if (verbose) {
+  for (const f of findings) console.log('  ' + f.text);
+}
+
+if (jsonOut) {
+  const payload = {
+    tool: 'markdownlint-cli@0.40.0',
+    root,
+    scope,
+    total: findings.length,
+    files: byFile.size,
+    byRule: Object.fromEntries(byRule),
+    findings,
+  };
+  fs.writeFileSync(jsonOut, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+  console.log('  report: ' + jsonOut);
+}
+
+if (enforce && findings.length) {
+  console.error(`ci-markdownlint: ${findings.length} finding(s); the gate is in enforce mode.`);
+  process.exit(1);
+}
+process.exit(0);
