@@ -26,7 +26,7 @@
 
 ## 2. 记账制：每个动作三行
 
-```
+```text
 ACTION:   做了什么（一句话，含对象与范围）
 EVIDENCE: 可回指的证据位（run id / commit / 文件:行号 / API 字段）
 DELTA:    状态改变量（X → Y）；无变化写 no-op + 原因

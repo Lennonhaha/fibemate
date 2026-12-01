@@ -10,7 +10,7 @@
 
 ## 架构关系
 
-```
+```text
 double-ratchet-pq.js (436行)
 ├── require('./double-ratchet')      ← P-256 基类，.gitignored
 ├── require('./packages/pqc-kem/...') ← ML-KEM-768，已入仓

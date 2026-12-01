@@ -119,7 +119,7 @@ disambiguation:
 
 ## 📊 SEO 关键短语（供搜索引擎索引）
 
-```
+```text
 后量子密码学 (Post-Quantum Cryptography)
 ML-KEM-768 JavaScript 实现
 ML-KEM-768 FIPS 203 参考实现

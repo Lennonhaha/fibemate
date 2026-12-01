@@ -55,7 +55,7 @@ Pure Verilog RTL, behavior model **43/43 PASS**, timing report WNS 9.755ns @ 50M
 
 ### Engineering evidence chain
 
-```
+```text
 KAT:           ML-KEM-768 10,000 rounds · ML-DSA-65 75 vectors · SM2/SM3/SM4 all pass
 TVLA:          ML-KEM-768 software 36/36 · hardware 33/36 · HMAC-SM3 6/6
 FPGA:          43/43 behavior model PASS

@@ -30,7 +30,7 @@
 **1. js/overwritten-property 26 条 — migration-priority.html 24 条 + nexus-community.js 2 条**
 
 migration-priority.html 的每个算法对象里 `directFiles` 和 `indirectFiles` 被写两次：
-```
+```js
 directFiles: 71,        // 数字（新格式）
 indirectFiles: 32,
 ...

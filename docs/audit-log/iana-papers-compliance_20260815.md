@@ -64,7 +64,7 @@
 
 ## 今日 commit 链
 
-```
+```text
 af6d6967 docs: correct IANA #4590 wording (remove 'approved/registered' overstatement)
 98d5254b docs: desensitize HYBRID_KEX_COMPARISON (remove political/absolute claims)
 255431e5 docs: publications.html → internal archive, no submission (align MEMORY 06-28)

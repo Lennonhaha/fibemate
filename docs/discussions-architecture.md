@@ -2,7 +2,7 @@
 
 ## 核心架构
 
-```
+```text
 浏览器/客户端
   └── TLS 1.3 Hybrid (路径 A: X25519MLKEM768 / 路径 C-2: SM2+ML-KEM-768)
         ├── 服务器 (reg-server, Node.js + WebSocket, PM2 管理)
