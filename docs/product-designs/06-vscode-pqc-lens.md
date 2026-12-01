@@ -36,14 +36,14 @@ const key = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 
 将高风险密码学调用标记为 VS Code warning/info：
 
-```
+```text
 ⚠️  pqc-lens: ECDSA P-256 is quantum-vulnerable. Consider ML-DSA-44.
 ⚠️  pqc-lens: SHA-256 is collision-safe against Grover (128-bit). Monitor only.
 ```
 
 ### 2.4 Sidebar View
 
-```
+```text
 ┌─ PQC Lens ──────────────────────┐
 │ 📊 Project Quantum Readiness: 72/100 │
 │                                    │

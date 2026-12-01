@@ -178,7 +178,7 @@ node reg-server/server.js [port]   # 默认 ws://0.0.0.0:3080
 
 ### 4.3 Health Check
 
-```
+```text
 GET http://0.0.0.0:3081/health
 => { ok: true, users: 42, totalOpks: 128, uptime: 3600, iana4590: true }
 ```
@@ -217,7 +217,7 @@ window.SM4.encrypt(message, key)
 
 在 Tauri v2 桌面端，以下 IPC 命令可用:
 
-```
+```text
 cmd: mlkem768_keygen | mlkem768_encapsulate | mlkem768_decapsulate
 cmd: sm2_keygen | sm2_sign | sm2_verify | sm2_encrypt | sm2_decrypt
 cmd: sm4_encrypt | sm4_decrypt

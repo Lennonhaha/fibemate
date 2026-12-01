@@ -14,7 +14,7 @@ NTT（Number Theoretic Transform）是格密码的性能核心。同一次 NTT �
 
 ## 2. 命令行接口
 
-```
+```text
 Commands:
   ntt-bench run        在当前平台上运行 NTT 基准测试
   ntt-bench compare    加载多平台结果并对比
@@ -43,7 +43,7 @@ Options:
 
 ## 4. Web 对比页面
 
-```
+```text
 ┌─────────────────────────────────────────────────┐
 │  ⚡ NTT 性能基准对比                             │
 │  [N=256] [N=512] [N=1024] [Q=3329] [Q=8380417]  │

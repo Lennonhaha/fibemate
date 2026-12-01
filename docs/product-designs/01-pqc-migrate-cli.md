@@ -17,7 +17,7 @@
 
 ## 2. 命令行接口
 
-```
+```text
 Commands:
   pqc-migrate scan [path]    扫描指定目录（默认 .）
   pqc-migrate report [path]  输出上一次扫描的 JSON/HTML 报告
@@ -34,7 +34,7 @@ Options:
 
 ### 3. 输出示例
 
-```
+```text
 🔍 PQC Migration Scanner v1.0
 📁 Scanning: /home/user/my-project
 📦 Dependencies: 147 (127 prod + 20 dev)
