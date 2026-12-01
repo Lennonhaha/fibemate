@@ -807,6 +807,18 @@ PR [#802](https://github.com/Lennonhaha/fibemate/pull/802)（merge `8e581d3`）�
 **正解**
 `docs/pqc-boundary.md` 把这一条写进「两个容易自欺的地方」，并在升级路径里给出黑盒验收三条。与「`?pr=` 参数被静默忽略」「`algorithms` 以 ms 结尾但不是毫秒」同族：**配置看起来改了，实际什么都没变。**
 
+### 33. no-op gate：命令跑了，检查对象是空集
+
+**怎么发生的**：`.github/workflows/ci.yml` 的 markdown 步骤写成
+`npx markdownlint-cli@0.40.0 --disable MD013 MD033 MD041 MD046 README.md CONTRIBUTING.md BUILD.md docs/*.md 2>/dev/null || true`。
+`--disable` 是可变参数，四个文件名被当成规则名吃掉，实际文件列表为空；CLI 打印 `Usage: markdownlint` 并以非零码退出，但 `2>/dev/null` 把用法提示和错误一起丢掉，`|| true` 把退出码掩掉 —— 步骤永远绿。同时 glob 是 `docs/*.md`，覆盖不到 `docs/research/` 这类子目录。
+
+**当时的误判**：docs-check 绿 = markdown 合规。实际上这一步从未检查过任何文件；一份带 MD040（代码块未标语言）的文档顺利通过了它，是本地手动加 `--` 重跑才暴露出来。
+
+**判据**：门禁的"通过"必须能说出它检查了多少对象 —— 文件数、发现数、覆盖路径。拿不出这些数字的绿灯不算证据。两条具体规则：① 可变参数选项后面必须用 `--` 终止，否则文件名会被当作参数值吞掉；② `2>/dev/null` 与 `|| true` 同时出现的步骤，其退出码与输出都不承载信息，绿灯不可采信；任何带 `2>/dev/null` 的门禁步骤，必须在 PR 描述里写明它掩盖了什么异常，说不出来就不许加。验证方法是对同一个命令喂一个必然违规的文件，它必须报出规则号。
+
+**正解**：把命令收进 `scripts/ci-markdownlint.cjs` —— 检测到 `Usage:` 文本即 `exit 2`（结构上不允许 no-op），正常路径打印 `N finding(s) in M file(s), scope K path(s)` 并写出 JSON。扫描范围改为目录 `docs` 而不是 `docs/*.md`，任意深度都覆盖，也不依赖 shell 的 globstar。`scripts/test-markdownlint-guard.cjs` 四条断言把它钉住：深层目录必须被 lint 到、干净树在 `--enforce` 下退出 0、workflow 不得再出现 `2>/dev/null` 或 `|| true`、去掉 `--` 时 CLI 确实打印用法（把陷阱本身变成回归用例）。存量 1871 条按观察模式先跑出来（MD032 620、MD022 599、MD040 207，共 226 个文件），清零后再切 `--enforce`。
+
 ## 附注：DCO 署名里的中文名 vs 纯 ASCII 硬闸门
 
 对外文本（PR body、commit message、release notes）走纯 ASCII 校验时，`Signed-off-by: 刘天赫 <research@fibemate.net>` 会被判 3 个非 ASCII 字符。
