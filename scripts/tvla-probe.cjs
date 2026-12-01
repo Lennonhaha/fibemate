@@ -40,7 +40,6 @@
 const fs = require('node:fs');
 const {
   median,
-  pairedT,
   sampleInterleaved,
   samplePaired,
   trimmedPaired,
@@ -112,29 +111,30 @@ async function main() {
     for (let r = 0; r < RUNS; r += 1) {
       let t;
       let control;
-      let delta;
+      let deltaMeanNs = null;
       if (MODE === 'paired') {
         const a = arm.makeA();
         const b = arm.makeB();
         samplePaired(a, b, Math.min(2000, SAMPLES), { offset: r }); // discarded warm pass
         const signal = trimmedPaired(samplePaired(a, b, SAMPLES, { offset: r }).diffs);
-        const signalRaw = pairedT(samplePaired(a, b, SAMPLES, { offset: r }).diffs);
-        void signalRaw;
         const c1 = arm.makeA();
         const c2 = arm.makeA();
         const ctrl = trimmedPaired(samplePaired(c1, c2, SAMPLES, { offset: r }).diffs);
         t = signal.t;
         control = ctrl.t;
-        delta = signal.mean;
+        deltaMeanNs = Number(signal.mean.toFixed(1));
       } else {
         const fns = { A: arm.makeA(), Ap: arm.makeA(), B: arm.makeB() };
         sampleInterleaved(fns, Math.min(2000, SAMPLES), r);
         const groups = sampleInterleaved(fns, SAMPLES, r);
         t = trimmedWelch(groups.A, groups.B).t;
         control = trimmedWelch(groups.A, groups.Ap).t;
-        delta = null;
       }
-      runs.push({ t: Number(t.toFixed(4)), control: Number(control.toFixed(4)) });
+      runs.push({
+        t: Number(t.toFixed(4)),
+        control: Number(control.toFixed(4)),
+        delta_mean_ns: deltaMeanNs,
+      });
     }
     const tValues = runs.map((x) => x.t);
     const controls = runs.map((x) => x.control);
