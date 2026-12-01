@@ -61,26 +61,32 @@ check('ML-KEM roundtrip', () => {
   const kp = mlKem.generateKeypair();
   assert(kp.publicKey.length === 1184); // ML-KEM-768 pk size
   assert(kp.secretKey.length === 2400); // ML-KEM-768 sk size
-  
-  // encapsulate returns { ciphertext, sharedSecret: K_bar }
+
   const enc = mlKem.encapsulate(kp.publicKey);
   assert(enc.ciphertext.length === 1088); // ML-KEM-768 ct size
-  assert(enc.sharedSecret.length === 32); // K_bar (raw)
-  
-  // decapsulate returns ss = SHA3-256(K_bar || H(ct))
-  // So enc.sharedSecret !== dec directly —need to recompute ss
-  const dec = mlKem.decapsulate(enc.ciphertext, kp.secretKey);
+  assert(enc.sharedSecret.length === 32);
+
+  // The two sides must agree. FIPS 203 defines one shared secret K, computed
+  // by encapsulate and recovered by decapsulate; a version where each side
+  // hashes its own copy agrees with itself and disagrees with its peer, which
+  // is the failure mode that no round-trip-only test can see.
+  const dec = mlKem.decapsulate(kp.secretKey, enc.ciphertext);
   assert(dec.length === 32);
-  
-  // Verify decapsulate consistency: same ct + sk —same ss
-  const dec2 = mlKem.decapsulate(enc.ciphertext, kp.secretKey);
+  const encHex = Buffer.from(enc.sharedSecret).toString('hex');
   const decHex = Buffer.from(dec).toString('hex');
-  const dec2Hex = Buffer.from(dec2).toString('hex');
-  assert(decHex === dec2Hex, `decapsulate not deterministic: ${decHex} != ${dec2Hex}`);
-  
-  // Verify encapsulate produces valid ct that decapsulates successfully
-  // (ss is not K_bar, but a hash of it —this is FIPS 203 compliant)
-  assert(decHex.length === 64); // 32 bytes = 64 hex chars
+  assert(encHex === decHex, `encapsulate and decapsulate disagree: ${encHex} != ${decHex}`);
+
+  const dec2 = mlKem.decapsulate(kp.secretKey, enc.ciphertext);
+  assert(Buffer.from(dec2).toString('hex') === decHex, 'decapsulate is not deterministic');
+
+  // (secretKey, ciphertext) is the order the package, the docs and the C addon
+  // all use. The reverse order used to be accepted silently in an older
+  // wrapper, and it fails here rather than producing a wrong secret.
+  assert.throws(
+    () => mlKem.decapsulate(enc.ciphertext, kp.secretKey),
+    (e) => e instanceof RangeError && /secretKey/.test(e.message),
+    'decapsulate(ciphertext, secretKey) must be rejected, not reinterpreted'
+  );
 });
 
 check('SM3 digest produces 256-bit output', () => {
