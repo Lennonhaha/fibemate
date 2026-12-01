@@ -17,6 +17,11 @@ on:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
+    inputs:
+      probe:
+        description: Measure the TVLA ruler (same inputs vs asymmetric cache footprint) as well as the gate
+        type: boolean
+        default: false
 
 concurrency:
   group: nightly-phase2
@@ -26,6 +31,29 @@ env:
   NODE_VERSION: '22'
 
 jobs:
+
+  # === TVLA probe: measure the ruler, not the cipher ===
+  # Only on manual dispatch with probe=true. Prints measurements, always exits 0,
+  # never gates anything: it exists to tell the gate apart from the host.
+  tvla-probe:
+    if: ${{ inputs.probe }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci
+      - name: Probe (same-inputs vs cache-asym)
+        run: node scripts/tvla-probe.cjs --runs=3 --samples=5000 --json-out="$RUNNER_TEMP/tvla-probe.json"
+      - name: Upload probe report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tvla-probe
+          path: ${{ runner.temp }}/tvla-probe.json
+          if-no-files-found: warn
 
   # === Full KAT 10k ===
   kat-full:
