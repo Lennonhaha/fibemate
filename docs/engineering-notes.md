@@ -766,6 +766,30 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 **正解**
 官网「进入外部生态」由两个上游改为三个，补 ShorList 条目并保留原有的如实标注；README 同步链接 PR 与 merge commit。对外只说三件事：收录、可复现的测试计数、对方明确声明的复现边界。
 
+## 31. 自洽测试：被测实现与自己对得上，与规范和另一端对不上
+
+**怎么发生的**
+2026-12-01 凌晨，Nightly 的 `core-validation` 已经红了十个小时（run `46496494576`，2026-11-30T19:33Z，head `1113df3`）：
+
+```
+❌ ML-KEM roundtrip: decapsulate: secretKey must be 2400 bytes, got 1088
+5/6 checks passed
+```
+
+1088 是 ML-KEM-768 的密文长度，2400 是私钥长度。`scripts/smoke-test.js` 仍在用已退役包装器的 `decapsulate(ciphertext, secretKey)`，而 #791 把服务端 bundle 换成 package 构建产物之后，顺序是文档、C addon 和其余所有调用点一致的 `(secretKey, ciphertext)`。
+
+更值得记的是这个测试本身：它只断言「两次 `decapsulate` 的结果相同」。注释写着「encapsulate 与 decapsulate 的输出不同，这符合 FIPS 203」——实测两者相等（bundle 与 package 皆然）。也就是说，注释错着，测试仍然绿。
+
+**当时的误判**
+把「round-trip 通过」当成「两侧一致」。自洽测试测的是实现跟自己的另一次调用是否相同，任何自洽的错误实现都能通过。而 0.1.0 那类缺陷——两端各算一份 K、各自自洽、彼此不等——恰好整整齐齐地从这种测试里穿过去。
+
+**判据**
+1. 断言必须落在「实现 ↔ 规范」或「实现 ↔ 另一端」，不能只落在「实现 ↔ 同一个实现」。加密库的最低要求是：`encapsulate().sharedSecret === decapsulate()`，这一条比十次确定性重复更有价值。
+2. 调用约定要用负向断言钉住：反向参数必须抛错并点名字段（本次为 `RangeError` 且消息含 `secretKey`），否则下一个包装器会静默换序，返回一个错误但长度正确的密钥。
+3. 注释里的「符合规范」如果没被断言覆盖，它就是未验证声明，不是证据。
+
+**正解**
+PR [#802](https://github.com/Lennonhaha/fibemate/pull/802)（merge `8e581d3`）：改正顺序，新增两侧相等断言与反向顺序抛错断言，本地 6/6（红时 5/6）。这一型与「`?pr=` 参数被静默忽略」并列：**两条命令都可信、返回都真实，只是被测对象不是它声称的那个**。
 ## 附注：DCO 署名里的中文名 vs 纯 ASCII 硬闸门
 
 对外文本（PR body、commit message、release notes）走纯 ASCII 校验时，`Signed-off-by: 刘天赫 <research@fibemate.net>` 会被判 3 个非 ASCII 字符。
