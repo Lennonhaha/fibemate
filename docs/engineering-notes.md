@@ -790,6 +790,23 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 
 **正解**
 PR [#802](https://github.com/Lennonhaha/fibemate/pull/802)（merge `8e581d3`）：改正顺序，新增两侧相等断言与反向顺序抛错断言，本地 6/6（红时 5/6）。这一型与「`?pr=` 参数被静默忽略」并列：**两条命令都可信、返回都真实，只是被测对象不是它声称的那个**。
+
+## 32. 配置改了，握手没变：TLS 1.3 的密钥交换由 group 决定
+
+**怎么发生的**
+2026-11-29 对生产站点做黑盒握手观测：客户端默认就会发出 `X25519MLKEM768` 的 key share，服务端仍协商到 `ECDH X25519`。旁证是 TLS 终止器链接的密码库为 OpenSSL 3.0.13，该版本不含 ML-KEM。
+
+**当时的误判**
+第一反应是「把 `ssl_ciphers` 里的 PQ 套件排到前面」。这在 TLS 1.3 下不会产生任何效果：cipher suite 决定的是记录层 AEAD 与 HKDF，密钥交换由 supported_groups / key_share 决定。
+
+**判据**
+1. 想改密钥交换，改的是 `ssl_ecdh_curve`（或等价的 group 配置），不是 `ssl_ciphers`。
+2. 「配置里有」与「握手用了」是两件事；判据只能是 `s_client` 的协商结果、抓包，或终止器的 `$ssl_curve` 计数。
+3. 判断线上能力要看 **TLS 终止器**链的密码库版本，不是应用进程自带的那个。
+
+**正解**
+`docs/pqc-boundary.md` 把这一条写进「两个容易自欺的地方」，并在升级路径里给出黑盒验收三条。与「`?pr=` 参数被静默忽略」「`algorithms` 以 ms 结尾但不是毫秒」同族：**配置看起来改了，实际什么都没变。**
+
 ## 附注：DCO 署名里的中文名 vs 纯 ASCII 硬闸门
 
 对外文本（PR body、commit message、release notes）走纯 ASCII 校验时，`Signed-off-by: 刘天赫 <research@fibemate.net>` 会被判 3 个非 ASCII 字符。
