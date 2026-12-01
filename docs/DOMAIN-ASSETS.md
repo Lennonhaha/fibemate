@@ -17,7 +17,7 @@ problems). Keeping the name is an option, not a deployment.
 
 `/etc/nginx/sites-enabled/fibemate.link` is redirect-only, for both HTTP and HTTPS:
 
-```
+```text
 server_name fibemate.link www.fibemate.link;
 listen 80            -> return 301 https://fibemate.net$request_uri
 listen 8443 ssl ...  -> return 301 https://fibemate.net$request_uri
@@ -58,7 +58,7 @@ DNS-01 challenge with the `dns-aliyun` plugin and `/etc/letsencrypt/aliyun.ini`;
 
 A dry run on 2026-11-26 succeeded end to end:
 
-```
+```text
 certbot renew --cert-name fibemate.link --dry-run
 Congratulations, all simulated renewals succeeded
 ```

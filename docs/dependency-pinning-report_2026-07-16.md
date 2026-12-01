@@ -77,7 +77,7 @@
 
 ### 3.2 wasm-pack 版本
 
-```
+```text
 当前: wasm-pack 0.14.0
 建议: 精确锁定（wasm-pack 无 lock 文件机制，建议记录版本）
 ```
@@ -133,7 +133,7 @@
 ## 七、临时依赖（lgv2_v222 目录清理）
 
 以下二进制文件不应进入 git（已在 `lookingglass-v2` repo 的 .gitignore 中）：
-```
+```text
 compute_seed.exe    129 KB
 test_rs.exe         130 KB
 *.pdb               ~1.2 MB × 2

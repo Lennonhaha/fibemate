@@ -25,7 +25,7 @@ Python 模拟原先用 XOR+S-box 模型，与真实 LG v2.2 (Rust) 的 Kronecker
 
 ## 攻击链
 
-```
+```text
 collect-samples.py → fit-mapping-matrix.py → deobfuscate.py
    (256×256矩阵)     (M+offset 恢复)          (decryption)
 ```
@@ -40,7 +40,7 @@ collect-samples.py → fit-mapping-matrix.py → deobfuscate.py
 
 ## 文件状态
 
-```
+```text
 experimental/vwz-lg/attack/
 ├── simulate_lg_matrix.py   (NEW) — Kronecker+sparse-offset 精确模拟
 ├── collect-samples.py      (UPDATED) — 导入 simulate_lg_matrix.py

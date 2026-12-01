@@ -80,7 +80,7 @@ else console.error('❌ verify: self-tests FAILED');
 
 全仓扫 `console.*('FAIL')` 共 **175 处 / 80 个文件**，其中**测试脚本未设置退出码或抛错**的 3 个：
 
-```
+```text
 test/barrett-bench-v2.js
 test/barrett-bench.js
 test/cross-validate.test.cjs
@@ -169,7 +169,7 @@ test/cross-validate.test.cjs
 1. **凭证失效**：本机 `~/.npmrc` 有 token，但 `npm whoami` → `E401 Unauthorized`。仓库 secrets 也只有 `NGINX_SSH_KEY`、`SCORECARD_TOKEN`，**没有 `NPM_TOKEN`**。
 2. **包本身装不上**（比凭证更硬）：`npm pack` 后在干净目录 `npm i` 成功，`import('fml-dsa')` 抛：
 
-```
+```text
 Error: ENOENT: no such file or directory,
 open 'D:\Temp\fmlsmoke-XXXX\www\noble-pq-bundle\ml-dsa.js'
     at packages/fml-dsa/src/core/native.js:13

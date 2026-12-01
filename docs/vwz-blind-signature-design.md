@@ -48,7 +48,7 @@ VWZ 的签名尺寸在所有后量子签名方案中最小（68B @ k=16），而
 
 VWZ 签名算法隐含一个 3 轮 Σ-协议：
 
-```
+```text
 承诺 (Commit):  w = H(sk, nonce)  →  pk 的 Vandermonde 子空间承诺
 挑战 (Challenge): c = H(pk, w, msg)
 响应 (Response): r = w + c · sk (mod q)  →  验证 V·r ≡ pk + c·challenge_point
@@ -95,7 +95,7 @@ V·r₂ ≡ pk + c₂·P
 
 **挑战 3：盲签名尺寸估计**
 
-```
+```text
 每条三元组: |commit| + |challenge| + |response|
            = (2k+1) + 32 + (k+1) 个 F_q 元素  (k=16)
            = 33 + 32 + 17 = 82 个 F_q 元素
@@ -119,7 +119,7 @@ N=70:  70 × 164 = 11,480 bytes
 
 ### 4.1 核心协议
 
-```
+```text
 ┌─ 签名者 (Signer) ─┐         ┌─ 用户 (User) ────────────┐
 │ sk = VMQ-SPARSE 原像│         │ pk, msg                     │
 │                     │         │                             │
