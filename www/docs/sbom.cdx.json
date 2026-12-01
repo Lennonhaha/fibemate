@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:17850917-4091-5f4d-6a42-e9374846d919",
+  "serialNumber": "urn:uuid:e5213dc3-8c5e-5a7e-4036-0bbea04e76f1",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -1640,10 +1640,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "cross-spawn@7.0.6",
+      "bom-ref": "cross-spawn@7.1.2",
       "name": "cross-spawn",
-      "version": "7.0.6",
-      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "version": "7.1.2",
+      "purl": "pkg:npm/cross-spawn@7.1.2",
       "licenses": [
         {
           "license": {
