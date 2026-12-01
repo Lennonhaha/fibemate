@@ -135,7 +135,7 @@ FIBEMATE brings together several engineering dimensions that are typically addre
 
 ## 🖥️ Full-Stack System Architecture
 
-```
+```text
 ┌───────────────────────────────────────────────────────────────────────────────────┐
 │ 1. Browser Frontend (www/)                                                         │
 │    Implements ML-KEM, SLH-DSA, SM2/SM3/SM4 via WASM packages.                      │
@@ -408,7 +408,7 @@ node test/test-cross-lang.js     # Cross-language verification
 
 ## Project Structure
 
-```
+```text
 fibemate/
 ├── src/                 # Server source
 │   ├── index.js         # Express entry
@@ -519,7 +519,7 @@ FIBEMATE provides a **two-part evidence chain** validating this assumption:
 
 **Part 2 — Standard Analysis (lattice-estimator):** Using malb/lattice-estimator, the industry-standard tool for concrete LWE security estimation.
 
-```
+```text
 >>> LWE.primal_usvp(schemes.Kyber512)
 rop: ≈2^143.8, red: ≈2^143.8, δ: 1.003941, β: 406, d: 998, tag: usvp
 ```
@@ -749,7 +749,7 @@ the GPL-3.0 / AGPL-3.0 components as separately deployed services. Network copyl
 
 All tracked source files (JS/CJS/MJS/TS/C/H/PY/SH) carry an SPDX-License-Identifier header:
 
-```
+```js
 // SPDX-License-Identifier: GPL-3.0-only
 ```
 

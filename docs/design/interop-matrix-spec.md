@@ -118,7 +118,7 @@ lie).
 
 Three ends, so **9 cells** (design shape; the shipped first run is 4 cells — see §2 decision):
 
-```
+```text
 cell (A,B):  keygen by A  →  encap by B  →  decap by A      (primary)
                                         →  decap by B      (auxiliary column)
 ```
@@ -202,7 +202,7 @@ Absolute rules:
 
 ### 6.1 Directory
 
-```
+```text
 docs/tsa/2026-11-interop-matrix/          # date of the run, not of this spec
   RUN-MANIFEST.json
   matrix.md
@@ -253,7 +253,7 @@ docs/tsa/2026-11-interop-matrix/          # date of the run, not of this spec
 
 ### 6.3 `matrix.md` — the table a human reads
 
-```
+```text
 | cell | mode | seed | pk | ct | ss | result | note |
 |---|---|---|---|---|---|---|---|
 | P→P (baseline) | D | S1 | — | — | MATCH | PASS | harness check |
@@ -350,7 +350,7 @@ implementations that only check themselves agree by construction.
 
 本地 Rust 源码（`fibemate-pq-wasm` 0.1.0，`pqc_kyber 0.7.1`）用 `wasm-pack 0.14.0` / `rustc 1.97.1` / `wasm32-unknown-unknown` 重建成功：96,571 B，`sha256 e3ff651f…`。用它与 `packages/pqc-kem`（与 noble 逐字节一致）对拍：
 
-```
+```text
 ss_ML-KEM (FIPS 203)               c6af5a48f469d7db…
 ss_WASM   (pqc_kyber 0.7.1)        0a7ff10f82ae44f2…
 SHAKE256(ss_ML-KEM ‖ SHA3-256(ct)) 0a7ff10f82ae44f2…   ← 相等

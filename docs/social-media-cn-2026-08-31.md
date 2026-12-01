@@ -145,7 +145,7 @@
 
 ### 项目里有什么
 
-```
+```text
 fibemate/
 ├── packages/pqc-kem/       # ML-KEM-768 (FIPS 203 NTT 域)
 ├── www/demo/               # 浏览器端在线体验
@@ -184,14 +184,14 @@ const ss = decapsulate(kp.secretKey, enc.ciphertext);
 - WNS 9.755ns @ 50MHz
 
 #### 4. TLA+ 形式化验证
-```
+```text
 TLC: 101,467 states · 26,115 distinct · 7 invariants · 0 violations
 ```
 
 建模的是握手协议（Path C-2），不是格数学本身——但全协议行为空间已经穷举验证。
 
 #### 5. 时间戳全链存证
-```
+```text
 lg-001~lg-100: DigiCert + FreeTSA 双源 RFC 3161 时间戳
 ```
 
@@ -334,7 +334,7 @@ FIBEMATE 是一个后量子密码学（PQC）全栈工程验证平台。项目�
 
 #### 技术架构
 
-```
+```text
 Browser (WebCrypto + IndexedDB)
   ↕ Application-layer Hybrid KEX (X25519+MLKEM768)
 Node.js Server (Express + WS)
