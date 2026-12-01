@@ -65,12 +65,40 @@ import {
   welchT,
   trimmedWelch,
   sampleInterleaved,
+  samplePaired,
+  trimmedPaired,
 } from '../../../scripts/lib/tvla-stats.cjs';
+
+// Paired protocol (v5, opt-in while it is being validated on the runner): the
+// interleaved design removes block drift, but it still compares two independent
+// samples whose working sets can differ. Pairing measures A and B a few
+// microseconds apart and tests the differences, so drift hits both members of a
+// pair instead of one group.
+const PAIRED = process.argv.includes('--paired') || process.env.TVLA_PROTOCOL === 'paired';
 
 function measure(test) {
   const runs = [];
   for (let r = 0; r < RUNS; r++) {
     test.warmup();
+    if (PAIRED) {
+      const a = test.makeA();
+      const b = test.makeB();
+      samplePaired(a, b, Math.min(2000, SAMPLES), { offset: r }); // discarded warm pass
+      const signal = trimmedPaired(samplePaired(a, b, SAMPLES, { offset: r }).diffs);
+      const c1 = test.makeA();
+      const c2 = test.makeA();
+      const control = trimmedPaired(samplePaired(c1, c2, SAMPLES, { offset: r }).diffs);
+      runs.push({
+        t: Number(signal.t.toFixed(4)),
+        t_welch: Number(signal.t.toFixed(4)),
+        control: Number(control.t.toFixed(4)),
+        dropped: signal.dropped,
+        delta_mean_ns: Number(Math.abs(signal.mean).toFixed(1)),
+        mean_a_ns: null,
+        mean_b_ns: null,
+      });
+      continue;
+    }
     const fns = { A: test.makeA(), Ap: test.makeA(), B: test.makeB() };
     // Discarded full pass: warms the interleaving loop itself, so JIT tier-up
     // does not land inside the timed run (it inflated run 1 variance to 10x).
@@ -240,7 +268,7 @@ function label(status) {
 }
 
 async function main() {
-  console.log(`fml-dsa TVLA v4.1 - threshold |t| > ${THRESHOLD}, ${RUNS} run(s), ${SAMPLES} samples/group`);
+  console.log(`fml-dsa TVLA ${PAIRED ? 'v5 paired' : 'v4.1 interleaved'} - threshold |t| > ${THRESHOLD}, ${RUNS} run(s), ${SAMPLES} ${PAIRED ? 'pairs' : 'samples'}/group`);
   console.log(`Node ${process.version} | platform=${process.platform} | Q=${Q} N=${N}\n`);
 
   const results = [nttTest(), modMulTest(), ctOpsTest(), invNttTest()].map(measure);
@@ -278,7 +306,7 @@ async function main() {
     const outPath = jsonFlag.slice('--json='.length);
     const payload = {
       schema: 'tvla-timing/v2',
-      protocol: 'interleaved-paired-v4.1',
+      protocol: PAIRED ? 'paired-v5' : 'interleaved-paired-v4.1',
       node: process.version,
       platform: process.platform,
       threshold: THRESHOLD,

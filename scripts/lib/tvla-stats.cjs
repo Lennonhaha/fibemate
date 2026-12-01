@@ -127,6 +127,62 @@ function sampleInterleaved(fns, n, offset, preludes = {}) {
 }
 
 /**
+ * Measure two groups as matched pairs.
+ *
+ * Every pair runs A and B microseconds apart, and the order alternates pair by
+ * pair, so a drift in CPU frequency or a cache eviction lands on both members
+ * (or on neither) instead of on one group. The statistic is then computed on the
+ * differences; that is what removes the first-order noise a two-sample test has
+ * to carry in its denominator.
+ *
+ * Unlike sampleInterleaved this takes exactly two groups: with pairing, the
+ * control is "the same group against a second closure of itself", which the
+ * caller builds as two factories.
+ *
+ * @param {() => void} fnA
+ * @param {() => void} fnB
+ * @param {number} n pairs
+ * @param {{offset?: number, warmup?: number, preludeA?: () => void, preludeB?: () => void}} [opts]
+ * @returns {{diffs: number[], t: number, mean: number, sd: number, n: number}}
+ */
+function samplePaired(fnA, fnB, n, opts = {}) {
+  const warm = opts.warmup != null ? opts.warmup : Math.max(50, Math.floor(n * 0.02));
+  const { preludeA, preludeB } = opts;
+  for (let i = 0; i < warm; i += 1) {
+    if (preludeA) preludeA();
+    fnA();
+    if (preludeB) preludeB();
+    fnB();
+  }
+  const diffs = new Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const aFirst = ((i + (opts.offset || 0)) & 1) === 0;
+    let ta;
+    let tb;
+    if (aFirst) {
+      if (preludeA) preludeA();
+      ta = timeNS(fnA);
+      if (preludeB) preludeB();
+      tb = timeNS(fnB);
+    } else {
+      if (preludeB) preludeB();
+      tb = timeNS(fnB);
+      if (preludeA) preludeA();
+      ta = timeNS(fnA);
+    }
+    diffs[i] = ta - tb;
+  }
+  return { diffs, ...pairedT(diffs) };
+}
+
+/** Paired t on symmetrically trimmed differences (see trimBoth for why). */
+function trimmedPaired(diffs, trim = 0.005) {
+  const kept = trimBoth(diffs, trim);
+  const r = pairedT(kept);
+  return { ...r, dropped: diffs.length - kept.length };
+}
+
+/**
  * One-sample t on paired differences.
  *
  * Pairing removes the first-order drift that a two-sample test has to pay for:
@@ -264,6 +320,8 @@ module.exports = {
   ORDERS,
   CHUNK,
   sampleInterleaved,
+  samplePaired,
+  trimmedPaired,
   pairedT,
   tTwoSidedP,
   tQuantile,
