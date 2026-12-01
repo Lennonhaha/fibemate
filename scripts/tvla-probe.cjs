@@ -29,7 +29,6 @@
 'use strict';
 
 const fs = require('node:fs');
-const path = require('node:path');
 const { median, sampleInterleaved, trimmedWelch } = require('./lib/tvla-stats.cjs');
 
 function argNumber(name, fallback) {
