@@ -38,7 +38,7 @@ We aim to acknowledge within 48 hours and publish an advisory within 90 days of 
 
 ## Affected-Version Matrix
 
-```
+```text
                  FIB-001  FIB-002  FIB-003  FIB-004  FIB-005
 v3.0              ✗        ✗        ✗        ✗        ✗
 v3.1              ✓        ✗        ✗        ✗        ✓

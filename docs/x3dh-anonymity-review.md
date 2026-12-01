@@ -9,7 +9,7 @@
 
 FIBEMATE 当前握手协议（tauri 2c3b021 + 主仓库同步）：
 
-```
+```text
 Alice                                   Bob
   │ 1. bundle 获取（服务器返回 IK_B, ISK_B, SPK_B, sig）  │
   │ 2. 验签：ISK_B 验证 SPK_B 的 ML-DSA-65 签名          │

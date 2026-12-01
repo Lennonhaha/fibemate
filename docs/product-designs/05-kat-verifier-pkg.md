@@ -291,7 +291,7 @@ function parseNistPrompt(prompt) {
 
 ### 7.5 包结构
 
-```
+```text
 @fibemate/kat-verifier/
 ├── bin/kat-verify.js       CLI 入口
 ├── lib/

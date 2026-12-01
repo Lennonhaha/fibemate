@@ -105,7 +105,7 @@ S2 是关键行：值级校验器被问的是"这份文档是否还说了它说�
 断言三件事：清单文件逐字节一致、时间戳令牌逐字节一致、`docs/tsa/` 下每个被跟踪文件要么逐字节
 一致、要么被 nginx 策略以 403 拒绝。**第一次运行就抓到线上缺陷**：
 
-```
+```text
 [FAIL] live:archive: 1 of 266 tracked files not delivered as expected
     mismatch docs/tsa/2026-10/verify_cyclonedx_data_loss.py
              (94b28f6d2de183e6 != accd674461443e26)

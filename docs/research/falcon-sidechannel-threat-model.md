@@ -320,7 +320,7 @@ Cycle-level measurement is deferred to the native implementation phase.
 
 本次输出（2026-11-21，本机）：
 
-```
+```text
 27 conditions total
 19 conditions  FFSampler 1780-2125      (仅列计数，明细见脚本输出)
  4 conditions  signRaw 2128-2215

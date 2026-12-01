@@ -65,7 +65,7 @@ FIBEMATE 最初集成了 **pq-crystals/kyber-768**（NIST PQC Round 3 候选算�
 
 ## 四、最终结果
 
-```
+```text
 FIPS 203 ML-KEM-768 — 全量 KAT 验证:
 
   Key Generation  ✅  ek (1184 bytes) MATCH

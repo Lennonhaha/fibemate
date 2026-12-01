@@ -14,7 +14,7 @@ OPK 全量枚举不可行（对称归约压 6x 仍 >240s；去 O4 后状态空�
 
 定义投影 `view(s)`，从完整状态 `s` 中去掉所有密码学载荷（Signal ratchet 噪声、密钥字节、会话密文），只保留一次性预密钥（OPK）的消耗结构：
 
-```
+```text
 view(s)[u] = (
   consumed_ids : Set<keyId>,     // 用户 u 已消耗（consumed/burned）的 keyId 集合
   count_available : Int,        // 当前可用 OPK 数 = opkCount[u]

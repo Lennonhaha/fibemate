@@ -5,7 +5,7 @@
 
 ## Result
 
-```
+```text
 VWZ: 148P / 0F / 148 total
 OK 148/148 — VWZ 148/148 verified.
 ```

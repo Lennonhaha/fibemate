@@ -68,7 +68,7 @@ node test/test-fibemate.js
 
 Expected output (relevant lines):
 
-```
+```text
 [INTEGRITY] Module hash:
   www/crypto/ml-kem-768.js SHA-256: a6d4e8d8d143d787...
 完整性基线匹配: 模块未被篡改

@@ -141,7 +141,7 @@ FIBEMATE采用的X25519MLKEM768混合密钥交换满足组合安全性质：
 
 ## 3. 差距分析：从PQC-Ready升级至PQC-Active
 ### 3.1 目标标准混合TLS 1.3握手流程
-```
+```text
 Client Server
  | |
  |--- ClientHello -------------> |
