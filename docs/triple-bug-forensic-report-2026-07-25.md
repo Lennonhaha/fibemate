@@ -52,7 +52,7 @@ function decapsulate(ct, sk) {          // 包装器签名: (ct, sk)
 
 ### 第三层（自欺欺人）：绿色测试 = 虚假安全感
 
-```
+```text
 测试脚本: decapsulate(sk, ct)  ← "修正后"的调用（用 sk 传给 ct 参数，用 ct 传给 sk 参数）
 包装器:   function decapsulate(ct, sk) → mlkem.decaps(ct, sk)
 底层:     decapsulate(secretKey, ciphertext) 收到 (sk, ct) → 恰好正确！
@@ -101,7 +101,7 @@ function decapsulate(ct, sk) {          // 包装器签名保持不变: (ct, sk)
 
 **1. .gitignore 规则**
 
-```
+```text
 .gitignore:108: *t.js
 ```
 
@@ -109,7 +109,7 @@ function decapsulate(ct, sk) {          // 包装器签名保持不变: (ct, sk)
 
 **2. 文件名分析**
 
-```
+```text
 double-ratchet.js  → 匹配 *t.js（文件名以 "t" 结尾）
 double-ratchet-pq.js → 匹配 *t.js（文件名以 "t" 结尾）
 
@@ -118,7 +118,7 @@ double-ratchet-pq.js → 匹配 *t.js（文件名以 "t" 结尾）
 
 **3. 为什么 double-ratchet-pq.js 入仓了而 double-ratchet.js 没有？**
 
-```
+```text
 $ git log --oneline --all -- double-ratchet-pq.js
 02aeac5 fix: double-ratchet full PQ hybrid handshake closed
 917ed39 # A2A v1.0 ...
@@ -133,7 +133,7 @@ $ git log --oneline --all -- double-ratchet.js
 
 **4. 修复方式**
 
-```
+```text
 .gitignore: *t.js → **/scripts/*t.js
 ```
 

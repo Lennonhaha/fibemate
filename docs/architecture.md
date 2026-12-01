@@ -4,7 +4,7 @@
 
 ## 架构概览
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
 │                    用户接入层                         │
 │   Web (fibemate.net)  │  Tauri Desktop (v2)  │  CLI  │
@@ -77,7 +77,7 @@
 
 ### E2EE 消息流 (ML-KEM 握手)
 
-```
+```text
 Alice                           Reg Server                      Bob
   │                                 │                              │
   │── generateKeypair() ──┐        │                              │
@@ -96,7 +96,7 @@ Alice                           Reg Server                      Bob
 
 ### 密钥生命周期
 
-```
+```text
 生成 → 注册 (reg-server) → 上传 OPK → 握手 (ML-KEM) → 派生对称密钥 → 加密通信
   │                                                        │
   └── IndexedDB 持久化 ←───────────────────────────────────┘
@@ -104,7 +104,7 @@ Alice                           Reg Server                      Bob
 
 ## 安全边界
 
-```
+```text
      不可信网络              可信本地                可信硬件 (未来)
   ┌─────────────┐    ┌────────────────┐    ┌───────────────┐
   │  TLS 1.3    │    │  IndexedDB     │    │  FPGA NTT     │
@@ -126,7 +126,7 @@ Alice                           Reg Server                      Bob
 
 ## 部署架构
 
-```
+```text
                      Internet
                         │
                  ┌──────▼──────┐

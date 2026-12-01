@@ -6,7 +6,7 @@
 
 ## Twitter/X (280 chars version)
 
-```
+```text
 FIBEMATE v3.3.0 is now open source.
 
 Full-stack post-quantum cryptography:
@@ -23,7 +23,7 @@ github.com/Lennonhaha/fibemate
 ## Twitter/X (thread version · 4 posts)
 
 **Post 1/4:**
-```
+```text
 FIBEMATE v3.3.0 is now open source.
 
 Two years. One engineer. Full stack.
@@ -37,7 +37,7 @@ github.com/Lennonhaha/fibemate
 ```
 
 **Post 2/4:**
-```
+```text
 What does it actually take to ship PQC end-to-end?
 
 Not just swap algorithms. Engineer the whole stack:
@@ -51,7 +51,7 @@ Every claim. Every test. Timestamped.
 ```
 
 **Post 3/4:**
-```
+```text
 The honest part:
 
 ❌ Not a product — engineering demo
@@ -65,7 +65,7 @@ If you ship crypto, ship the caveats too.
 ```
 
 **Post 4/4:**
-```
+```text
 What's next:
 → Aug 31 · v3.3.0 tag + release
 → Q4 2026 · Physical TVLA (ChipWhisperer)
