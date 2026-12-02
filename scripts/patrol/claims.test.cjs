@@ -10,6 +10,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { buildClaims, renderDigest } = require('./claims.cjs');
+const { collectRepoCounts } = require('./evidence.cjs');
 
 function baseEvidence(over = {}) {
   return {
@@ -132,4 +133,47 @@ test('db.users binds a collector object against a baseline', () => {
   assert.equal(c.status, 'drift');
   assert.equal(c.value, 67);
   assert.match(c.cmp, /previous=66 delta=1/);
+});
+
+test('a missing version header is ambiguous, not drift', () => {
+  const ev = baseEvidence({ appVersion: { raw: '', sha: null } });
+  const c = find(buildClaims(ev).claims, 'deploy.commit');
+  assert.equal(c.status, 'ambiguous');
+  assert.equal(c.reason, 'source_missing');
+});
+
+test('all checks skipped is ambiguous, not verified', () => {
+  const ev = baseEvidence({ checks: { total: 3, dedupe: 'd', byConclusion: { skipped: 3 } } });
+  const c = find(buildClaims(ev).claims, 'checks.total');
+  assert.equal(c.status, 'ambiguous');
+  assert.equal(c.reason, 'all_checks_skipped');
+});
+
+test('a repo whose pulls read failed makes pulls.open ambiguous', () => {
+  const ev = baseEvidence({
+    repoCounts: {
+      issues: 5,
+      pulls: 1,
+      per: {
+        'Lennonhaha/fibemate': { issues: 5, pulls: 1 },
+        'Lennonhaha/fibemate-tools': { issues: 0, pulls: null, pullsError: 'HTTP 502' },
+      },
+    },
+  });
+  const c = find(buildClaims(ev).claims, 'pulls.open');
+  assert.equal(c.status, 'ambiguous');
+  assert.match(c.reason, /fibemate-tools/);
+});
+
+test('collectRepoCounts keeps issue counts when the pulls read fails', () => {
+  const fake = (args) => {
+    const url = args[1];
+    if (url.includes('/pulls?')) throw new Error('HTTP 502');
+    return ['1\tissue', '2\tissue', '3\tpr'];
+  };
+  const out = collectRepoCounts(['Lennonhaha/fibemate'], { ghLines: fake });
+  assert.equal(out.issues, 2);
+  assert.equal(out.pulls, 0);
+  assert.equal(out.per['Lennonhaha/fibemate'].issues, 2);
+  assert.match(out.per['Lennonhaha/fibemate'].pullsError, /502/);
 });

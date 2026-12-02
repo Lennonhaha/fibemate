@@ -194,23 +194,31 @@ function collectDbUsers(dbPath) {
   }
 }
 
-function collectRepoCounts(repos) {
+function collectRepoCounts(repos, deps = {}) {
+  const run = deps.ghLines || ghLines;
   const fetchedAt = now();
   const per = {};
   let issues = 0;
   let pulls = 0;
   for (const repo of repos) {
+    const row = { issues: null, pulls: null };
+    per[repo] = row;
+    // Two independent reads: a pull failure must not discard a good issue count.
     try {
-      const issueLines = ghLines(['api', `repos/${repo}/issues?state=open&per_page=100`, '--paginate', '--jq',
+      const issueLines = run(['api', `repos/${repo}/issues?state=open&per_page=100`, '--paginate', '--jq',
         '.[] | [(.number|tostring), (if .pull_request then "pr" else "issue" end)] | @tsv']);
-      const i = issueLines.filter((l) => l.endsWith('\tissue')).length;
-      const prInIssues = issueLines.filter((l) => l.endsWith('\tpr')).length;
-      const pullLines = ghLines(['api', `repos/${repo}/pulls?state=open&per_page=100`, '--paginate', '--jq', '.[].number']);
-      per[repo] = { issues: i, pulls: pullLines.length, pullsSeenInIssues: prInIssues };
-      issues += i;
-      pulls += pullLines.length;
+      row.issues = issueLines.filter((l) => l.endsWith('\tissue')).length;
+      row.pullsSeenInIssues = issueLines.filter((l) => l.endsWith('\tpr')).length;
+      issues += row.issues;
     } catch (e) {
-      per[repo] = { error: (e.stderr || e.message || '').toString().slice(0, 200) };
+      row.issuesError = (e.stderr || e.message || '').toString().slice(0, 200);
+    }
+    try {
+      const pullLines = run(['api', `repos/${repo}/pulls?state=open&per_page=100`, '--paginate', '--jq', '.[].number']);
+      row.pulls = pullLines.length;
+      pulls += row.pulls;
+    } catch (e) {
+      row.pullsError = (e.stderr || e.message || '').toString().slice(0, 200);
     }
   }
   return { source: 'gh api issues/pulls state=open (per repo)', fetchedAt, issues, pulls, per };
@@ -281,4 +289,4 @@ async function collect(opts = {}) {
   return out;
 }
 
-module.exports = { DEFAULTS, collect, collectHealth, collectSbom, collectChecks, sha256 };
+module.exports = { DEFAULTS, collect, collectHealth, collectSbom, collectChecks, collectRepoCounts, sha256 };

@@ -63,6 +63,16 @@ function bindDeployCommit(ev) {
   if (!b && !s) {
     return claim('deploy.commit', null, { reason: 'health_unreachable', sources: src });
   }
+  if (eq.missing > 0) {
+    // Missing evidence is not the same as contradicting evidence: one source
+    // being absent must not be reported as if two sources disagreed.
+    return claim('deploy.commit', { build: b || null, served: s || null, version: v || null }, {
+      status: 'ambiguous',
+      reason: 'source_missing',
+      sources: src,
+      cmp: `build=${b ? 'present' : 'missing'} served=${s ? 'present' : 'missing'} version=${v ? 'present' : 'missing'}`,
+    });
+  }
   if (!eq.ok) {
     return claim('deploy.commit', { build: b || null, served: s || null, version: v || null }, {
       status: 'drift',
@@ -133,11 +143,14 @@ function bindChecks(ev) {
     return claim('checks.total', null, { reason: 'check_runs_unavailable', sources: [`gh api commits/${ev.head || '?'}/check-runs`] });
   }
   const failed = c.byConclusion.failure || 0;
+  const success = c.byConclusion.success || 0;
+  const skipped = c.byConclusion.skipped || 0;
+  const allSkipped = success === 0 && skipped > 0 && failed === 0;
   return claim('checks.total', c.total, {
-    status: failed === 0 ? 'verified' : 'drift',
-    reason: failed === 0 ? null : `${failed} check(s) failed`,
+    status: failed === 0 ? (allSkipped ? 'ambiguous' : 'verified') : 'drift',
+    reason: failed > 0 ? `${failed} check(s) failed` : (allSkipped ? 'all_checks_skipped' : null),
     sources: [`gh api commits/${ev.head}:check-runs`],
-    cmp: `${c.dedupe}; success=${c.byConclusion.success || 0} failure=${failed} skipped=${c.byConclusion.skipped || 0} cancelled=${c.byConclusion.cancelled || 0}`,
+    cmp: `${c.dedupe}; success=${success} failure=${failed} skipped=${skipped} cancelled=${c.byConclusion.cancelled || 0}`,
   });
 }
 
@@ -218,10 +231,12 @@ function bindPulls(ev) {
   if (!c || c.error) {
     return claim('pulls.open', null, { reason: 'repo_counts_unavailable', sources: ['gh api pulls?state=open'] });
   }
+  const errors = Object.entries(c.per || {}).filter(([, v]) => v.error || v.pullsError).map(([k]) => k);
   return claim('pulls.open', c.pulls, {
-    status: 'verified',
+    status: errors.length ? 'ambiguous' : 'verified',
+    reason: errors.length ? `repo_error: ${errors.join(', ')}` : null,
     sources: ['gh api pulls?state=open'],
-    cmp: Object.entries(c.per || {}).map(([k, v]) => `${k.replace('Lennonhaha/', '')}=${v.pulls === undefined ? 'ERR' : v.pulls}`).join(' '),
+    cmp: Object.entries(c.per || {}).map(([k, v]) => `${k.replace('Lennonhaha/', '')}=${v.pulls === undefined || v.pulls === null ? 'ERR' : v.pulls}`).join(' '),
   });
 }
 
