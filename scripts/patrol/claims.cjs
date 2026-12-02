@@ -297,6 +297,12 @@ function cell(v) {
   return String(v);
 }
 
+// Backslashes first, then pipes: escaping only the pipe leaves a trailing
+// backslash that re-opens the cell it was meant to protect.
+function mdEscape(s) {
+  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+}
+
 // The renderer only formats claims. It never computes a number of its own:
 // every digit in the output below comes from a claim value.
 function renderDigest(patrol) {
@@ -310,7 +316,7 @@ function renderDigest(patrol) {
   for (const c of patrol.claims) {
     const ev = c.cmp || (c.sources || []).join('<br>') || c.reason || '';
     const shown = c.status === 'unbound' || c.status === 'ambiguous' ? '[待补]' : cell(c.value);
-    L.push(`| ${c.key} | ${shown} | ${c.status}${c.reason ? ` (${c.reason})` : ''} | ${String(ev).replace(/\|/g, '\\|')} |`);
+    L.push(`| ${c.key} | ${shown} | ${c.status}${c.reason ? ` (${c.reason})` : ''} | ${mdEscape(ev)} |`);
   }
   L.push('');
   const pending = patrol.claims.filter((c) => c.status !== 'verified');
