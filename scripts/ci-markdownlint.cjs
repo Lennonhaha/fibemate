@@ -31,18 +31,22 @@ const enforce = flag('--enforce');
 const jsonOut = value('--json', '');
 const verbose = flag('--verbose');
 
-const scope = ['README.md', 'CONTRIBUTING.md', 'BUILD.md', 'docs']
-  .map((p) => path.join(root, p))
-  .filter((p) => fs.existsSync(p));
-
-if (scope.length === 0) {
-  console.error('ci-markdownlint: no documentation in scope under ' + root);
+// All four paths are expected. Filtering missing ones out silently shrank the
+// scan: a rename of docs/ or a missing README would have made the gate check
+// less without saying so.
+const EXPECTED_SCOPE = ['README.md', 'CONTRIBUTING.md', 'BUILD.md', 'docs'];
+const missing = EXPECTED_SCOPE.filter((p) => !fs.existsSync(path.join(root, p)));
+if (missing.length) {
+  console.error('ci-markdownlint: expected documentation path(s) missing under ' + root + ': ' + missing.join(', '));
   process.exit(2);
 }
+const scope = EXPECTED_SCOPE.map((p) => path.join(root, p));
 
+// CI_MDLINT_BIN exists so the guard test can point this at a fake linter and
+// prove the failure paths below actually fire. Unset in CI, which uses npx.
+const bin = process.env.CI_MDLINT_BIN || '';
 const args = [
-  '--yes',
-  'markdownlint-cli@0.40.0',
+  ...(bin ? [] : ['--yes', 'markdownlint-cli@0.40.0']),
   '--disable',
   'MD013',
   'MD033',
@@ -52,7 +56,7 @@ const args = [
   ...scope,
 ];
 
-const r = spawnSync('npx', args, {
+const r = spawnSync(bin || 'npx', args, {
   cwd: root,
   encoding: 'utf8',
   maxBuffer: 1 << 28,
@@ -82,6 +86,15 @@ for (const line of out.split(/\r?\n/)) {
     name: m[4],
     text: line.trim(),
   });
+}
+
+// A linter that fails without printing a single parseable finding is not a
+// clean tree: it is a crashed linter, a broken npx cache, or an output format
+// change. All three used to look like "0 findings, exit 0".
+if (findings.length === 0 && r.status !== 0) {
+  console.error('ci-markdownlint: the linter exited ' + r.status + ' but produced no findings; that is a broken run, not a clean tree');
+  console.error(out.trim().slice(0, 1000));
+  process.exit(2);
 }
 
 const byRule = new Map();

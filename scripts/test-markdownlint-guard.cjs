@@ -9,11 +9,14 @@
 // terminator the file list is consumed as rule names, the linter prints its
 // usage text, and `|| true` keeps the step green.
 //
-// Four cases:
+// Seven cases:
 //   1. deep nesting is in scope  - docs/a/b/c/page.md must be linted
 //   2. a good tree exits 0       - the guard does not fail on clean input
 //   3. the workflow calls this   - no `2>/dev/null`, no `|| true` on the step
 //   4. characterization          - without `--`, the linter prints Usage
+//   5. missing scope path        - a renamed docs/ exits 2, it does not shrink
+//   6. linter crash              - exit != 0 with no findings exits 2
+//   7. unparseable output        - exit 1 with no findings exits 2
 
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -35,6 +38,8 @@ function tree(contents) {
   const deep = path.join(dir, 'docs', 'a', 'b', 'c');
   fs.mkdirSync(deep, { recursive: true });
   fs.writeFileSync(path.join(dir, 'README.md'), '# readme\n\nPlain paragraph.\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'CONTRIBUTING.md'), '# contributing\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'BUILD.md'), '# build\n', 'utf8');
   fs.writeFileSync(path.join(deep, 'page.md'), contents, 'utf8');
   return dir;
 }
@@ -93,5 +98,56 @@ function tree(contents) {
   else bad('without the -- terminator the linter prints usage (documented trap)', out.split('\n')[0] || 'no output');
 }
 
-console.log(failed === 0 ? '\nmarkdownlint guard: 4/4 pass' : `\nmarkdownlint guard: ${failed} failure(s)`);
+// 5. A missing scope path is a broken checkout, not a smaller scan.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-guard-noscope-'));
+  fs.writeFileSync(path.join(dir, 'README.md'), '# readme\n', 'utf8');
+  const r = spawnSync(process.execPath, [runner, '--root', dir], { encoding: 'utf8' });
+  if (r.status === 2 && /expected documentation path\(s\) missing/.test(r.stderr)) ok('missing scope path exits 2');
+  else bad('missing scope path exits 2', 'status=' + r.status + ' stderr=' + (r.stderr || '').slice(0, 120));
+}
+
+// 6 and 7 point the runner at a fake linter, which is the only way to reach the
+// failure branches without breaking the real toolchain.
+function fakeLinter(name, body) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-guard-bin-'));
+  const shim = path.join(dir, process.platform === 'win32' ? name + '.cmd' : name);
+  fs.writeFileSync(shim, body, 'utf8');
+  // POSIX needs the exec bit: the runner spawns this path directly, and without
+  // it the spawn fails with EACCES, which would read as a linter crash.
+  if (process.platform !== 'win32') fs.chmodSync(shim, 0o755);
+  return shim;
+}
+
+{
+  const shim = fakeLinter(
+    'fake-crash',
+    process.platform === 'win32' ? '@echo off\r\necho boom 1>&2\r\nexit /b 1\r\n' : '#!/bin/sh\necho boom >&2\nexit 1\n',
+  );
+  const dir = tree('# title\n\nText.\n');
+  const r = spawnSync(process.execPath, [runner, '--root', dir], {
+    encoding: 'utf8',
+    env: { ...process.env, CI_MDLINT_BIN: shim },
+  });
+  if (r.status === 2 && /produced no findings/.test(r.stderr)) ok('a crashed linter exits 2');
+  else bad('a crashed linter exits 2', 'status=' + r.status + ' stderr=' + (r.stderr || '').slice(0, 160));
+}
+
+{
+  const shim = fakeLinter(
+    'fake-format',
+    process.platform === 'win32'
+      ? '@echo off\r\necho output format changed 1>&2\r\nexit /b 1\r\n'
+      : '#!/bin/sh\necho "output format changed" >&2\nexit 1\n',
+  );
+  const dir = tree('# title\n\nText.\n');
+  const r = spawnSync(process.execPath, [runner, '--root', dir], {
+    encoding: 'utf8',
+    env: { ...process.env, CI_MDLINT_BIN: shim },
+  });
+  if (r.status === 2 && /produced no findings/.test(r.stderr)) ok('unparseable output exits 2');
+  else bad('unparseable output exits 2', 'status=' + r.status + ' stderr=' + (r.stderr || '').slice(0, 160));
+}
+
+console.log(failed === 0 ? '\nmarkdownlint guard: 7/7 pass' : `\nmarkdownlint guard: ${failed} failure(s)`);
 process.exit(failed === 0 ? 0 : 1);
