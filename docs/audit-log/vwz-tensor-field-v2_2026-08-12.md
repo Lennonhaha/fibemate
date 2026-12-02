@@ -1,6 +1,6 @@
 # VWZ 张量场 — v2 重写 & LG 概念分离
 
-**日期**: 2026-08-12 08:05 | **URL**: https://fibemate.net/vwz-tensor/tensor-field.html
+**日期**: 2026-08-12 08:05 | **URL**: <https://fibemate.net/vwz-tensor/tensor-field.html>
 
 ## 修正内容
 

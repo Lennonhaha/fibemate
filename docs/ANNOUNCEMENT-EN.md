@@ -152,10 +152,10 @@ What is explicitly open:
 
 ## 7. Where to look
 
-- Main repository: https://github.com/Lennonhaha/fibemate
-- Formalization: https://github.com/Lennonhaha/vwz-formalization
+- Main repository: <https://github.com/Lennonhaha/fibemate>
+- Formalization: <https://github.com/Lennonhaha/vwz-formalization>
 - Contributor guide:
-  https://github.com/Lennonhaha/fibemate/blob/main/docs/CONTRIBUTORS-GUIDE.md
+  <https://github.com/Lennonhaha/fibemate/blob/main/docs/CONTRIBUTORS-GUIDE.md>
 
 How to re-check the numbers in this document:
 

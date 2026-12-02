@@ -94,7 +94,7 @@ github.com/Lennonhaha/fibemate
 - 诚实声明：工程演示平台，非商用安全产品；实验模块默认关闭，无安全保证
 - GPLv3 开源，欢迎贡献
 
-**链接:** https://github.com/Lennonhaha/fibemate
+**链接:** <https://github.com/Lennonhaha/fibemate>
 
 ---
 

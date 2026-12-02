@@ -2,7 +2,7 @@
 
 **目标日期：** 2026-08-31
 **更新时间：** 2026-08-05
-**负责人：** @Lennonhaha / dev@fibemate.net
+**负责人：** @Lennonhaha / <dev@fibemate.net>
 
 ---
 
@@ -115,7 +115,7 @@ gh release view v3.3.0 --repo Lennonhaha/fibemate
 - [ ] 所有算法覆盖（ML-KEM / ML-DSA / SLH-DSA / SM2 / SM3 / SM4）
 - [ ] 已知限制（Known Limitations）诚实列出
 - [ ] 许可证信息：GPL-3.0-only
-- [ ] 联系方式：dev@fibemate.net / https://fibemate.net
+- [ ] 联系方式：<dev@fibemate.net> / <https://fibemate.net>
 
 ### 2.3 考虑 8/31 当天是否追加 v3.3.1 tag
 
@@ -182,12 +182,12 @@ gh release view v3.3.0 --repo Lennonhaha/fibemate
   2. 技术亮点：ML-KEM-768 完整实现 + 国密集成
   3. 可视化演示：26 个交互式页面截图
   4. 安全验证：TVLA / KAT / TSR 证据链
-  5. 结尾：开源邀请 + dev@fibemate.net
+  5. 结尾：开源邀请 + <dev@fibemate.net>
 
 ### 4.4 邮件列表
 
-- [ ] pqc@list.consensys.net（crypto standards 讨论组）
-- [ ] cryptography@ietf.org（如有相关）
+- [ ] <pqc@list.consensys.net>（crypto standards 讨论组）
+- [ ] <cryptography@ietf.org>（如有相关）
 - [ ] 草稿内容：正式学术风格，引用 v3.3.0 Release
 
 ---
@@ -282,8 +282,8 @@ curl -s -o /dev/null -w "%{http_code}" https://fibemate.net/README.md
 | 渠道 | 联系人 | 备注 |
 |------|--------|------|
 | GitHub Issues | @Lennonhaha | 主要反馈渠道 |
-| Email | dev@fibemate.net | 安全问题 / 商务合作 |
-| 官网 | https://fibemate.net | 主站 |
+| Email | <dev@fibemate.net> | 安全问题 / 商务合作 |
+| 官网 | <https://fibemate.net> | 主站 |
 
 ---
 
@@ -291,11 +291,11 @@ curl -s -o /dev/null -w "%{http_code}" https://fibemate.net/README.md
 
 | 资源 | URL |
 |------|-----|
-| GitHub 仓库 | https://github.com/Lennonhaha/fibemate |
-| Release 页面 | https://github.com/Lennonhaha/fibemate/releases/tag/v3.3.0 |
-| 官网 | https://fibemate.net |
-| 文档索引 | https://fibemate.net/docs |
-| PQC 部署验证器 | https://fibemate.net/docs/pqc-deployment-checker.html |
-| PQC 仪表盘 | https://fibemate.net/docs/pqc-dashboard.html |
-| SECURITY.md | https://github.com/Lennonhaha/fibemate/blob/main/SECURITY.md |
-| TSR 索引 | https://fibemate.net/docs/tsa/ |
+| GitHub 仓库 | <https://github.com/Lennonhaha/fibemate> |
+| Release 页面 | <https://github.com/Lennonhaha/fibemate/releases/tag/v3.3.0> |
+| 官网 | <https://fibemate.net> |
+| 文档索引 | <https://fibemate.net/docs> |
+| PQC 部署验证器 | <https://fibemate.net/docs/pqc-deployment-checker.html> |
+| PQC 仪表盘 | <https://fibemate.net/docs/pqc-dashboard.html> |
+| SECURITY.md | <https://github.com/Lennonhaha/fibemate/blob/main/SECURITY.md> |
+| TSR 索引 | <https://fibemate.net/docs/tsa/> |

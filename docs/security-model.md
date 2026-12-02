@@ -19,7 +19,7 @@
 **学术参考：**
 
 - FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard
-- libjade: https://github.com/formosa-crypto/libjade — EasyCrypt formally verified implementation
+- libjade: <https://github.com/formosa-crypto/libjade> — EasyCrypt formally verified implementation
 
 ### 1.2 SM2 ECDH
 

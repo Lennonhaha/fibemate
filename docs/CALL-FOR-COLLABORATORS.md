@@ -101,8 +101,8 @@ you want to build with us, the door is open.
 
 ## Links
 
-- 🔗 Repository: https://github.com/Lennonhaha/fibemate
-- 💬 Discussions: https://github.com/Lennonhaha/fibemate/discussions
+- 🔗 Repository: <https://github.com/Lennonhaha/fibemate>
+- 💬 Discussions: <https://github.com/Lennonhaha/fibemate/discussions>
 - 📋 Contributing rules: [`CONTRIBUTING.md`](CONTRIBUTING.md)
-- 🌐 Project site: https://fibemate.net
+- 🌐 Project site: <https://fibemate.net>
 - 📜 License: GPLv3 (non-negotiable — keeps PQC auditable and free)

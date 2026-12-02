@@ -26,7 +26,7 @@
 - **标题**：`Estimate_all_the_DATA - On the hardness of LWE and Ring-LWE with small error`
 - **作者**：Martin R. Albrecht, Rachel Player, Sam Scott
 - **来源**：Cryptology ePrint Archive, Report 2015/046
-- **链接**：https://eprint.iacr.org/2015/046
+- **链接**：<https://eprint.iacr.org/2015/046>
 - **核心内容**：
   - 给出量子 BKZ 对 LWE 和 Ring-LWE 的复杂度估计
   - ML-KEM-768 对应 LWE 参数：n=256, q=3329, α≈0.0012
@@ -46,7 +46,7 @@
 - **标题**：`A decade of Lattice Cryptography`
 - **作者**：Chris Peikert
 - **来源**：Foundations and Trends in Theoretical Computer Science 10 (4), 2016
-- **链接**：https://web.eecs.umich.edu/~cpeikert/pubs/lattice-survey.pdf
+- **链接**：<https://web.eecs.umich.edu/~cpeikert/pubs/lattice-survey.pdf>
 - **核心内容**：全面综述格密码十年发展，含 LWE/Ring-LWE/NTRU 的安全性分析
 
 ### 1.3 后续跟进文献（待整理）
@@ -81,7 +81,7 @@
 - **标题**：`BKZ 2.0: Better lattice security estimates`
 - **作者**：Yuanmi Chen, Phong Q. Nguyen
 - **来源**：ASIACRYPT 2011
-- **链接**：https://www.iacr.org/asiacrypt/2011/563
+- **链接**：<https://www.iacr.org/asiacrypt/2011/563>
 - **核心内容**：通过大量实验给出 BKZ 实际运行时间与 β 的精确关系
 - **引用**：NIST PQC 安全级别定义的主要实验依据之一
 

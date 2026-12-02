@@ -117,11 +117,11 @@ GPL-3.0-only，无 VC，无企业背书。
 
 ## 链接
 
-- **GitHub**：https://github.com/Lennonhaha/fibemate
-- **官网**：https://fibemate.net
-- **Release**：https://github.com/Lennonhaha/fibemate/releases/tag/v3.3.0
-- **可视化索引**：https://fibemate.net/docs（25+ 个交互式页面）
-- **安全策略**：https://github.com/Lennonhaha/fibemate/security/policy
+- **GitHub**：<https://github.com/Lennonhaha/fibemate>
+- **官网**：<https://fibemate.net>
+- **Release**：<https://github.com/Lennonhaha/fibemate/releases/tag/v3.3.0>
+- **可视化索引**：<https://fibemate.net/docs（25+> 个交互式页面）
+- **安全策略**：<https://github.com/Lennonhaha/fibemate/security/policy>
 
 有问题、有反馈、想协作，直接 GitHub Issues 或这里留言都可以。
 

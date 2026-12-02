@@ -60,7 +60,7 @@ FIBEMATE 是一个后量子密码学（PQC）工程验证平台，旨在提供�
 **维护者**:
 
 - Tianhe Liu (Lennonhaha)
-  - 邮箱: 27202998@qq.com
+  - 邮箱: <27202998@qq.com>
   - GitHub: @Lennonhaha
   - 角色: 项目创始人和唯一维护者
 
@@ -490,10 +490,10 @@ FIBEMATE 是一个教育和验证平台，不应用于生产环境。
 
 **维护者**: Tianhe Liu (Lennonhaha)
 
-- 邮箱: 27202998@qq.com
+- 邮箱: <27202998@qq.com>
 - GitHub: @Lennonhaha
 
-**安全邮箱**: security@fibemate.net（待建立）
+**安全邮箱**: <security@fibemate.net>（待建立）
 
 ### C. 变更历史
 

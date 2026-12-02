@@ -115,4 +115,4 @@ SM3 打完整性哈希（可选）
 - GM/T 0004-2012 (SM4)
 - RFC 8998 (SM2/SM3/SM4 TLS 1.3 Ciphersuites)
 - IANA #4590 (SM2+ML-KEM-768 Hybrid Key Exchange)
-- FIBEMATE 安全验证页: https://fibemate.net/security.html
+- FIBEMATE 安全验证页: <https://fibemate.net/security.html>

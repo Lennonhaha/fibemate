@@ -44,7 +44,7 @@
 ## 部署
 
 - commit `ccc7791dc`，三端一致（本地/GitHub/服务器）
-- 线上 200：https://fibemate.net/docs/fibemate-architecture-muhuo.html（27169B）
+- 线上 200：<https://fibemate.net/docs/fibemate-architecture-muhuo.html（27169B）>
 
 ## 待办（仍未拍板）
 
