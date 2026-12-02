@@ -56,8 +56,11 @@ function main(argv) {
   const files = scope();
   const config = { default: false };
   for (const rule of FIXABLE_WHITESPACE_RULES) config[rule] = true;
-  const cfgPath = path.join(os.tmpdir(), 'md-whitespace-config-' + process.pid + '.json');
-  fs.writeFileSync(cfgPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+  // A private directory, not a predictable name in a shared temp dir: the config
+  // is read back by a child process, so the path must not be guessable.
+  const cfgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-whitespace-'));
+  const cfgPath = path.join(cfgDir, 'config.json');
+  fs.writeFileSync(cfgPath, JSON.stringify(config, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
 
   // Windows caps a command line at ~32k characters, so the file list goes in
   // chunks. Each chunk is independent; a usage banner in any chunk is fatal.
@@ -92,7 +95,7 @@ function main(argv) {
       process.stdout.write('.');
     }
   } finally {
-    fs.rmSync(cfgPath, { force: true });
+    fs.rmSync(cfgDir, { recursive: true, force: true });
   }
   process.stdout.write('\n');
 
