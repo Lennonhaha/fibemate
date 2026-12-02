@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:e5213dc3-8c5e-5a7e-4036-0bbea04e76f1",
+  "serialNumber": "urn:uuid:2167d34c-92a8-57fb-a789-299b5abc1e23",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -4384,10 +4384,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "ws@8.21.3",
+      "bom-ref": "ws@8.23.1",
       "name": "ws",
-      "version": "8.21.3",
-      "purl": "pkg:npm/ws@8.21.3",
+      "version": "8.23.1",
+      "purl": "pkg:npm/ws@8.23.1",
       "licenses": [
         {
           "license": {
