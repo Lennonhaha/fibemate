@@ -21,13 +21,13 @@ Eliminate all 55 ESLint warnings across `packages/pqc-kem/src/` + `test/`, then 
 
 ### 7 source/test files
 
-- `packages/pqc-kem/src/ml-kem-768.js`: KYBER_ETA1/ETA2 → _KYBER_ETA1/_KYBER_ETA2
+- `packages/pqc-kem/src/ml-kem-768.js`: KYBER\_ETA1/ETA2 → \_KYBER\_ETA1/\_KYBER\_ETA2
 - `test/compat-fixtures.test.js`: removed unused decapsulate, usingNative, hex; fixed flat-config compat (removed `/* eslint-env */` comment)
 - `test/smoke-crypto.js`: catch(e/e2) → catch(_e/_e2) + body refs
 - `test/test-cross-lang-seeded.js`: unused vars (FAIL/hash/wasm_kp2/wasm_enc2/seed) → _ prefix
 - `test/test-cross-lang.js`: added path global; catch(e) → catch(_e) + body refs
 - `test/test-fibemate.js`: unused vars (randomBytes/currentGroup/d/z/ctError) → _ prefix; catch body refs
-- `test/test-keccak.js`: shake256_hex/keccakP → _shake256_hex/_keccakP
+- `test/test-keccak.js`: shake256\_hex/keccakP → \_shake256\_hex/\_keccakP
 
 ### CI/config
 
