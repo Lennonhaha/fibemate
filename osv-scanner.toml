@@ -29,3 +29,17 @@ taking archives from untrusted sources.
 Review trigger: cmake-js shipping a tar 8 dependency, or @jazzer.js moving off
 cmake-js. Either one removes this entry instead of extending it.
 """
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0173"
+effectiveUntil = 2027-03-01
+reason = """
+proc-macro-error2 is unmaintained, not vulnerable: the advisory carries no
+severity, no fixed version, and database_specific.informational = unmaintained.
+It reaches this repository only through wasm/mlkem-fips203/Cargo.lock, where
+hax-lib-macros 0.3.7 depends on it. hax is the extraction toolchain behind the
+formal-verification work; removing it to silence an informational advisory would
+remove the tool that produces the proofs.
+
+Review trigger: a hax release that no longer pulls proc-macro-error2.
+"""
