@@ -21,12 +21,14 @@ docker run -p 8080:80 fibemate/pqc-learn
 ```
 
 **包含内容**：
+
 - 29 个可视化页面 → localhost:8080
 - 文档中心 → localhost:8080/docs/
 - Jupyter Notebook（PQC 交互式教程）
 - 预装 `@noble/post-quantum` + `@noble/curves`
 
 **Dockerfile 骨架**：
+
 ```dockerfile
 FROM nginx:alpine
 COPY www/ /usr/share/nginx/html/
@@ -44,6 +46,7 @@ docker run -p 8080:80 -p 3000:3000 fibemate/pqc-attack
 ```
 
 **包含内容**：
+
 - VWZ 签名挑战目标（localhost:3000/vwz）
 - LG v2.2 混淆目标 WASM（localhost:3000/lgv2/）
 - 攻击工具预装：Frida、Angr、Python 攻击脚本
@@ -62,6 +65,7 @@ docker run fibemate/pqc-bench --algorithm ML-KEM-768 --rounds 10000
 ```
 
 **包含内容**：
+
 - C Native Addon（AVX2 优化）
 - WASM 模块（ml-kem / lgv2 / vwz）
 - Node.js 纯 JS 参考实现

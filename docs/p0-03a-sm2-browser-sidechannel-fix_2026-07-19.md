@@ -3,6 +3,7 @@
 **日期**: 2026-07-19  
 **状态**: ✅ 已完成  
 **文件**:
+
 - `www/crypto/sm2-ec-browser.js` — 浏览器版（k-masking + Fermat modInv）
 - `sm2-bigint-ec.js` — Node.js 版（k-masking + Fermat modInv）
 
@@ -33,6 +34,7 @@
 ## 二、修复内容
 
 ### 2.1 sign() — k-masking（双平台）
+
 ```javascript
 // 修复前:
 k = randomBigInt(32) % SM2_N;
@@ -47,11 +49,13 @@ Q = pointMul(kMasked, G);
 ```
 
 ### 2.2 encrypt() — k-masking（双平台）
+
 ```javascript
 // 同上: k → kMasked = k + rK·SM2_N
 ```
 
 ### 2.3 extEuclidInv → modInv (Fermat 恒定时间)
+
 ```javascript
 // 修复前: 变时长扩展欧几里得 (while nr != 0)
 // 修复后: a^(N-2) mod N (Fermat 小定理)
@@ -68,6 +72,7 @@ function modInv(a, m) {
 ```
 
 ### 2.4 exports 修复（Node.js 版）
+
 ```javascript
 // 修复前: modInvExt: extEuclidInv,
 // 修复后: modInv,
@@ -99,6 +104,7 @@ Correctness: YES (100/100 一致)
 ## 四、测试结果
 
 ### 4.1 浏览器版 — 12/12 PASS
+
 ```text
  Key Generation       ✅
  Sign / Verify         ✅ 4/4 (roundtrip + wrong-sig + wrong-msg)
@@ -110,6 +116,7 @@ Correctness: YES (100/100 一致)
 ```
 
 ### 4.2 Node.js 版 — 10/10 PASS
+
 ```text
  keygen valid          ✅
  sign ok               ✅

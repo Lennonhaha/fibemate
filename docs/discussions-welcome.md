@@ -3,6 +3,7 @@
 ## 关于 FIBEMATE
 
 FIBEMATE 是一个全栈后量子密码学工程验证平台，聚焦三条技术线：
+
 - **标准 PQC**: ML-KEM-768 + SLH-DSA (生产就绪)
 - **国密混合**: SM2/SM3/SM4 + ML-KEM (双轨路上线)
 - **前沿研究**: LookingGlass v2, VWZ 签名 (默认关闭)

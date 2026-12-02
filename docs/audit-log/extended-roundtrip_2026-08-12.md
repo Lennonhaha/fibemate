@@ -1,7 +1,9 @@
 # extended-roundtrip.py — LG v2.2 大块数据 roundtrip 验证
+
 # 2026-08-12, experimental/vwz-lg, @maivs
 
 ## 输入
+
 - 256B → 256KB, depth=7, seed=0xDEADBEEF, Python 模拟 (XorShift64 + AES S-box + Fisher-Yates)
 
 ## 结果
@@ -20,6 +22,7 @@
 - 性能瓶颈: Python 逐层 Fisher-Yates O(n²) 排列
 
 ## 附加验证
+
 - **种子多样性**: 99.8% 字节差异 (不同 seed → 4087/4096 differ) ✅ EXCELLENT
 - **雪崩效应**: 1-bit flip → 0.0% 输出变化 (仅被翻位改变的输出位)
   - **这是设计预期, 非 bug**: LG v2.2 是确定性双射 (seed-dependent), 非密码学散列
@@ -27,6 +30,7 @@
   - 不同 seed 下, 输入相同 → 输出完全不同 (99.8% diff)
 
 ## 结论
+
 - 大块 roundtrip 100% 通过 (256B→256KB 全覆盖)
 - 性能约 0.06 MB/s (Python 模拟)
 - 非密码原语, 无雪崩效应要求

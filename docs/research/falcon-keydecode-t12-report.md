@@ -120,6 +120,7 @@ not survive contact with its own null. See §7.1. The 2.5 us figure above stands
 result; 0.23 us was a variance statement, not an attainable test resolution.
 
 **What this does not cover.**
+
 - Legal keys never take the sentinel branch (observed f in [-12,11], g in [-11,11],
   F in [-83,92]; sentinels -32 and -128). The null says "the branch does not fire on
   legal inputs", not "the comparison instruction has constant microarchitectural cost".

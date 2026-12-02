@@ -1,9 +1,11 @@
 # L4 形式化验证 — Path C-2 TLA+ 模型检查（2026-07-14 · v2）
 
 ## 目标
+
 为 FIBEMATE path C-2（SM2 + ML-KEM-768 应用层混合密钥交换）建立 TLA+ 状态机模型，通过 TLC 模型检查验证安全性不变式。
 
 ## 工具链
+
 | 组件 | 版本/来源 | 备注 |
 |------|---------|------|
 | Java | OpenJDK 21 | 服务器已安装 |
@@ -17,16 +19,19 @@
 ### 状态机（2 并行会话）
 
 **Client 侧**（`cState[i]`）：
+
 ```text
 init → sentCH → rcvdSK → active → closing
 ```
 
 **Server 侧**（`sState[i]`）：
+
 ```text
 waiting → sentSH → sentSK → active → closing
 ```
 
 **消息交换序列**：
+
 ```text
 ClientHello (pq+sm2)   →
                         ← ServerHello (pq+sm2)
@@ -35,6 +40,7 @@ ClientKeyFinish (tlsExporter) →
 ```
 
 ### KeyValue 模型（K3 强形式扩展）
+
 - `cKeyValue[i] = 0` → 密钥尚未派生
 - `cKeyValue[i] = i` → 密钥已派生（i 为会话索引）
 - `DeriveKey(i) = i` → 会话唯一派生函数
@@ -56,6 +62,7 @@ SM2 ephemeral 随机数和 ML-KEM 封装随机数各自独立采样 → `key_i �
 | K5 | Server active 需 Client 已发送 ClientKeyFinish | ✅ |
 
 **K3 强形式**（核心扩展）：
+
 ```text
 K3_StrongKeyIndependence ==
   \A i \in 1..MaxSessions:
@@ -87,13 +94,16 @@ Exit code: 0
 ## 技术细节
 
 ### TLA+ 操作符优先级陷阱
+
 `\A x \in S: P /\ Q => R` 在 TLA+ 中解析为：
 `\A x \in S: ((P /\ Q) => R)`（正确，符合预期）
 
 修复方法：显式括号包裹 `(P /\ Q => R)`，避免语义歧义。
 
 ### Deadlock 处理
+
 Lossy network 模型允许消息丢失，导致单向握手卡住：
+
 - `ClientKeyFinish` 丢失 → Server 卡在 `sentSK`
 - TCP 重传/超时在真实协议中解决，但 TLA+ 网络抽象层不建模
 - 使用 `-deadlock` 标志关闭死锁检测（TLA+ 标准做法）

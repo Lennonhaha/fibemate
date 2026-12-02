@@ -23,6 +23,7 @@ github.com/Lennonhaha/fibemate
 ## Twitter/X (thread version · 4 posts)
 
 **Post 1/4:**
+
 ```text
 FIBEMATE v3.3.0 is now open source.
 
@@ -37,6 +38,7 @@ github.com/Lennonhaha/fibemate
 ```
 
 **Post 2/4:**
+
 ```text
 What does it actually take to ship PQC end-to-end?
 
@@ -51,6 +53,7 @@ Every claim. Every test. Timestamped.
 ```
 
 **Post 3/4:**
+
 ```text
 The honest part:
 
@@ -65,6 +68,7 @@ If you ship crypto, ship the caveats too.
 ```
 
 **Post 4/4:**
+
 ```text
 What's next:
 → Aug 31 · v3.3.0 tag + release
@@ -84,6 +88,7 @@ github.com/Lennonhaha/fibemate
 **标题:** FIBEMATE v3.3.0 正式开源 — 后量子密码全栈工程平台
 
 **摘要:**
+
 - 两年独立开发，覆盖 ML-KEM-768、fml-dsa (ML-DSA-65)、SM2/SM3/SM4 国密套件、FPGA NTT 加速器、TLA+ 形式化验证
 - 100 份 RFC 3161 时间戳存证，20,000 轮交叉验证（noble + liboqs）
 - 诚实声明：工程演示平台，非商用安全产品；实验模块默认关闭，无安全保证

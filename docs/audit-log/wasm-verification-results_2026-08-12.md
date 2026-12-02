@@ -1,6 +1,7 @@
 # LG v2.2 Real WASM Verification — 2026-08-12 06:17 CST
 
 ## Environment
+
 - Rust 1.95.0, wasm-pack 0.14.0, Node.js v22.22.3
 - Source: D:\FIBEMATE\rust\lookingglass_v2
 - Build: `wasm-pack build --target nodejs --release`
@@ -42,6 +43,7 @@ tail passthrough:   208/208    ← sparse: only 0..47 touched, 48..255 passthrou
 5. **Dev build crashes** (memory OOB in expand_to_256) → use --release
 
 ## Build Notes
+
 - `wasm-pack build --target nodejs --dev`: memory access out of bounds (debug assertions blow stack for 256×256 matrix)
 - `wasm-pack build --target nodejs --release`: works, wasm-opt pass, ~30KB gzipped
 - WASM exports: apply_forward, apply_inverse, roundtrip_test, get_depth, get_active_dim, wipe_session, has_session, wipe_offset, has_offset

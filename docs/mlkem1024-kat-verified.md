@@ -16,12 +16,12 @@
 
 ## 关键修复
 
-1. **params.h**: 
+1. **params.h**:
    - PK=1568 (K*384+32, 12-bit), SK=3168 (K*384+PK+32+32), CT=1568 (K*352+160)
    - PK 压缩 (12-bit): KYBER_PKCOMPRESSEDBYTES = K*384
    - CT 压缩 (11-bit+5-bit): du=K*352, dv=160
 
-2. **polyvec.c**: 
+2. **polyvec.c**:
    - 移除 Kyber R3 的 #error 检查（只接受 320*K 或 352*K）
    - polyvec_compress 使用 KYBER_POLYVECCOMPRESSEDBYTES = K*352（11-bit）
 
@@ -41,5 +41,6 @@
 - 测试程序: /tmp/kyber_test/test_1024
 
 ## 待定
+
 - 集成到 FIBEMATE 后端 API (src/index.js)
 - 确认当前 chat 协议的 KEM 格式 (ikPub/ekPub/kemCt)

@@ -13,6 +13,7 @@
 | `www/timestamps/index.html` | 从 `69b9a22c4` 恢复 | 9114 | ✅ 干净 |
 
 **验证命令**（已执行）：
+
 ```bash
 node -e "const fs=require('fs'); const files=['double-ratchet-pq.js','backend/timestamps/TIMESTAMP-MANIFEST.md','www/docs/FAQ.html','www/docs/sm2-frontend-verification.html','www/timestamps/index.html']; for(const f of files){const s=fs.readFileSync(f,'utf8'); console.log(f+': GBK='+/鈥|鈫|鈺|鈽|鈮|閬|閳|閸|閺|閻/.test(s)+' U+FFFD='+s.includes('\uFFFD')); }"
 # 输出：全部 GBK=false, U+FFFD=false
@@ -24,6 +25,7 @@ node --check double-ratchet-pq.js
 ## ⏳ 待执行：Git 提交与推送
 
 5 个文件已修改但未提交。需执行：
+
 ```bash
 git add double-ratchet-pq.js backend/timestamps/TIMESTAMP-MANIFEST.md www/docs/FAQ.html www/docs/sm2-frontend-verification.html www/timestamps/index.html
 git commit -m "fix(encoding): repair GBK double-misdecode corruption in 5 files"
@@ -38,6 +40,7 @@ git push ssh://git@github.com/Lennonhaha/fibemate.git main
 | `www/sm-v12.js` | 同上，是 session-manager.js 的早期版本（579 vs 679 行） | **保留现状（A）** |
 
 **分析结论**：
+
 - `sm-v12.js` 不是重复副本，是 `session-manager.js` 的早期版本（可能为向后兼容保留）
 - 两文件代码逻辑完整，仅中文注释损坏
 - 被 `www/docs/bloom-risk.html` 等页面引用，不能删除

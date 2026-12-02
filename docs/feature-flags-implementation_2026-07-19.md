@@ -1,13 +1,16 @@
 # Feature Flag 隔离方案 — 执行总结
 
 ## 执行时间
+
 2026-07-19
 
 ## 问题
+
 `src/index.js` 以裸 `require()` 加载全部实验模块（Mixnet、Phase4、VWZ、ZK-Auth、PIR、Nexus 等），
 **无编译期或启动期隔离**。生产环境只要 `experimental/` 目录存在，实验代码即直接接入主加密链路。
 
 ## 解决方案
+
 引入 `src/flags.js` 集中式 Feature Flag 模块，所有实验代码入口处通过 flag 条件判断。
 
 ## 实现文件
@@ -35,6 +38,7 @@ FIBEMATE_ARCHIVE=1               # 启用 SM2 归档端点
 ```
 
 ## 生产模式（默认）
+
 ```bash
 FIBEMATE_EXPERIMENTAL=0  # 或直接不设置，所有 flag 默认 OFF
 node src/index.js

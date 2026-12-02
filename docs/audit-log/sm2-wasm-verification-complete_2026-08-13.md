@@ -1,14 +1,17 @@
 # SM2 WASM 重写 — 验证合同全量执行报告
 
 ## 时间
+
 2026-08-13（D-18 深夜）
 
 ## 结论一句话
+
 SM2 WASM 第二实现全部核心密码学 + 内存泄漏修复完成，**今天软件层能跑的验证全部跑完**，11 项验证全绿，交叉验证价值达成。
 
 ## 验证合同执行清单
 
 ### 功能一致性 ✅
+
 | 验证项 | 规模 | 结果 |
 |--------|------|------|
 | field 域运算（BigInt oracle） | 3000 组 | ✅ |
@@ -23,6 +26,7 @@ SM2 WASM 第二实现全部核心密码学 + 内存泄漏修复完成，**今天
 | 随机标量乘交叉 | 1000 组 | ✅ |
 
 ### 安全/内存 ✅
+
 | 验证项 | 结果 |
 |--------|------|
 | 内存泄漏（1500 次 mulGX） | 16MB 稳定 ✅ |
@@ -40,6 +44,7 @@ SM2 WASM 第二实现全部核心密码学 + 内存泄漏修复完成，**今天
 3. **恒定时间 vs 速度**：WASM Montgomery Ladder（256 轮 double+add）天然比 JS wNAF 窗口表（~64 次点加）慢，这是安全权衡非技术缺陷。
 
 ## 文件状态
+
 - wasm-sm2/assembly/{field,curve,sm3,sm2}.ts — 重建完成
 - build/*.wasm — incremental runtime 编译产物
 - 测试：test-field-verify / test-curve-verify / test-sm3-verify / test-cross / test-cross-1000 / test-sm2-kat / test-sm2-decrypt / test-sm2-sign / test-determinism / test-serialize / test-leak-final

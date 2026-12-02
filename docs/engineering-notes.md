@@ -23,16 +23,20 @@ git diff -- docs/security-limitations.md > tmp\site-diff.txt
 Windows PowerShell 5.1 的 `>` 重定向默认按 **UTF-16LE** 写盘，还带 BOM。git 输出的 UTF-8 字节被当成 UTF-16 字符串重新编码，于是每个字符之间插进了 `\0`。**源文件一个字都没坏，坏的是我用来取证的管道。**
 
 **判据**
+
 - 文件开头是 `FF FE`（UTF-16LE BOM），或按 UTF-8 读出来每个字符间夹 `\0` ⇒ 是重定向产物，不是原始内容。
 - 中文在控制台显示成乱码**不能**用来判断文件坏没坏（那是 GBK 显示层的问题，见仓库既有纪律）。
 
 **正解（任选其一）**
+
 1. 用 Node 直接拿字节，不经 shell 重定向：
+
    ```js
    const { execFileSync } = require('child_process');
    const out = execFileSync('git', ['diff', '--', 'docs/security-limitations.md'], { encoding: 'utf8' });
    fs.writeFileSync('tmp/site-diff.txt', out, 'utf8');
    ```
+
 2. 必须用 PowerShell 时显式指定编码：`... | Out-File -FilePath tmp\site-diff.txt -Encoding utf8`
 3. 只想看内容就别落盘：用 `read` 类工具读源文件，或让 node 打印指定行区间。
 
@@ -52,6 +56,7 @@ Windows PowerShell 5.1 的 `>` 重定向默认按 **UTF-16LE** 写盘，还带 B
 
 **判据**
 当目标是「某字面量在发布面 0 命中」时：
+
 - 扫描范围必须包含**规则文档自身**，不能默认「这是说明文字所以豁免」；
 - 验证命令就是那条 grep，命中数必须是 0；
 - 若确实需要在文档里引用该字面量（例如检测器的模式表），必须**按路径显式豁免并打印豁免数量**，让豁免不能悄悄变大。
@@ -140,6 +145,7 @@ done | grep <路径>
 看「cron 有这一条」「日志文件在变大」就认为任务在跑。日志变大可能是失败在循环，退出码可能是零覆盖下的 0。
 
 **判据**
+
 - 退出码必须与「实际检查了多少对象」绑定：扫到 0 个文件不是通过，是**没有检查**（守卫要 `exit 1` 并写 stderr）。
 - 判定「任务活着」看**产物**：结果文件的时间戳与内容，不是 cron 的 stderr。
 - 三者不一致（`lastRunStatus=ok`、`lastDeliveryStatus=not-requested`、结果文件陈旧）时，按「没跑成」处理。
@@ -182,6 +188,7 @@ done | grep <路径>
 把「指标归零」当成「意图达成」。真正的意图是「没有任何**活跃**配置指向旧树」；`.bak`、`.disabled`、`sites-available` 里的字符串是历史，不是引用。改写它们既没有修好任何东西，又抹掉了「当时确实存在不一致」的证据。
 
 **判据**
+
 - gate 必须定义在**活跃面**上：`nginx -T` 而非 `find /etc/nginx`；enabled/active 单元而非 `/etc/systemd` 全量；`crontab -l` 而非 `/var/spool/cron` 全量。
 - 指标必须与意图**同构**：能被「编辑字符串」满足的检查，检查的不是引用。
 - 计数要可复现：同一模式在不同范围会得出 8 与 20 两个数，报数字时必须同时报范围、命令与控制项。
@@ -212,6 +219,7 @@ done | grep <路径>
 把「让检查通过」当成「把问题解决」。这两件事在结果上可能长得一样，在证据链上完全相反：前者消除了记录，后者保留记录。
 
 **判据**
+
 - 违规已经发生时，正确顺序是**停手 → 报告事实（含当时的原始输出）→ 等处置意见**。
 - 恢复要按**备份**逐件核对：`ls` 列出备份与目标的一一对应，`cmp`/`sha256` 证明还原后字节相同；**不能凭 `cp -n` 的行为推断备份完整**（nest 的 basename 是否唯一，要用 `ls` 数出来，不是判断出来的）。
 - 恢复后重跑的 gate，必须是**重新定义过的那个**，不能沿用被 Goodhart 化的版本，否则通过也没有意义。
@@ -233,6 +241,7 @@ done | grep <路径>
 这个 gate 是 path-filter 的，只在 `deploy/nginx/**`、checker、workflow 自身变化时醒来。今天的事故是**在服务器上手工改配置**——不产生任何 commit，因此永远不会触发它。也就是说：恰好最需要它的那类事故，它永远看不到。补 `schedule` 是为了让陈旧自己浮出来，而不依赖「有人碰了仓库」。
 
 **响应层必须正反双向**
+
 - 正面：`/` 与 `/health` 是 200，`/mixnet/`、`/mixnet/foo` 是 410。这只证明「现在对」。
 - 反向：`/mixnet/` 不得带 `Location`、不得出现 `x-powered-by` / `via` 之类代理头、`server` 必须是 nginx、响应体不得出现 `Cannot GET` / `Bad Gateway` / `ECONNREFUSED` / 上游框架名。这一半才抓得住「某天悄悄退回 502/302/200 代理」。
 - 只有正面断言 = 半闭合的探针。而半闭合的探针在事故发生后也会是绿的（它只记得期望的那个状态）。
@@ -258,6 +267,7 @@ done | grep <路径>
 估计出来的缺口会被当成可讨论的量：看起来还可以接受，就往下走一步。实测出来的缺口没有这个空间——178/374 是 47.6%，它逼你对「这份清单还能不能叫清单」表态。**估计值的危害不在误差，在于它把结论变成可谈判的。**
 
 **判据**
+
 - 报任何「缺多少、覆盖多少、几成」之前，先跑出分母和分子：`matched/tracked`，并把命令与输出一起贴出来。
 - 估计只允许出现在「还没开始查」的那一刻，并且必须写成「未测」。一旦开口报了数，那个数就必须来自某次运行。
 - 同一个数在不同地方出现时，分别指认它的来源与口径（本仓的 `261` 曾经同时是 basename 数、被写成令牌数、又被当成覆盖率的分子）。
@@ -318,6 +328,7 @@ git log --oneline origin/main..HEAD         # 只应出现本 PR 的提交
 旧 cron 报 `TOTAL=2 PASS=2 FAIL=0`：分母 2/241，且那 2 个的 PASS 来自 `Status: Granted`——只证明 TSA 回了一句，不证明 imprint 对得上。**分母错 + 判据错，两个假绿叠在一起。**
 
 **正解（分两层，别混）**
+
 - 机制：`scripts/tsr-verify.cjs` 递归枚举全部 `.tsr`，按上表分类，并与 `scripts/tsr-verify-allowlist.txt`（每行一个实测原因）严格比对；新增不可复核的文件、类别变化、清单里的条目消失，都判红。历史缺口只减不增。
 - 上游：`tsa_stamp.sh` 记录 `tsr` / `dir` / `artifact_path` / `artifact_sha256` / `commit`，并保留 `-cert`（FreeTSA 可能不返证书，DigiCert 路径要核）。**今后新增的戳必须天生可复核，不能靠清单豁免。**
 
@@ -363,6 +374,7 @@ allowlist 不是「已修好」，是「已点名」。它一旦被当成绿灯�
 这与 `TOTAL=2 PASS=2`、`编码 cron exit 0` 同族：**退出码正常、产出无效**。只是这次的假绿藏在一个管道里，读代码时看不出，得看 shell 的取值规则。
 
 **正解**
+
 - 需要看到真实退出码的管道一律 `set -o pipefail`（或 bash 内联 `set -o pipefail`），否则 `| tee` / `| head` / `| grep` 都会把上游的失败吃掉。
 - 无法开 pipefail 时，用 `${PIPESTATUS[0]}` 显式取值。
 - 写完任何“跑命令 + 写日志”的 wrapper，**必须做一次负向试验**：让被包裹的命令故意失败，确认日志里记录的是失败而不是 OK。不做这一步就不算测过。
@@ -529,7 +541,6 @@ try=3 apex_code=200 docs_location=https://fibemate.link/docs/
 判据：备份的定位标识必须是**文件名里的时间戳**，或者脚本自己打印出来的路径（`BACKUP=/root/fibemate.link.bak-<epoch>`），
 不是 mtime。凡是「按最新」取文件的地方，都要先问一句：这个时间是谁的时间。
 
-
 ## 20. `/code-scanning/alerts?pr=N` 的 `pr` 参数被静默忽略
 
 **怎么发生的（2026-11-26）**
@@ -552,6 +563,7 @@ gh api "repos/Lennonhaha/fibemate/code-scanning/alerts?state=open&pr=721"
 一种假绿：命令是真的、返回是真的、只有"验的是谁"是错的。
 
 **判据**
+
 1. 取 PR 的告警，用 `?state=open&ref=refs/pull/N/merge`，返回 0 才算干净。
 2. 或者读 CodeQL check run 的 `output.title`，应为
    `No new alerts in code changed by this pull request`。
@@ -565,7 +577,6 @@ gh api "repos/Lennonhaha/fibemate/code-scanning/alerts?state=open&pr=721"
 网页链接里，不是 API 参数。同族错误见本文第 16 条（旧保护端点给的是不完整数据）：
 两次都不是数据假，是**坐标假**。
 
-
 ## 21. 累积型文件被整写覆盖：先查 delta，再从段文件恢复
 
 **怎么发生的（2026-11-26）**
@@ -575,6 +586,7 @@ gh api "repos/Lennonhaha/fibemate/code-scanning/alerts?state=open&pr=721"
 append 工具返回 `before=1364`，第一反应是「统计口径变了」，而不是「文件真的变小了」。如果按记忆重写，20 KB 已发生的内容会变成「我以为发生过的事」，而且读起来同样连贯。
 
 **判据**
+
 1. 累积型文件（`memory/*.md`、`TOOLS.md`、`MEMORY.md`、`docs/engineering-notes.md`）只允许追加，禁止整写；写入器必须打印 `before / after / delta`。
 2. `delta` 与段文件字节数对不上时，先怀疑重复或覆盖，再谈内容。本次 `before=1364` 与早间实测 33,165 B 相差 31,801 B，两个独立数字同时异常，才确认是丢失而不是显示问题。
 3. 恢复用证据，不用记忆：9 个段文件在 `tmp/seg-*.md` 原样存在，按 `.segledger.json` 的时间顺序重放；另外 3 段没有段文件，用 patch 拦截 `appendFileSync` 拿到原文本。
@@ -592,6 +604,7 @@ append 工具返回 `before=1364`，第一反应是「统计口径变了」，�
 把「听起来对」当判据。更早一步的自检探针里，我自己写的 `msKey` 正则先把 `algorithms` 计成了毫秒；探针打出 `{msKey: true}` 时我只确认了「有单位」，没有核对**命中的是哪一个键**。判据本身没被核，于是它给出的绿灯也不可信。
 
 **判据**
+
 1. 单位后缀必须带词边界：`p95_ms` / `latency.ms` / `avgMs` / `p99Ms` 算写了单位；`algorithms` 不算（`ms` 前是小写 `r`，既不是分隔符也不是驼峰）。
 2. 校验时把**命中的具体键名打出来**，不要只看布尔值。`keys ending in ms: dimensions.crypto_inventory.algorithms` 一眼能看出问题；`msKey: true` 看不出来。
 3. 单位别名显式列出（`µs/μs/us`、`%/pct/percent`），不做「包含」判断——包含关系会把噪声词当单位。
@@ -608,6 +621,7 @@ append 工具返回 `before=1364`，第一反应是「统计口径变了」，�
 我以为 `after4` → `after5` 的序号已经说明了先后。但对不在现场的人来说，序号只说明「跑过很多次」，不说明**哪一次对应哪一版代码**：`after4` 是「句界已修、单 token 守卫未加」，`after5` 才是「全部改完」，两者差一个功能点，drift 之差是 2 与 0。序号编码了顺序，没有编码状态。
 
 **判据**
+
 1. 验证产物文件名必须包含 **step-N** 或 **final-<timestamp>**：`vf-step2-clause.json`、`vf-final-20261126T1103Z.json`。只写 `afterN` 等同于没有坐标。
 2. 交付时只引用 **final 那份**，并在正文里写出文件名 + 生成时间 + 对应 commit：三者缺一，红绿都不算数。
 3. 中间态要么删掉，要么文件名自带「中间」标记（`-mid`）并放进子目录。留着一个语义模糊的中间态在同级目录，就是给下一次误读留门。
@@ -687,6 +701,7 @@ append 工具返回 `before=1364`，第一反应是「统计口径变了」，�
 差点把这次发布说成「首次公开」。事实上三份文档在 Zenodo 之前就已经在 GitHub 上公开可读，先发优势早就用掉了；Zenodo 这条记录增加的只有三样东西：不可变快照、可引用的 DOI、检索索引。把这三样说成「首发」，是给自己埋一个一查就破的陈述。
 
 **判据**
+
 1. 防御性公开要成立，看的是「有争议时能不能指出一棵不会变的树」——所以 related identifier 必须钉到 commit（`/tree/<sha>`），不能指到仓库根，根会随 main 前进。
 2. DOI 只是坐标，正文仍在仓库；两者的关系要在描述里写清，并显式写 `does not claim to be the first disclosure`。
 3. DOI 不挂 ORCID，就不进作者的学术档案，可归因性少一半——`0009-0009-1407-686X` 必须写在 creator 上。
@@ -709,6 +724,7 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 以为「name 对上了就是同一个草稿」。name 是运营可改的标签；`tag_name` 与 `target_commitish` 才是产物被构建时的坐标。
 
 **判据**
+
 1. 门禁只能用坐标匹配：tag（以及 target commit）。tag 不匹配 = fail，不猜、不兜底。
 2. name 匹配只能用于「解释为什么没找到」，不能用于「决定放行」。找到同名但 tag 不同的草稿时，报 `TAG_MISMATCH` 并拒绝。
 3. 子串匹配更糟：`v3.3.2` 会命中 `v3.3.20`。任何「像」都不构成坐标。
@@ -726,6 +742,7 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 把注释当成了事实，没去读真正生效的 `if:`。验证发布路径时只看了 workflow 的注释和 job 名称，没有把「谁会跑、谁被跳过」按输入逐行列出来。
 
 **判据**
+
 1. 注释写设计意图，行为必须与之一致；不一致时，要么改行为，要么改注释，不能放着不管。
 2. 冻结的语义是「不发布」，不是「不构建」：`release-check` 不应读冻结变量；发布动作（`publish`）才该被拦。
 3. 判断条件要看覆盖矩阵：`draft=true/false` × `frozen=true/false`，每一格写清哪个 job 跑、哪个跳。
@@ -743,6 +760,7 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 把「发布完成」当成收口。实际还有三处没落地：`README.md` 只列了前两篇；官网「归档与引用」只列到负面结果报告；`verifact/README.md` 没有 DOI。DOI 存在但仓库不指向它，读者仍然找不到坐标。
 
 **判据**
+
 1. 每条 DOI 必须能在仓库里被指到：README 的 Publications 段与 Cite this work 的 BibTeX；工具线在自身 README 写 DOI。
 2. Related identifier 必须钉 `/tree/<sha>`，不能指仓库根——根会随 main 前进，DOI 就失去了「不会变的树」。
 3. 官网只做「归档与引用」的追加，不新增首页叙事；定性写 Defensive Publication，标注 prior art，不写安全声明。
@@ -759,6 +777,7 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 差点把「被收录」写成「获得认证」或「第三方背书」。实际发生的是：维护者读了适配器代码、复现了解析行为、跑了自己仓库的测试；**他没有运行 `cbom-tools` 本身**，我们报告的扫描数字与指纹没有被对方复现。把收录写成审计，是一句一查就破的话。
 
 **判据**
+
 1. 收录看三样可核验物：PR 链接、merge commit、对方仓库里真实存在的文件与测试；不看「对方说了什么好话」。
 2. 引用数字必须能指回出处：56.5% 是 807/1,429，不是「2,099 条里 56.5%」——2,099 是目录行数，两个分母不能混。
 3. 明确写「收录 ≠ 认证」，并写清对方复现的边界（适配器行为，不是扫描器输出）。
@@ -784,6 +803,7 @@ v3.3.20 发布后回头审 `check-draft-baseline.cjs`：promote 先按 `releases
 把「round-trip 通过」当成「两侧一致」。自洽测试测的是实现跟自己的另一次调用是否相同，任何自洽的错误实现都能通过。而 0.1.0 那类缺陷——两端各算一份 K、各自自洽、彼此不等——恰好整整齐齐地从这种测试里穿过去。
 
 **判据**
+
 1. 断言必须落在「实现 ↔ 规范」或「实现 ↔ 另一端」，不能只落在「实现 ↔ 同一个实现」。加密库的最低要求是：`encapsulate().sharedSecret === decapsulate()`，这一条比十次确定性重复更有价值。
 2. 调用约定要用负向断言钉住：反向参数必须抛错并点名字段（本次为 `RangeError` 且消息含 `secretKey`），否则下一个包装器会静默换序，返回一个错误但长度正确的密钥。
 3. 注释里的「符合规范」如果没被断言覆盖，它就是未验证声明，不是证据。
@@ -800,6 +820,7 @@ PR [#802](https://github.com/Lennonhaha/fibemate/pull/802)（merge `8e581d3`）�
 第一反应是「把 `ssl_ciphers` 里的 PQ 套件排到前面」。这在 TLS 1.3 下不会产生任何效果：cipher suite 决定的是记录层 AEAD 与 HKDF，密钥交换由 supported_groups / key_share 决定。
 
 **判据**
+
 1. 想改密钥交换，改的是 `ssl_ecdh_curve`（或等价的 group 配置），不是 `ssl_ciphers`。
 2. 「配置里有」与「握手用了」是两件事；判据只能是 `s_client` 的协商结果、抓包，或终止器的 `$ssl_curve` 计数。
 3. 判断线上能力要看 **TLS 终止器**链的密码库版本，不是应用进程自带的那个。

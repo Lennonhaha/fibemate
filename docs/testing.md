@@ -26,6 +26,7 @@ pip install pre-commit && pre-commit install
 ```
 
 自动执行:
+
 - 文件清理 (行尾空格、换行、大文件拦截)
 - 私钥/凭证检测
 - ESLint 静态分析
@@ -127,11 +128,13 @@ pip install pre-commit && pre-commit install
 ### ML-KEM-768 单元用例
 
 **冒烟用例** (pre-commit/PR):
+
 1. 密钥生成校验 pk=1184B, sk=2400B
 2. encaps/decaps 往返 ss 一致性
 3. 多次封装产出不同密文 (非确定性)
 
 **完整回归** (Nightly):
+
 1. NIST FIPS 203 KAT 向量批量比对
 2. 固定种子确定性输出固定二进制
 3. 跨密钥解密行为合规 (不崩溃，不抛异常)

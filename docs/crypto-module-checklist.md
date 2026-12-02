@@ -22,6 +22,7 @@
 ## 各模块 API 详细
 
 ### 1. SM2EC (sm2-ec-browser.js)
+
 暴露: `window.SM2EC` (global, 12KB, BigInt + Jacobian + wNAF, TVLA-masked)
 
 ```text
@@ -38,6 +39,7 @@ SM2EC.selftest()                 → { nPassed, nFailed, total }
 RN 适配: `crypto.getRandomValues` → `react-native-get-random-values`
 
 ### 2. SM3Hash (sm3-browser.js)
+
 暴露: `window.SM3Hash` (global, 8KB, 纯 JS)
 
 ```text
@@ -49,6 +51,7 @@ SM3Hash.digestHex(message) → hex (alias)
 RN 适配: 纯 JS, 零依赖, 直接复用 ✅
 
 ### 3. SM4GCM (sm4-browser.js)
+
 暴露: `window.SM4GCM` (global, 15KB, 纯 JS + GCM)
 
 ```text
@@ -60,6 +63,7 @@ SM4GCM.decrypt(keyHex, cipherHex, ivHex, tagHex, aad?)       → plaintext
 RN 适配: 纯 JS 实现, 直接复用 ✅ (Web Crypto 仅作为优化选项)
 
 ### 4. SM2 (sm2-bridge.js)
+
 暴露: `window.SM2` (class, 10KB, async, SM2 上层封装)
 
 ```text
@@ -75,6 +79,7 @@ sm2.exportPublicKey(keyId)               → hex
 RN 适配: localStorage → AsyncStorage
 
 ### 5. MessageGM (message-gm.js)
+
 暴露: `window.MessageGM` (35KB, 消息级加解密引擎, 含 DR 会话)
 
 ```text
@@ -92,6 +97,7 @@ MessageGM.receiveMessage(envelope)                     → { peerId, text }
 RN 适配: IndexedDB → 存储层完全替换, SLH-DSA WASM → Worker 支持
 
 ### 6. PQC Hybrid Client (pqc-hybrid-client.js)
+
 暴露: 模块模式, 4KB
 
 ```text
@@ -103,6 +109,7 @@ deriveSessionKey(tlsSessionId, pqcSecret)       → CryptoKey
 RN 适配: fetch 原生可用, Web Crypto HKDF → polyfill 后直接可用
 
 ### 7. OPK Client (opk-client.js)
+
 暴露: `window.OPKClient` (class, 8KB)
 
 ```text

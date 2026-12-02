@@ -1,17 +1,20 @@
 # P0-01: TLS Path A 废弃代码清理 + VWZ 论文描述修正 — 执行总结
 
 ## 执行时间
+
 2026-07-19 17:15~17:25
 
 ## P0-01: TLS Path A 废弃代码清理
 
 ### 结论：代码层面已清干净
+
 - `src/tls-hybrid/` — 不存在
 - `scripts/tls-path-a/` — 不存在
 - `tls-hybrid/` — 不存在
 - `src/index.js`、`src/pqc-hybrid-server.js` 中无 Path A 残留
 
 ### 清理项目
+
 | 文件 | 操作 | 说明 |
 |------|------|------|
 | `src/flags.js` | 删除 `LEGACY_TLS` flag | 无任何消费者，死代码 |
@@ -37,6 +40,7 @@
 | vwz-148-report "Reduction proof" | 事实硬伤 | ✅ 已改为"VMQ-SPARSE analysis" |
 
 ### 修改文件
+
 | 文件 | 修改 |
 |------|------|
 | `README.md` | VWZ Publication 段落重写（已在 c79aeec + 98d2bdb）|
@@ -45,6 +49,7 @@
 | `README-current.md` | **删除**（UTF-16 LE 旧版，untracked） |
 
 ### 未修改（有 TSQ/R 签名的证据记录）
+
 - `www/docs/tsa/2026-07-10/manifest_20260710-vwz.json` — 含 TSR 签名，历史描述不可改
 
 ## 验证结果

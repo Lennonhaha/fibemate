@@ -15,6 +15,7 @@
 ## 本轮新增 8 份实现明细
 
 ### 工具类（可运行）
+
 - **03 viz-design-system**（组件库，非 CLI）：
   - `www/viz/lib/canvas-utils.js`（2657B）：roundRect/drawGrid/colorScale/LEVEL_COLORS/setupCanvas 五大函数
   - `www/viz/lib/viz-theme.css`（1087B）：11 个 CSS 变量（--bg/--card/--accent 等）+ toolbar/legend 组件样式
@@ -28,6 +29,7 @@
   - 新增：清单解析（parseManifest）、结果持久化（persist JSON）、迁移建议映射（MIGRATION_RULES 4 条）
 
 ### 产出文件类
+
 - **06 pqc-lens**（VS Code 插件源码）：
   - `tools/pqc-lens/`（package.json + tsconfig.json + src/rules.ts 21 条规则 + src/extension.ts Hover/Diagnostics/Sidebar 三功能）
   - TypeScript，需 npm install @types/vscode + typescript 后编译
@@ -39,19 +41,23 @@
   - `tools/pqc-desktop/`（package.json + main.js + preload.js + nav.html 16 节课程树 + IPC）
 
 ## 语法/结构自检
+
 - `_check-implementation.js`：13 个 JS/TS 文件 + 5 个 JSON 全部 OK
 - `_check-html-js.js`：pqctf.html + nav.html 内嵌 script 全部 OK
 
 ## 修复的 bug
+
 1. ntt-benchmark `generateReport` 引用未定义 `modulus` → 改为 `params.modulus`（首跑 2 失败，修复后 4/4）
 2. pqc-deploy require 路径 `../../server/` → `../../../server/`（MODULE_NOT_FOUND）
 
 ## 关键决策
+
 - 全部本地 workspace 保存，**未 commit 未 push**（守「推前询问」纪律）
 - 所有新工具均放 `tools/` 或 `www/viz/`、`docker/`，未污染核心 crypto 包
 - 06/09 为源码产出，实际编译需 npm install（TypeScript/electron），不在本轮执行
 
 ## 待办（用户侧 + 后续）
+
 - 全部改动 commit/push（需用户回「推」）
 - 用户确认删除范围 A/B/C（签名对比/决策树 HTML 仍在服务器）
 - nginx viz location 规则未加

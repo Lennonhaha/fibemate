@@ -52,6 +52,7 @@ FIBEMATE 已有 29 个可视化页面，但各自独立开发，缺乏统一的�
 │ 🏷️ 页面标题  │  [按钮] [▼下拉] │  [滑块] │ [链接→] │
 └────────────────────────────────────────────────────┘
 ```
+
 - 统一 `padding: 10px 16px; background: var(--card); border-bottom: 1px solid rgba(255,255,255,.06);`
 - 按钮：`background: var(--surf)` / 激活态：`var(--accent)`
 
@@ -71,6 +72,7 @@ FIBEMATE 已有 29 个可视化页面，但各自独立开发，缺乏统一的�
 │ ■ 方案B  800/s   │
 └──────────────────┘
 ```
+
 - `position: absolute; right: 12px; top: 8px;`
 - `background: rgba(15,15,24,.92); border-radius: 8px; padding: 8px 12px;`
 

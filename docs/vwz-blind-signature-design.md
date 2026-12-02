@@ -75,6 +75,7 @@ VWZ 签名算法隐含一个 3 轮 Σ-协议：
 VWZ 的验证方程：V·r ≡ pk + c·challenge_point (mod q)
 
 给定 c，可以：
+
 1. 随机选 r' ∈ F_q^M
 2. 计算 commit' = V·r' - c·challenge_point
 3. (commit', c, r') 通过验证 → HVZK ✅

@@ -59,11 +59,13 @@ H[i][j] = α_j^i
 C = { (u, u+v) : u ∈ C₁, v ∈ C₂ }
 
 在 VWZ 的上下文中：
+
 - U = Vandermonde 子空间（前 N 维中的活跃部分）
 - V = 偏移向量（sparse offset）
 - 签名 = U 部分 + V 部分的组合
 
 与 VWZ 的 (w₂, w₃) 结构的对应关系：
+
 ```text
 w₂ → U 分量（活跃 48 维）
 w₃ → V 分量（sparse offset）
@@ -111,6 +113,7 @@ w₃ → V 分量（sparse offset）
 ### 4.2 CFS 的代数攻击教训
 
 CFS 方案因代数结构攻击而实际参数远大于理论最优：
+
 - Faugère et al. (2010): 利用 Goppa 码的代数结构加速区分攻击
 - 高码率 Goppa 码的 SD 实例比随机码的 SD 弱得多
 

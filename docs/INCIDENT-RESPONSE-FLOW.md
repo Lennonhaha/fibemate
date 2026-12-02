@@ -52,6 +52,7 @@ flowchart TD
 ## 关键操作清单
 
 ### 🔴 Critical 事件
+
 - [ ] 确认事件真实性（要求 PoC）
 - [ ] 评估影响范围（受影响的包/版本/用户）
 - [ ] 在 GitHub Security Advisory 创建临时私有报告
@@ -67,6 +68,7 @@ flowchart TD
 - [ ] 事后复盘
 
 ### 🟠 High 事件
+
 - [ ] 确认并分类
 - [ ] 创建 GitHub Security Advisory
 - [ ] 评估是否需要立即修补或可放入下一发布窗口
@@ -74,6 +76,7 @@ flowchart TD
 - [ ] 公开披露
 
 ### 🟡 Medium / 🟢 Low 事件
+
 - [ ] 记录到 GitHub Issue
 - [ ] 排入正常发布周期
 - [ ] 修复后关闭

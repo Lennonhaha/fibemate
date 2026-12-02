@@ -21,6 +21,7 @@ Current pre-release: **v3.3-preview** — APIs may still change before v3.3.0 st
 These functions have stabilized field-tested interfaces. Breaking changes require a MAJOR bump.
 
 #### ML-KEM-768 (FIPS 203)
+
 | Export | Signature | Since |
 |:---|:---|:---|
 | `generateKeypair()` | `() => {publicKey: Buffer, secretKey: Buffer}` | v3.3 |
@@ -34,6 +35,7 @@ These functions have stabilized field-tested interfaces. Breaking changes requir
 | `sampleNTT(seed)` | `(seed: Buffer) => Int16Array` | v3.3 |
 
 #### SM2 (GB/T 32918)
+
 | Export | Signature | Since |
 |:---|:---|:---|
 | `sm2.generateKeyPair()` | `() => {publicKey: Buffer, privateKey: Buffer}` | v3.1 |
@@ -42,6 +44,7 @@ These functions have stabilized field-tested interfaces. Breaking changes requir
 | `sm2.encrypt(message, publicKey)` / `decrypt(...)` | standard SM2 encryption | v3.1 |
 
 #### SM3 / SM4
+
 | Export | Signature | Since |
 |:---|:---|:---|
 | `sm3.hash(data)` | `(data: Buffer) => Buffer` | v3.2 |

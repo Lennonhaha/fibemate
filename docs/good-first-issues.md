@@ -13,7 +13,9 @@
 **标签**：`good-first-issue` `refactor` `beginner-friendly`
 
 **做这件事**：
+
 1. 在 `packages/pqc-kem/src/params.json` 创建：
+
 ```json
 {
   "KYBER_N": 256,
@@ -24,10 +26,12 @@
   "KYBER_QHALF": 1664
 }
 ```
+
 2. `ml-kem-768.js` 顶部加 `const P = require('./params.json');`
 3. 把 L18 `const KYBER_N = 256` 改成 `const KYBER_N = P.KYBER_N`（同理 KYBER_Q、KYBER_K、KYBER_DU、KYBER_DV、KYBER_QHALF）
 
 **验收标准**：
+
 - `npm test` 通过（`packages/pqc-kem/test/` 下 34/34）
 - 其他文件（`hybrid.js`）只需 import 路径不变，不感知 params.json 的存在
 
@@ -56,23 +60,31 @@
 **标签**：`good-first-issue` `refactor` `architecture`
 
 **做这件事**：
+
 1. 创建 `packages/pqc-kem/src/kem-interface.js`：
+
 ```js
 // 定义 KEM 抽象接口
 // 当前实现：ML-KEM-768，未来可替换为 ML-KEM-1024 或 X25519MLKEM768
 module.exports = { generateKeypair, encapsulate, decapsulate, sha3_256 };
 ```
+
 2. `hybrid.js` L9 把
+
 ```js
 const { generateKeypair, encapsulate, decapsulate, sha3_256 } = require('./ml-kem-768');
 ```
+
 改为
+
 ```js
 const { generateKeypair, encapsulate, decapsulate, sha3_256 } = require('./kem-interface');
 ```
+
 3. 保证 `kem-interface.js` 签名与 `ml-kem-768.js` 兼容，`hybrid.js` 无需其他改动。
 
 **验收标准**：
+
 - `npm test` 全绿
 - hybrid KEM 握手 roundtrip 正常（`node test/test-fibemate.js`）
 - 新算法（如 ML-KEM-1024）只需修改 `kem-interface.js` 一行 require 即可替换
@@ -88,6 +100,7 @@ const { generateKeypair, encapsulate, decapsulate, sha3_256 } = require('./kem-i
 **标签**：`good-first-issue` `test` `cryptography`
 
 **做这件事**：当前 SM4 KAT 30/30 通过，但仅覆盖 ECB 模式。需要：
+
 1. 从 GB/T 32907 附录下载官方 GCM 向量
 2. 创建 `packages/pqc-kem/test/sm4-gcm-kat.json`
 3. 在 `ci-gm-sm4.cjs` 中新增 GCM 模式测试（encrypt/decrypt/authTag 三输出）
@@ -117,6 +130,7 @@ const { generateKeypair, encapsulate, decapsulate, sha3_256 } = require('./kem-i
 **标签**：`good-first-issue` `ci` `visualization`
 
 **做这件事**：
+
 1. 将 `scripts/update-cars-v2.js`（CARS 评分更新脚本）集成到 CI 中
 2. 每次 push 自动重新计算 CARS 评分
 3. 如果评分下降 ≥3 分，CI 警告（非阻断）

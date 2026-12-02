@@ -7,6 +7,7 @@
 **决策**：fibemate.link 未备案，被阿里云 ICP 备案墙拦截（外网 TLS 握手 RST），放弃该域名，全站只保留 fibemate.net。
 
 **改动的对外发布文件（10 个，+15/-15）**：
+
 - www/index.html、www/docs/index.html — slogan「written in the whois record of fibemate.link」→ .net
 - www/disclaimer.html / disclaimer-en.html — 域名列表删 .link
 - www/docs/FIBEMATE-STATUS-20260527.md — 域名表删备用域名
@@ -17,6 +18,7 @@
 - www/docs/API.html — 3 处示例邮箱 alice@fibemate.link → .net
 
 **保留不动（历史记录/备份，非对外发布）**：
+
 - 事故记录、证书路径、renewal 待办（事实陈述，不改）
 - www/index.html.*.bak / .webapp 等历史备份文件
 - pqc-deployment-checker/（整个目录被 .gitignore 忽略，本地副本不随 git）
@@ -30,6 +32,7 @@
 **1. js/overwritten-property 26 条 — migration-priority.html 24 条 + nexus-community.js 2 条**
 
 migration-priority.html 的每个算法对象里 `directFiles` 和 `indirectFiles` 被写两次：
+
 ```js
 directFiles: 71,        // 数字（新格式）
 indirectFiles: 32,
@@ -37,6 +40,7 @@ indirectFiles: 32,
 directFiles: [],        // 空数组（旧格式残留，覆盖了上面的数字）
 indirectFiles: []
 ```
+
 历史重构残留：旧版用「文件名数组」，新版改成「数字」，但旧两行没删。前端 L491 `a.directFiles = bd.directFiles || []` 实际拿到的是空数组 `[]`（旧行覆盖），导致文件数显示丢失。共 12 个算法对象受影响。
 
 **注意**：这是静态对象字面量重复属性，CodeQL 报 error 是对的，但「运行时影响」有限——L491 会用 BLOOM_DATA 重新赋值覆盖。需清理 12 处重复的 `directFiles: [], indirectFiles: []` 行（保数字，删空数组）。

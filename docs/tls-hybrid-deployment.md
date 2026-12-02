@@ -130,6 +130,7 @@ openssl list -kem-algorithms -provider oqsprovider -provider default | grep X255
 ```
 
 预期输出：
+
 ```text
 X25519MLKEM768 @ oqsprovider
 ```
@@ -166,6 +167,7 @@ Groups = X25519MLKEM768:prime256v1:x25519
 ```
 
 **关键说明**：
+
 - `Groups` 中 `X25519MLKEM768` 在最前面，服务器优先协商混合组
 - `prime256v1` 和 `x25519` 作为降级选项，确保不兼容客户端可用
 - Nginx **不在** `ssl_ecdh_curve` 中指定曲线，完全由 openssl.cnf 控制
@@ -179,6 +181,7 @@ Environment=LD_LIBRARY_PATH=/opt/oqs/liboqs-install/lib
 ```
 
 **为什么用 systemd override 而非 nginx.conf？**
+
 - Nginx 不直接支持加载自定义 OpenSSL 配置文件
 - 通过环境变量 `OPENSSL_CONF` 注入，OpenSSL 全局生效
 - 需要 `systemctl daemon-reload && systemctl restart nginx` 生效
@@ -225,6 +228,7 @@ echo "" | openssl s_client -servername fibemate.net -connect 127.0.0.1:8443 \
 ```
 
 **预期输出**：
+
 ```text
 Server Temp Key: X25519, 253 bits
 Cipher    : TLS_AES_256_GCM_SHA384

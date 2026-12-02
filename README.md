@@ -120,12 +120,14 @@ FIBEMATE brings together several engineering dimensions that are typically addre
 ## 🎯 Target Application Scenarios & Audience
 
 **Who is FIBEMATE for?**
+
 - **Cryptographic Engineers & Security Architects:** Evaluating PQC migration strategies, TLS hybrid key exchange, and performance trade-offs.
 - **Hardware & Embedded Developers:** Exploring FPGA acceleration for lattice-based cryptography and NTT optimizations.
 - **Academic Researchers & Students:** A tangible platform for studying PQC integration, side-channel analysis, and formal verification.
 - **Compliance & Standards Bodies:** A reference implementation for evaluating hybrid schemes (e.g., SM2+ML-KEM, IANA #4590).
 
 **Key Application Scenarios:**
+
 - **Educational Platform:** A demonstrative tool for teaching modern cryptography and hardware-software co-design.
 - **TLS 1.3 Migration Testbed:** A sandbox environment for testing and verifying hybrid PQC handshake protocols.
 - **Hardware-Software Co-Design Research:** A platform for optimizing NTT and lattice-based operations on programmable logic.
@@ -312,6 +314,7 @@ All measurements on the above environment. Single-run average over 10,000 rounds
 | Python | ≥ 3.8 | Required by node-gyp |
 
 Optional but tested:
+
 - Rust ≥ 1.70 (WebAssembly / wasm-pack)
 - OpenSSL ≥ 3.0
 - Vivado 2023+ (FPGA RTL)
@@ -345,6 +348,7 @@ node -e "const pk = require('.'); console.log('Backend:', pk.usingNative ? 'C NA
 ```
 
 **Troubleshooting:** If `usingNative` is `false`, confirm:
+
 - C++17 compiler is in `PATH`
 - Python 3.x is in `PATH` (node-gyp requirement)
 - On Windows: Visual Studio Build Tools or MSVC 2019+
@@ -536,7 +540,6 @@ rop: ≈2^143.8, red: ≈2^143.8, δ: 1.003941, β: 406, d: 998, tag: usvp
 
 > 📄 Full analysis: [docs/ml-kem-security-estimate.md](www/docs/ml-kem-security-estimate.md)
 
-
 ### Known Limitations
 
 - No formal security reduction to standard lattice assumptions
@@ -574,6 +577,7 @@ rop: ≈2^143.8, red: ≈2^143.8, δ: 1.003941, β: 406, d: 998, tag: usvp
 FIBEMATE's ML-KEM-768 implementation uses **NTT-domain** coefficient representation, fully compliant with NIST FIPS 203 (§4.3). All cryptographic primitives (NTT, BaseCaseMultiply, compress/decompress, byteEncode/Decode, cbd2, sampleNTT) have been byte-level verified against independent reference implementations.
 
 **Verification status:**
+
 - ✅ NIST FIPS 203 compatible (NTT domain)
 - ✅ Cross-validated with independent implementations: 200/200 both directions
 - ✅ Cross-validated against FIPS 203 reference: 10,000/10,000 both directions
@@ -582,10 +586,12 @@ FIBEMATE's ML-KEM-768 implementation uses **NTT-domain** coefficient representat
 - ✅ All primitives byte-level verified
 
 **Interoperability:**
+
 - ✅ Compatible wire format with NIST FIPS 203 reference implementation
 - ✅ Cross-validated with multiple independent implementations
 
 **Design decisions:**
+
 - NTT domain throughout (aligns with FIPS 203 standard)
 - polyMulNTT uses BaseCaseMultiply with `ZETAS[64+⌊i/2⌋]`
 - s and t stored in NTT domain (byteEncoded₁₂), reducing repeated transforms

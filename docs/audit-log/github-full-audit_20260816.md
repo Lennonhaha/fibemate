@@ -39,6 +39,7 @@
 **性质**：从 initial commit（07-06）就一直是坏文件，非后来覆盖。`evidence/tvla/` 4 个是 07-07 从 initial commit 复制恢复的同一批坏文件。
 
 **原始文件状态**（.tsr 对应的源文件）：
+
 - 存在：`evidence/tvla/tvla-9of9-corrected-report.json` (1190B)、`evidence/tvla/tvla-9of9-summary.md` (8249B)、`www/docs/tvla/ml-kem-768/tvla-9of9-corrected-report.json` (1185B)
 - 缺失：`tvla-defense-for-reviewers.md`、`tvla-experiment-5-polyMul-attack-verification.json`（两处均缺失）
 
@@ -76,6 +77,7 @@
 ## 五、审计方法
 
 全部通过 node 脚本字节级扫描（规避 PowerShell 转义/编码坑）：
+
 - 文件名：`git -c core.quotepath=false ls-files` + 引号/空格/控制字符检测
 - 编码：U+FFFD / NUL / `TextDecoder fatal` 三重检测
 - JSON：`JSON.parse` 全量校验

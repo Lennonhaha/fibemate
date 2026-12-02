@@ -29,6 +29,7 @@
 | ML-KEM-1024 (Noble) | N=10,000 | 4.5 | — | ✅ 3/3 PASS |
 
 **缺口**：
+
 - ML-KEM-768 TVLA 未完成（仅 1024 做了）
 - ML-DSA / SLH-DSA 无 TVLA
 - FPGA 物理侧信道未测（EQP CH340G 5V/FPGA 3.3V 不兼容，待换 CP2102/FT232）
@@ -56,6 +57,7 @@
 | OpenSSF Scorecard | 5.2/10（Bronze），Scorecard + Repolinter workflows enabled |
 
 **缺口**：
+
 - 无密码学专用 SAST（如 semgrep + crypto rules）
 - Scripts/ 目录有 160 ESLint 问题（未纳入 CI scope）
 

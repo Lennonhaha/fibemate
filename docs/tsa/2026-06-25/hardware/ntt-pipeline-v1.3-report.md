@@ -21,6 +21,7 @@
 Forward 7 级共 127 个 group, 每 group 有独立的 feed→drain→flush 段。
 
 阶段分解 (Forward):
+
 - Stage 1 (len=128, 1 group): 775 cycles
 - Stage 2 (len=64, 2 groups): 782 cycles
 - Stage 3 (len=32, 4 groups): 796 cycles
@@ -33,6 +34,7 @@ Forward 7 级共 127 个 group, 每 group 有独立的 feed→drain→flush 段�
 ## 进一步优化路径 (Stage 2)
 
 若实现 **group 间流水重叠** (feed group N+1 与 flush group N 并行):
+
 - 理论周期: 4×254 + 7×7 = **1,065** → **11.8× 加速 vs 原版**
 - 需要: 双 FIFO ping-pong 或 feed/flush 独立指针
 - 估时: ~3h (修改 PS_DRAIN/PS_FLUSH 并行化 + 双 FIFO bank)

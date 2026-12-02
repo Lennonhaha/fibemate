@@ -18,6 +18,7 @@ However, **AI does not count as an independent contributor** under OpenSSF Best 
 | Decision-making | Analyze, advise, simulate discussion | Assume legal liability for security decisions |
 
 OpenSSF's "multiple contributors" requirement centers on:
+
 - **Human identity** (distinct organizations / natural persons)
 - **Bus Factor > 1** (no single point of failure)
 - **Legal traceability** (CLA, signed commits, real identity)
@@ -96,10 +97,12 @@ This satisfies a prerequisite for reproducible builds and future OSS-Fuzz integr
 Per OpenSSF, satisfying Silver "multiple contributors" can be achieved via:
 
 ### 1. Non-Security Contributions (Countable)
+
 - External developer submits doc fixes, test cases, CI improvements, non-crypto refactors
 - Student/intern submits PR under DCO guidance
 
 ### 2. Security-Related Review (Requires Human)
+
 - Invite OQS/liboqs community member to review an ML-KEM/SM2 PR
 - Invite domestic PQC researcher (e.g., Tongsuo team) for informal KDF/TVLA review
 
@@ -107,6 +110,7 @@ Per OpenSSF, satisfying Silver "multiple contributors" can be achieved via:
 > Project page 13695 justifications must accurately describe contributor structure.
 
 ### Immediate Actions (Post 2026-08-31 Open Source)
+
 - [ ] Invite ≥1 external human contributor for non-security PR (docs/tests)
 - [ ] Invite ≥1 cryptographer reviewer for core algorithm PR review
 - [ ] Update CONTRIBUTING.md to distinguish "AI-assisted" vs. "human contributor" roles

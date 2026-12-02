@@ -40,6 +40,7 @@
 ### TVLA 实测
 
 在服务器重新运行 `scripts/tvla-mlkem-1024.mjs`：
+
 - ML-KEM-1024 keygen：|t| = 0.13 → PASS
 - ML-KEM-1024 encapsulate：|t| = 0.37 → PASS
 - ML-KEM-1024 decapsulate：|t| = 0.08 → PASS

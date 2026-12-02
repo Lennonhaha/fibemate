@@ -8,6 +8,7 @@
 ## 一、知乎 — 「后量子密码学全栈工程：从浏览器到 FPGA，一个人的两年实践」
 
 ### 配图建议
+
 - 首页截图（fibemate.net）
 - FPGA Vivado 时序报告截图
 - TLA+ TLC 输出截图（7 invariants · 0 violations）
@@ -102,6 +103,7 @@
 ---
 
 ### 路线图
+
 |:---|:---|
 | 2026-08-20 | 编译期隔离实验性模块（Feature Flag） |
 | 2026-08-25 | ML-KEM 交叉验证 CI 门禁就绪 |
@@ -129,10 +131,12 @@
 ## 二、掘金 — 「一个人的后量子密码全栈：从写代码到 TLA+ 形式化证明」
 
 ### 封面建议
+
 - FIBEMATE 架构图（浏览器 → Node.js → FPGA）
 - ML-KEM KAT 测试通过截图
 
 ### 标签
+
 `后量子密码学` `JavaScript` `FPGA` `TLA+` `开源`
 
 ---
@@ -162,6 +166,7 @@ fibemate/
 ### 技术亮点
 
 #### 1. ML-KEM-768 全 NTT 域实现
+
 ```javascript
 // FIPS 203 §4.3 — NTT domain keygen + encaps + decaps
 const kp = generateKeypair();       // 1184B pk, 2400B sk
@@ -174,16 +179,19 @@ const ss = decapsulate(kp.secretKey, enc.ciphertext);
 - cross-validated: noble 10K/10K + liboqs (C) 10K/10K ✅
 
 #### 2. SM2 国密全栈
+
 - GB/T 32918 签名 + 加密
 - 标量掩码防 SPA：`k' = k + r·N`（64 位随机 r）
 - 软件 TVLA N=10,000，36/36 PASS
 
 #### 3. FPGA NTT 加速器
+
 - Artix-7 35T (Xilinx)
 - 256×256 NTT roundtrip — 行为模型 43/43 PASS
 - WNS 9.755ns @ 50MHz
 
 #### 4. TLA+ 形式化验证
+
 ```text
 TLC: 101,467 states · 26,115 distinct · 7 invariants · 0 violations
 ```
@@ -191,6 +199,7 @@ TLC: 101,467 states · 26,115 distinct · 7 invariants · 0 violations
 建模的是握手协议（Path C-2），不是格数学本身——但全协议行为空间已经穷举验证。
 
 #### 5. 时间戳全链存证
+
 ```text
 lg-001~lg-100: DigiCert + FreeTSA 双源 RFC 3161 时间戳
 ```
@@ -239,9 +248,11 @@ node -e "
 ## 三、V2EX
 
 ### 节点
+
 `/go/programmer` 或 `/go/opensource`
 
 ### 标题
+
 **FIBEMATE v3.3.0 开源 — 一个人用两年实现的后量子密码全栈工程平台**
 
 ### 正文
@@ -281,9 +292,11 @@ node -e "
 ## 四、开源中国
 
 ### 发布分类
+
 `软件发布` / `开源推荐`
 
 ### 标题
+
 **FIBEMATE v3.3.0 发布：后量子密码学全栈工程验证平台正式开源**
 
 ### 正文

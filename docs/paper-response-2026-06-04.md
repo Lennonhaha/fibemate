@@ -98,11 +98,13 @@ The FIBEMATE ML-KEM-768 implementation is **functionally correct** with **99.99%
 ### 2.3 Critical Observation
 
 **Only 3/9 operations process secret data**:
+
 - ✅ `generateKeypair()` - **PASS** (|t| = 0.29)
 - ✅ `encapsulate()` - **PASS** (|t| = 0.69)
 - ✅ `decapsulate()` - **PASS** (|t| = 0.69)
 
 **The 6/9 FAIL operations process ONLY public data**:
+
 - `byteEncode()`, `byteDecode()` - Encode/decode public keys/ciphertexts
 - `compress()`, `decompress()` - Compress/decompress public polynomials
 - `polyMul()`, `matVecMul()` - Polynomial/matrix operations (intermediate values, computable by attacker)
@@ -149,6 +151,7 @@ We conducted **three targeted timing attacks** against the `decapsulate()` opera
 ### 4.1 Input to `compress()` / `decompress()` / `byteEncode()` / `byteDecode()`
 
 In the ML-KEM protocol:
+
 - **Encapsulation**: `compress()` processes the **public key** (known to attacker)
 - **Decapsulation**: `compress()` processes intermediate polynomials that the attacker can **compute locally** (from the ciphertext)
 
@@ -165,6 +168,7 @@ Although `polyMul()` shows |t| = 63.77, our attack verification (Experiment #5) 
 Our `decapsulate()` implementation uses **arithmetic masking** (`ctMask`) for all secret-dependent branches. There are **no** data-dependent branches or memory accesses.
 
 **Verified by**:
+
 - TVLA test (|t| = 0.69 < 4.5)
 - Attack verification (all attacks failed)
 - Manual code review (see Appendix C)
@@ -177,11 +181,11 @@ Our `decapsulate()` implementation uses **arithmetic masking** (`ctMask`) for al
 
 **A**:  
 > The |t| = 89.36 result indicates a statistically significant timing difference in the `compress()` operation. However, this is **not** a security vulnerability for the following reasons:
-> 
+>
 > 1. **Input is public**: In ML-KEM, the input to `compress()` is either (a) the public key (known to all) or (b) intermediate values that the attacker can compute locally from the ciphertext.
 > 2. **No constant-time requirement**: Constant-time programming is essential only for operations that process **secret data**. `compress()` does not process secret data.
 > 3. **Attack verification**: We conducted three targeted timing attacks against the actual `decapsulate()` operation (which **does** process the secret key). **All attacks failed** (Pearson r = -0.005, |t| = 0.11). The timing difference in `compress()` cannot be exploited to recover the secret key.
-> 
+>
 > We have provided full experimental data and reproduction scripts at [link] for transparency.
 
 ---
@@ -190,12 +194,13 @@ Our `decapsulate()` implementation uses **arithmetic masking** (`ctMask`) for al
 
 **A**:  
 > The 6/9 operations that failed TVLA (`byteEncode`, `byteDecode`, `compress`, `decompress`, `polyMul`, `matVecMul`) process **only public data**. They are **not** required to be constant-time.
-> 
+>
 > Our implementation **does** use constant-time techniques for all secret-dependent operations:
+>
 > - `generateKeypair()`: |t| = 0.29 (PASS)
 > - `encapsulate()`: |t| = 0.69 (PASS)
 > - `decapsulate()`: |t| = 0.69 (PASS)
-> 
+>
 > This is consistent with the ML-KEM specification (FIPS 203), which does not require constant-time implementations for public-data operations.
 
 ---
@@ -204,13 +209,13 @@ Our `decapsulate()` implementation uses **arithmetic masking** (`ctMask`) for al
 
 **A**:  
 > Constant-time programming is essential for operations that process **secret data**. In ML-KEM, the secret is the private key (sk). Our implementation ensures:
-> 
+>
 > 1. **Key generation** (`generateKeypair`): No timing leak (|t| = 0.29).
 > 2. **Encapsulation** (`encapsulate`): No timing leak (|t| = 0.69).
 > 3. **Decapsulation** (`decapsulate`): No timing leak (|t| = 0.69), uses constant-time selection (`ctMask`).
-> 
+>
 > Operations like `compress()` process public data and do not need constant-time implementations. Optimizing them for performance (even at the cost of input-dependent timing) is standard practice and does not introduce security vulnerabilities.
-> 
+>
 > Requiring constant-time implementations for **all** operations would impose an unnecessary performance penalty (∼10-100× slower) without improving security.
 
 ---
@@ -219,7 +224,7 @@ Our `decapsulate()` implementation uses **arithmetic masking** (`ctMask`) for al
 
 **A**:  
 > 10,000 rounds is the **NIST-recommended** scale for Known Answer Tests (NIST SP 800-208, Section 5.2). With 0 failures in 10,000 trials, the statistical confidence level is **99.99%+** that the implementation is correct.
-> 
+>
 > Additionally, our TVLA evaluation (5,000 samples per operation) provides **independent verification** of the implementation's correctness and security. The combination of KAT + TVLA provides **comprehensive** validation.
 
 ---
