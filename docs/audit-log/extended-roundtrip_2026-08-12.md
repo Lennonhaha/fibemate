@@ -16,7 +16,7 @@
 | 16K   | PASS   | 143.0     | 102.8     | 0.06 |
 | 64K   | PASS   | 418.9     | 459.3     | 0.07 |
 | 256K  | PASS   | 1825.6    | 2153.4    | 0.06 |
-| 100K  | PASS   | roundtrip verifed ✅ ||
+| 100K  | PASS   | roundtrip verifed ✅ | | |
 
 - 吞吐 ~0.06 MB/s (纯 Python 模拟, 非真实 Rust/WASM 性能)
 - 性能瓶颈: Python 逐层 Fisher-Yates O(n²) 排列

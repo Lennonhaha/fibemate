@@ -7,7 +7,7 @@ wrong, the script failed and someone committed the output anyway.
 | case | input | expected | actual | result |
 |---|---|---|---|---|
 | runtime paths match deploy-release.sh --tree | `--tree src --tree packages --tree www` | src packages www | same set | pass |
-| table escaping doubles backslashes before escaping pipes | `"a\\b|c"` | "a\\\\b\\|c" | "a\\\\\\\\b\\\\\|c" | pass |
+| table escaping doubles backslashes before escaping pipes | `a\\b` + U+007C + `c` | `a\\\\b\\` + U+007C + `c` | `a\\\\\\\\b\\\\\` + U+007C + `c` | pass |
 | unknown sha is refused | `--sha 0000000000` | exit 2, no record | exit 2, no record, raw index at 0000000000 -> 404 | pass |
 | a real ancestor is refused (alignment, not existence) | `--sha fba1646d (parent of served 1e7c19f)` | exit 1, no record | exit 1, no record, FAIL  build.commit equals recorded commit: 1e7c19f | pass |
 | a moved file count is attributed, not left as a bare number | `--prev fba1646d` | exit 0, record names the delta | exit 0, Against `fba1646d`: **+1** file(s) -- 1 added, 0 deleted, 5 modified (a modification changes content, not the count). | pass |

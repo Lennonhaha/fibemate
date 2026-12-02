@@ -344,7 +344,7 @@ tokens that look like polynomial data: none
 | 公共输入的拒绝（HashToPoint） | 1 | 1781 | 输入是 nonce‖msg，公共 |
 | 缓冲状态 | 1 | 1840 | 计数器状态 |
 | 秘密导出 + 随机化的早退 | 3 | 1925（`if (w !== bz)`）、1949（`for (;;)`）、1956（`if (this.berExp(…))`） | 属 T3：源码注释自述该循环「does not need to be done in constant-time」 |
-| 非法密钥 fail-loud | 2 | 1749（`gi < -127 || gi > 127`）、2070（`sigmaPrime ∈ [σmin, σmax]`） | 合法密钥之间不改变路径 |
+| 非法密钥 fail-loud | 2 | 1749（`gi < -127 \|\| gi > 127`）、2070（`sigmaPrime ∈ [σmin, σmax]`） | 合法密钥之间不改变路径 |
 | 拒绝循环（T1） | 3 | 2151（`while (true)`）、2173（`sqn <= L2BOUND`）、2178（`s2comp.length > maxLen`） | 已由 §6.6 的计数器测量覆盖 |
 
 **21 个下标表达式的 token 集合是 `{hn, i, j, logn, pos, this, u}`。** 没有一个是系数、Gram 元或采样结果——也就是说，**整条签名路径上不存在 `table[secret[i]]` 这种写法**，不只是 FFT 段。

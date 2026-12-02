@@ -76,9 +76,9 @@ We designed three sub-experiments to understand the `compress()` timing behavior
 
 | Sub-exp | Question | Method | Result |
 |---------|----------|--------|--------|
-| A | Does |t| change with input distribution? | |t| = 123–139 (extreme) |
+| A | Does \|t\| change with input distribution? | | \|t\| = 123–139 (extreme) |
 | B | Is timing correlated with input values? | Pearson(T, x) = -0.2248 | Significant negative correlation |
-| C | Does output Hamming weight affect timing? | |t| = 0.66 | Not significant |
+| C | Does output Hamming weight affect timing? | \|t\| = 0.66 | Not significant |
 
 **Key observation**:
 
