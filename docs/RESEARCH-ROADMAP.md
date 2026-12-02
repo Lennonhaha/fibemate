@@ -162,8 +162,8 @@
 | Phase 0 | 工具链验证：AssemblyScript 0.28 → WASM 979B → Node.js 加载 | ✅ 2026-08-05 |
 | Phase 1 | 曲线参数 + 模运算：addMod / subMod / mulMod / invMod（Fermat） | ⏳ Q3 2026 |
 | Phase 2 | 点运算：Montgomery Ladder 点乘（恒定时间） | ⏳ Q3 2026 |
-| Phase 3 | 签名集成：SM2 签名（e || r || s 格式） | ⏳ Q4 2026 |
-| Phase 4 | TVLA 验证：目标 |t| < 4.5（1-4阶矩全 PASS） | ⏳ Q4 2026 |
+| Phase 3 | 签名集成：SM2 签名（e \|\| r \|\| s 格式） | ⏳ Q4 2026 |
+| Phase 4 | TVLA 验证：目标 \|t\| < 4.5（1-4阶矩全 PASS） | ⏳ Q4 2026 |
 
 **技术选型**：AssemblyScript（TS 子集 → WASM），相比 Emscripten 无大下载、编译快、WASM 输出小。
 
