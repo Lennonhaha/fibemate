@@ -15,7 +15,7 @@
 定位 4 处 U+FFFD，全部是**故意示例，不是损坏**：
 
 - L10: `U+FFFD（\uFFFD）替换符` — 文档正文举例展示乱码符号
-- L11: `被损坏成 `\uFFFD?`` — 举例展示「吞换行」乱码形态
+- L11: `被损坏成 `\uFFFD?`` — 举例展示「吞换行」乱码形态 <!-- markdownlint-disable-line MD038 -->
 - L40/L63: `/锟斤拷|\uFFFD{2,}|/` — 引用检测正则（豁免正则命中）
 
 **根因**：check-encoding.cjs 的 U+FFFD 豁免正则 `/(hasGarbage|锟斤拷|garbled|乱码|detect.*corrupt)/` 只命中 L40/L63（含「锟斤拷」），未命中 L10/L11（含「替换符/损坏」但不含豁免关键词）。

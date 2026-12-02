@@ -43,7 +43,7 @@ unverified lookup is preceded by the `return` statement.
 
 - L550: `const ADMIN_INVITE_CODE = process.env.ADMIN_INVITE_CODE || null;  // 无 env 时禁止保留ID注册（fail-closed）`
 - L568: `if (!ADMIN_INVITE_CODE) {`
-  - L569: `  return res.status(403).json({ error: '保留 ID 注册需要有效邀请码' });`
+  - L569: `  return res.status(403).json({ error: '保留 ID 注册需要有效邀请码' });` <!-- markdownlint-disable-line MD038 -->
   - L571: `const inviteCode = req.body.inviteCode;`
   - L572: `if (inviteCode !== ADMIN_INVITE_CODE) {`
 
