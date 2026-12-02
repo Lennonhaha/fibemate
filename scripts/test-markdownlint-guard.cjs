@@ -9,7 +9,7 @@
 // terminator the file list is consumed as rule names, the linter prints its
 // usage text, and `|| true` keeps the step green.
 //
-// Seven cases:
+// Nine cases:
 //   1. deep nesting is in scope  - docs/a/b/c/page.md must be linted
 //   2. a good tree exits 0       - the guard does not fail on clean input
 //   3. the workflow calls this   - no `2>/dev/null`, no `|| true` on the step
@@ -40,6 +40,7 @@ function tree(contents) {
   fs.writeFileSync(path.join(dir, 'README.md'), '# readme\n\nPlain paragraph.\n', 'utf8');
   fs.writeFileSync(path.join(dir, 'CONTRIBUTING.md'), '# contributing\n', 'utf8');
   fs.writeFileSync(path.join(dir, 'BUILD.md'), '# build\n', 'utf8');
+  fs.writeFileSync(path.join(dir, '.markdownlint.json'), fs.readFileSync(path.join(repo, '.markdownlint.json')));
   fs.writeFileSync(path.join(deep, 'page.md'), contents, 'utf8');
   return dir;
 }
@@ -149,5 +150,46 @@ function fakeLinter(name, body) {
   else bad('unparseable output exits 2', 'status=' + r.status + ' stderr=' + (r.stderr || '').slice(0, 160));
 }
 
-console.log(failed === 0 ? '\nmarkdownlint guard: 7/7 pass' : `\nmarkdownlint guard: ${failed} failure(s)`);
+// 8. The rule config is a precondition, not a nicety: without it MD024 would
+// flag every repeated section name and the only fix would be renaming headings.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-guard-nocfg-'));
+  fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'README.md'), '# readme\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'CONTRIBUTING.md'), '# contributing\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'BUILD.md'), '# build\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'docs', 'page.md'), '# page\n', 'utf8');
+  const r = spawnSync(process.execPath, [runner, '--root', dir], { encoding: 'utf8' });
+  if (r.status === 2 && /markdownlint\.json missing/.test(r.stderr)) ok('missing rule config exits 2');
+  else bad('missing rule config exits 2', 'status=' + r.status + ' stderr=' + (r.stderr || '').slice(0, 160));
+}
+
+// 9. Prove the config still has teeth: it only forgives repeats that sit under
+// different parents. The same heading twice under one parent must stay an error.
+{
+  const cfg = fs.readFileSync(path.join(repo, '.markdownlint.json'));
+  const build = (body) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-guard-md024-'));
+    const deep = path.join(dir, 'docs');
+    fs.mkdirSync(deep, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'README.md'), '# readme\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'CONTRIBUTING.md'), '# contributing\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'BUILD.md'), '# build\n', 'utf8');
+    fs.writeFileSync(path.join(dir, '.markdownlint.json'), cfg);
+    fs.writeFileSync(path.join(deep, 'page.md'), body, 'utf8');
+    return dir;
+  };
+  const okDir = build('## Parent one\n\n### Decision\n\ntext\n\n## Parent two\n\n### Decision\n\ntext\n');
+  const r1 = spawnSync(process.execPath, [runner, '--root', okDir, '--enforce'], { encoding: 'utf8' });
+  if (r1.status === 0) ok('repeats under different parents are allowed');
+  else bad('repeats under different parents are allowed', 'status=' + r1.status + ' out=' + (r1.stdout || '').split('\n')[0]);
+
+  const badDir = build('## Parent one\n\n### Decision\n\ntext\n\n### Decision\n\ntext\n');
+  const r2 = spawnSync(process.execPath, [runner, '--root', badDir, '--enforce'], { encoding: 'utf8' });
+  const out2 = `${r2.stdout || ''}${r2.stderr || ''}`;
+  if (r2.status === 1 && /MD024/.test(out2)) ok('repeats under the same parent still fail');
+  else bad('repeats under the same parent still fail', 'status=' + r2.status + ' out=' + out2.split('\n')[0]);
+}
+
+console.log(failed === 0 ? '\nmarkdownlint guard: 9/9 pass' : `\nmarkdownlint guard: ${failed} failure(s)`);
 process.exit(failed === 0 ? 0 : 1);

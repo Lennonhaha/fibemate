@@ -648,27 +648,27 @@ append 工具返回 `before=1364`，第一反应是「统计口径变了」，�
 
 二、测试覆盖
 
-5. 每个 adapter 三个最小用例：parse（多种类型 + 无行号的 occurrence）、注册表包含自己、版本解析（stub 子进程）。缺哪个，写清楚为什么缺。
-6. 新增 adapter 必须同时改 `test_all_adapters_registered` 的期望集合，否则「注册了」只是运行时事实，不是测试事实。
-7. 断言钉具体值（family / role / size / 行号），不要只断言「非空」。
+1. 每个 adapter 三个最小用例：parse（多种类型 + 无行号的 occurrence）、注册表包含自己、版本解析（stub 子进程）。缺哪个，写清楚为什么缺。
+1. 新增 adapter 必须同时改 `test_all_adapters_registered` 的期望集合，否则「注册了」只是运行时事实，不是测试事实。
+1. 断言钉具体值（family / role / size / 行号），不要只断言「非空」。
 
 三、编码安全
 
-8. 所有文本 I/O 显式 `encoding="utf-8"`。默认值随 locale 走，cp936 / cp1252 宿主会在别人机器上炸（`read_text()` 在 cp936 上遇 UTF-8 字节直接 `UnicodeDecodeError`）。
-9. 两类文本区别对待：**数据**（JSON / BOM）有固定编码契约 → 强制 UTF-8；**诊断**（编译器 / 扫描器消息）随环境变 → 保留本地编码或 `errors="replace"`，别为了整齐把它变成乱码。这一条决定了「哪些文件该改、哪些不该改」，不是风格问题。
-10. 跨运行时共享的文件（浏览器 bundle、CLI、容器产物）要分别在真实运行时里验；shim 提供的能力必须是生产里也存在的能力。
+1. 所有文本 I/O 显式 `encoding="utf-8"`。默认值随 locale 走，cp936 / cp1252 宿主会在别人机器上炸（`read_text()` 在 cp936 上遇 UTF-8 字节直接 `UnicodeDecodeError`）。
+1. 两类文本区别对待：**数据**（JSON / BOM）有固定编码契约 → 强制 UTF-8；**诊断**（编译器 / 扫描器消息）随环境变 → 保留本地编码或 `errors="replace"`，别为了整齐把它变成乱码。这一条决定了「哪些文件该改、哪些不该改」，不是风格问题。
+1. 跨运行时共享的文件（浏览器 bundle、CLI、容器产物）要分别在真实运行时里验；shim 提供的能力必须是生产里也存在的能力。
 
 四、文档一致性
 
-11. docstring 首行写明「针对哪个版本」，并与 scanner 的 CHANGELOG 对账；版本升了没对账 = 文档在撒谎。
-12. 行为描述必须能在代码里指到行（哪个函数、哪一行）；指不到的句子是承诺，不是描述。
-13. 删掉代码里不存在的 fallback 承诺（docstring 写了 `node --eval` 回退，代码里根本没有这条路径）。
+1. docstring 首行写明「针对哪个版本」，并与 scanner 的 CHANGELOG 对账；版本升了没对账 = 文档在撒谎。
+1. 行为描述必须能在代码里指到行（哪个函数、哪一行）；指不到的句子是承诺，不是描述。
+1. 删掉代码里不存在的 fallback 承诺（docstring 写了 `node --eval` 回退，代码里根本没有这条路径）。
 
 五、可复现性
 
-14. 提交的 run 必须能由第三方用同一条命令重跑：命令里带精确版本（`npx --yes pkg@1.2.3` / `uvx pkg@x.y.z`），并给出 tarball integrity；不依赖本机路径。
-15. 包管理器装的临时树对 `shutil.which` 不可见（npx / uvx），版本查询必须问同一个 spec，否则「pin 了版本」和「版本 unknown」会同时成立。
-16. 结果文件由谁的 generator 产出，提前说清；不要把自己的产物塞进对方的 `results/`。
+1. 提交的 run 必须能由第三方用同一条命令重跑：命令里带精确版本（`npx --yes pkg@1.2.3` / `uvx pkg@x.y.z`），并给出 tarball integrity；不依赖本机路径。
+1. 包管理器装的临时树对 `shutil.which` 不可见（npx / uvx），版本查询必须问同一个 spec，否则「pin 了版本」和「版本 unknown」会同时成立。
+1. 结果文件由谁的 generator 产出，提前说清；不要把自己的产物塞进对方的 `results/`。
 
 **正解**
 把这份清单当 PR 提交前的机械闸门，而不是记忆点：每条都要能贴出坐标（命令输出、测试名、文件行号、run 链接）。本次落点：`_version()` 四级回退（package.json → 命令自带 `cbom-tools` → PATH → pinned npx spec）、4 组新测试、docstring 改到 0.3.3、9 处文本 I/O 补 `encoding="utf-8"`、pin 到 `cbom-tools@0.3.3` + npm integrity。一句话：**「我测过了」不是判据，「在哪台机器、哪个版本、哪条路径上测过」才是。**

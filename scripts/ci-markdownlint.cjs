@@ -42,11 +42,23 @@ if (missing.length) {
 }
 const scope = EXPECTED_SCOPE.map((p) => path.join(root, p));
 
+// The rule config is not optional: without it, MD024 would flag every repeated
+// section name ("Decision" under two different parents) and the fix would be to
+// rename headings, which is a content change. Keep the config, and fail loudly
+// if it disappears rather than silently linting with different rules.
+const configPath = path.join(root, '.markdownlint.json');
+if (!fs.existsSync(configPath)) {
+  console.error('ci-markdownlint: .markdownlint.json missing under ' + root + '; refusing to lint with implicit rules');
+  process.exit(2);
+}
+
 // CI_MDLINT_BIN exists so the guard test can point this at a fake linter and
 // prove the failure paths below actually fire. Unset in CI, which uses npx.
 const bin = process.env.CI_MDLINT_BIN || '';
 const args = [
   ...(bin ? [] : ['--yes', 'markdownlint-cli@0.40.0']),
+  '--config',
+  configPath,
   '--disable',
   'MD013',
   'MD033',
