@@ -15,6 +15,13 @@ permissions:
 jobs:
   osv-scan:
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      # The config carries dated, written exceptions; without this flag the file
+      # is inert and the scan would report the same accepted risks again.
+      scan-args: |-
+        -r
+        --config=osv-scanner.toml
+        ./
     permissions:
       actions: read
       contents: read

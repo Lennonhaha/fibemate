@@ -1,0 +1,45 @@
+# OSV-Scanner configuration.
+#
+# An entry here is an accepted risk with a date on it, not a claim that the
+# package is safe. osv-scanner applies an ignore to the vulnerability and all of
+# its aliases, and stops applying it after effectiveUntil.
+
+[[IgnoredVulns]]
+id = "GHSA-25mm-r35j-6hgm"
+effectiveUntil = 2027-03-01
+reason = """
+node-tar's UnpackSync can hang after a failing entry (CVE-2026-140252). The
+only fixed release is tar 8.0.0, and tar cannot be upgraded here:
+
+  * tar arrives through devDependency @jazzer.js/core -> @jazzer.js/fuzzer ->
+    cmake-js 8.0.0, which declares tar ^7.5.6.
+  * cmake-js uses the stream API: `const extractor = tar.extract(options)` then
+    `gunzip.pipe(extractor)`. In tar 8, extract() returns a Promise, not a
+    stream, so the pipe throws `TypeError: dest.on is not a function`.
+  * Measured on 2026-12-02 with tar 8.0.5 installed through an npm override: the
+    exact cmake-js call shape fails with that TypeError. The override was
+    reverted, not shipped.
+  * 7.5.24 is the newest 7.x and is still inside the affected range.
+
+Impact while the exception lasts: a hostile tarball could hang a local or CI
+build that uses cmake-js. It is build-time only, never linked into the shipped
+server, and cmake-js downloads release archives from upstream rather than
+taking archives from untrusted sources.
+
+Review trigger: cmake-js shipping a tar 8 dependency, or @jazzer.js moving off
+cmake-js. Either one removes this entry instead of extending it.
+"""
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0173"
+effectiveUntil = 2027-03-01
+reason = """
+proc-macro-error2 is unmaintained, not vulnerable: the advisory carries no
+severity, no fixed version, and database_specific.informational = unmaintained.
+It reaches this repository only through wasm/mlkem-fips203/Cargo.lock, where
+hax-lib-macros 0.3.7 depends on it. hax is the extraction toolchain behind the
+formal-verification work; removing it to silence an informational advisory would
+remove the tool that produces the proofs.
+
+Review trigger: a hax release that no longer pulls proc-macro-error2.
+"""

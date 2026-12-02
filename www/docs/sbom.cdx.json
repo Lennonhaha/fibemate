@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:e5213dc3-8c5e-5a7e-4036-0bbea04e76f1",
+  "serialNumber": "urn:uuid:1ca74cd0-00f7-56de-3a41-8f5c2789c0e8",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -1500,6 +1500,20 @@
     },
     {
       "type": "library",
+      "bom-ref": "tar@7.5.24",
+      "name": "tar",
+      "version": "7.5.24",
+      "purl": "pkg:npm/tar@7.5.24",
+      "licenses": [
+        {
+          "license": {
+            "name": "BlueOak-1.0.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "which@6.0.1",
       "name": "which",
       "version": "6.0.1",
@@ -1508,6 +1522,20 @@
         {
           "license": {
             "name": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "yallist@5.0.0",
+      "name": "yallist",
+      "version": "5.0.0",
+      "purl": "pkg:npm/yallist@5.0.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BlueOak-1.0.0"
           }
         }
       ]
@@ -4146,34 +4174,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "tar@7.5.22",
-      "name": "tar",
-      "version": "7.5.22",
-      "purl": "pkg:npm/tar@7.5.22",
-      "licenses": [
-        {
-          "license": {
-            "name": "BlueOak-1.0.0"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "yallist@5.0.0",
-      "name": "yallist",
-      "version": "5.0.0",
-      "purl": "pkg:npm/yallist@5.0.0",
-      "licenses": [
-        {
-          "license": {
-            "name": "BlueOak-1.0.0"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "tmp@0.2.7",
       "name": "tmp",
       "version": "0.2.7",
@@ -4384,10 +4384,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "ws@8.21.3",
+      "bom-ref": "ws@8.23.1",
       "name": "ws",
-      "version": "8.21.3",
-      "purl": "pkg:npm/ws@8.21.3",
+      "version": "8.23.1",
+      "purl": "pkg:npm/ws@8.23.1",
       "licenses": [
         {
           "license": {
