@@ -13,6 +13,7 @@
 'use strict';
 
 const fs = require('fs');
+const { npmPurl } = require('./lib/purl.cjs');
 const crypto = require('crypto');
 
 const outFile = process.argv[2] || 'sbom.cdx.json';
@@ -30,7 +31,7 @@ components.push({
   'bom-ref': 'fibemate@' + rootPkg.version,
   name: 'fibemate',
   version: rootPkg.version,
-  purl: 'pkg:npm/fibemate@' + rootPkg.version,
+  purl: npmPurl(rootPkg.name || 'fibemate', rootPkg.version),
   licenses: [{ license: { name: 'GPL-3.0-only' } }],
 });
 
@@ -49,7 +50,7 @@ for (const [k, v] of Object.entries(pkgs)) {
     'bom-ref': name + '@' + version,
     name,
     version,
-    purl: 'pkg:npm/' + name.replace(/\//g, '%2F') + '@' + version,
+    purl: npmPurl(name, version),
   };
   if (v.license) {
     const licenses = Array.isArray(v.license) ? v.license : [v.license];

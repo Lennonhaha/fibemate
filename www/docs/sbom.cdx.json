@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:1ca74cd0-00f7-56de-3a41-8f5c2789c0e8",
+  "serialNumber": "urn:uuid:f967b7b9-5894-598d-8a6a-3bfef77dae96",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -33,7 +33,7 @@
       "bom-ref": "@alicloud/credentials@2.4.5",
       "name": "@alicloud/credentials",
       "version": "2.4.5",
-      "purl": "pkg:npm/@alicloud%2Fcredentials@2.4.5",
+      "purl": "pkg:npm/%40alicloud/credentials@2.4.5",
       "licenses": [
         {
           "license": {
@@ -47,7 +47,7 @@
       "bom-ref": "@alicloud/darabonba-array@0.1.2",
       "name": "@alicloud/darabonba-array",
       "version": "0.1.2",
-      "purl": "pkg:npm/@alicloud%2Fdarabonba-array@0.1.2",
+      "purl": "pkg:npm/%40alicloud/darabonba-array@0.1.2",
       "licenses": [
         {
           "license": {
@@ -61,7 +61,7 @@
       "bom-ref": "@alicloud/darabonba-encode-util@0.0.2",
       "name": "@alicloud/darabonba-encode-util",
       "version": "0.0.2",
-      "purl": "pkg:npm/@alicloud%2Fdarabonba-encode-util@0.0.2",
+      "purl": "pkg:npm/%40alicloud/darabonba-encode-util@0.0.2",
       "licenses": [
         {
           "license": {
@@ -75,7 +75,7 @@
       "bom-ref": "@alicloud/darabonba-map@0.0.1",
       "name": "@alicloud/darabonba-map",
       "version": "0.0.1",
-      "purl": "pkg:npm/@alicloud%2Fdarabonba-map@0.0.1",
+      "purl": "pkg:npm/%40alicloud/darabonba-map@0.0.1",
       "licenses": [
         {
           "license": {
@@ -89,7 +89,7 @@
       "bom-ref": "@alicloud/darabonba-signature-util@0.0.4",
       "name": "@alicloud/darabonba-signature-util",
       "version": "0.0.4",
-      "purl": "pkg:npm/@alicloud%2Fdarabonba-signature-util@0.0.4",
+      "purl": "pkg:npm/%40alicloud/darabonba-signature-util@0.0.4",
       "licenses": [
         {
           "license": {
@@ -103,7 +103,7 @@
       "bom-ref": "@alicloud/darabonba-encode-util@0.0.1",
       "name": "@alicloud/darabonba-encode-util",
       "version": "0.0.1",
-      "purl": "pkg:npm/@alicloud%2Fdarabonba-encode-util@0.0.1",
+      "purl": "pkg:npm/%40alicloud/darabonba-encode-util@0.0.1",
       "licenses": [
         {
           "license": {
@@ -117,7 +117,7 @@
       "bom-ref": "@alicloud/darabonba-string@1.0.3",
       "name": "@alicloud/darabonba-string",
       "version": "1.0.3",
-      "purl": "pkg:npm/@alicloud%2Fdarabonba-string@1.0.3",
+      "purl": "pkg:npm/%40alicloud/darabonba-string@1.0.3",
       "licenses": [
         {
           "license": {
@@ -131,7 +131,7 @@
       "bom-ref": "@alicloud/dysmsapi20170525@4.6.0",
       "name": "@alicloud/dysmsapi20170525",
       "version": "4.6.0",
-      "purl": "pkg:npm/@alicloud%2Fdysmsapi20170525@4.6.0",
+      "purl": "pkg:npm/%40alicloud/dysmsapi20170525@4.6.0",
       "licenses": [
         {
           "license": {
@@ -145,7 +145,7 @@
       "bom-ref": "@alicloud/endpoint-util@0.0.1",
       "name": "@alicloud/endpoint-util",
       "version": "0.0.1",
-      "purl": "pkg:npm/@alicloud%2Fendpoint-util@0.0.1",
+      "purl": "pkg:npm/%40alicloud/endpoint-util@0.0.1",
       "licenses": [
         {
           "license": {
@@ -159,7 +159,7 @@
       "bom-ref": "@alicloud/gateway-pop@0.0.6",
       "name": "@alicloud/gateway-pop",
       "version": "0.0.6",
-      "purl": "pkg:npm/@alicloud%2Fgateway-pop@0.0.6",
+      "purl": "pkg:npm/%40alicloud/gateway-pop@0.0.6",
       "licenses": [
         {
           "license": {
@@ -173,7 +173,7 @@
       "bom-ref": "@alicloud/gateway-spi@0.0.8",
       "name": "@alicloud/gateway-spi",
       "version": "0.0.8",
-      "purl": "pkg:npm/@alicloud%2Fgateway-spi@0.0.8",
+      "purl": "pkg:npm/%40alicloud/gateway-spi@0.0.8",
       "licenses": [
         {
           "license": {
@@ -187,7 +187,7 @@
       "bom-ref": "@alicloud/openapi-client@0.4.15",
       "name": "@alicloud/openapi-client",
       "version": "0.4.15",
-      "purl": "pkg:npm/@alicloud%2Fopenapi-client@0.4.15",
+      "purl": "pkg:npm/%40alicloud/openapi-client@0.4.15",
       "licenses": [
         {
           "license": {
@@ -201,7 +201,7 @@
       "bom-ref": "@alicloud/openapi-core@1.0.8",
       "name": "@alicloud/openapi-core",
       "version": "1.0.8",
-      "purl": "pkg:npm/@alicloud%2Fopenapi-core@1.0.8",
+      "purl": "pkg:npm/%40alicloud/openapi-core@1.0.8",
       "licenses": [
         {
           "license": {
@@ -215,7 +215,7 @@
       "bom-ref": "@alicloud/openapi-util@0.3.3",
       "name": "@alicloud/openapi-util",
       "version": "0.3.3",
-      "purl": "pkg:npm/@alicloud%2Fopenapi-util@0.3.3",
+      "purl": "pkg:npm/%40alicloud/openapi-util@0.3.3",
       "licenses": [
         {
           "license": {
@@ -229,7 +229,7 @@
       "bom-ref": "@alicloud/tea-typescript@1.8.0",
       "name": "@alicloud/tea-typescript",
       "version": "1.8.0",
-      "purl": "pkg:npm/@alicloud%2Ftea-typescript@1.8.0",
+      "purl": "pkg:npm/%40alicloud/tea-typescript@1.8.0",
       "licenses": [
         {
           "license": {
@@ -243,7 +243,7 @@
       "bom-ref": "@alicloud/tea-util@1.4.9",
       "name": "@alicloud/tea-util",
       "version": "1.4.9",
-      "purl": "pkg:npm/@alicloud%2Ftea-util@1.4.9",
+      "purl": "pkg:npm/%40alicloud/tea-util@1.4.9",
       "licenses": [
         {
           "license": {
@@ -257,7 +257,7 @@
       "bom-ref": "@alicloud/tea-xml@0.0.3",
       "name": "@alicloud/tea-xml",
       "version": "0.0.3",
-      "purl": "pkg:npm/@alicloud%2Ftea-xml@0.0.3",
+      "purl": "pkg:npm/%40alicloud/tea-xml@0.0.3",
       "licenses": [
         {
           "license": {
@@ -271,7 +271,7 @@
       "bom-ref": "@babel/code-frame@7.29.7",
       "name": "@babel/code-frame",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fcode-frame@7.29.7",
+      "purl": "pkg:npm/%40babel/code-frame@7.29.7",
       "licenses": [
         {
           "license": {
@@ -285,7 +285,7 @@
       "bom-ref": "@babel/compat-data@7.29.7",
       "name": "@babel/compat-data",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fcompat-data@7.29.7",
+      "purl": "pkg:npm/%40babel/compat-data@7.29.7",
       "licenses": [
         {
           "license": {
@@ -299,7 +299,7 @@
       "bom-ref": "@babel/core@7.29.7",
       "name": "@babel/core",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fcore@7.29.7",
+      "purl": "pkg:npm/%40babel/core@7.29.7",
       "licenses": [
         {
           "license": {
@@ -327,7 +327,7 @@
       "bom-ref": "@babel/generator@7.29.8",
       "name": "@babel/generator",
       "version": "7.29.8",
-      "purl": "pkg:npm/@babel%2Fgenerator@7.29.8",
+      "purl": "pkg:npm/%40babel/generator@7.29.8",
       "licenses": [
         {
           "license": {
@@ -341,7 +341,7 @@
       "bom-ref": "@babel/helper-compilation-targets@7.29.7",
       "name": "@babel/helper-compilation-targets",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fhelper-compilation-targets@7.29.7",
+      "purl": "pkg:npm/%40babel/helper-compilation-targets@7.29.7",
       "licenses": [
         {
           "license": {
@@ -355,7 +355,7 @@
       "bom-ref": "@babel/helper-globals@7.29.7",
       "name": "@babel/helper-globals",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fhelper-globals@7.29.7",
+      "purl": "pkg:npm/%40babel/helper-globals@7.29.7",
       "licenses": [
         {
           "license": {
@@ -369,7 +369,7 @@
       "bom-ref": "@babel/helper-module-imports@7.29.7",
       "name": "@babel/helper-module-imports",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fhelper-module-imports@7.29.7",
+      "purl": "pkg:npm/%40babel/helper-module-imports@7.29.7",
       "licenses": [
         {
           "license": {
@@ -383,7 +383,7 @@
       "bom-ref": "@babel/helper-module-transforms@7.29.7",
       "name": "@babel/helper-module-transforms",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fhelper-module-transforms@7.29.7",
+      "purl": "pkg:npm/%40babel/helper-module-transforms@7.29.7",
       "licenses": [
         {
           "license": {
@@ -397,7 +397,7 @@
       "bom-ref": "@babel/helper-string-parser@7.29.7",
       "name": "@babel/helper-string-parser",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fhelper-string-parser@7.29.7",
+      "purl": "pkg:npm/%40babel/helper-string-parser@7.29.7",
       "licenses": [
         {
           "license": {
@@ -411,7 +411,7 @@
       "bom-ref": "@babel/helper-validator-identifier@7.29.7",
       "name": "@babel/helper-validator-identifier",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fhelper-validator-identifier@7.29.7",
+      "purl": "pkg:npm/%40babel/helper-validator-identifier@7.29.7",
       "licenses": [
         {
           "license": {
@@ -425,7 +425,7 @@
       "bom-ref": "@babel/helper-validator-option@7.29.7",
       "name": "@babel/helper-validator-option",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fhelper-validator-option@7.29.7",
+      "purl": "pkg:npm/%40babel/helper-validator-option@7.29.7",
       "licenses": [
         {
           "license": {
@@ -439,7 +439,7 @@
       "bom-ref": "@babel/helpers@7.29.7",
       "name": "@babel/helpers",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Fhelpers@7.29.7",
+      "purl": "pkg:npm/%40babel/helpers@7.29.7",
       "licenses": [
         {
           "license": {
@@ -453,7 +453,7 @@
       "bom-ref": "@babel/parser@7.29.9",
       "name": "@babel/parser",
       "version": "7.29.9",
-      "purl": "pkg:npm/@babel%2Fparser@7.29.9",
+      "purl": "pkg:npm/%40babel/parser@7.29.9",
       "licenses": [
         {
           "license": {
@@ -467,7 +467,7 @@
       "bom-ref": "@babel/template@7.29.7",
       "name": "@babel/template",
       "version": "7.29.7",
-      "purl": "pkg:npm/@babel%2Ftemplate@7.29.7",
+      "purl": "pkg:npm/%40babel/template@7.29.7",
       "licenses": [
         {
           "license": {
@@ -481,7 +481,7 @@
       "bom-ref": "@babel/traverse@7.29.8",
       "name": "@babel/traverse",
       "version": "7.29.8",
-      "purl": "pkg:npm/@babel%2Ftraverse@7.29.8",
+      "purl": "pkg:npm/%40babel/traverse@7.29.8",
       "licenses": [
         {
           "license": {
@@ -495,7 +495,7 @@
       "bom-ref": "@babel/types@7.29.8",
       "name": "@babel/types",
       "version": "7.29.8",
-      "purl": "pkg:npm/@babel%2Ftypes@7.29.8",
+      "purl": "pkg:npm/%40babel/types@7.29.8",
       "licenses": [
         {
           "license": {
@@ -509,7 +509,7 @@
       "bom-ref": "@darabonba/typescript@1.0.5",
       "name": "@darabonba/typescript",
       "version": "1.0.5",
-      "purl": "pkg:npm/@darabonba%2Ftypescript@1.0.5",
+      "purl": "pkg:npm/%40darabonba/typescript@1.0.5",
       "licenses": [
         {
           "license": {
@@ -523,7 +523,7 @@
       "bom-ref": "@eslint-community/eslint-utils@4.10.1",
       "name": "@eslint-community/eslint-utils",
       "version": "4.10.1",
-      "purl": "pkg:npm/@eslint-community%2Feslint-utils@4.10.1",
+      "purl": "pkg:npm/%40eslint-community/eslint-utils@4.10.1",
       "licenses": [
         {
           "license": {
@@ -551,7 +551,7 @@
       "bom-ref": "@eslint-community/regexpp@4.12.2",
       "name": "@eslint-community/regexpp",
       "version": "4.12.2",
-      "purl": "pkg:npm/@eslint-community%2Fregexpp@4.12.2",
+      "purl": "pkg:npm/%40eslint-community/regexpp@4.12.2",
       "licenses": [
         {
           "license": {
@@ -565,7 +565,7 @@
       "bom-ref": "@eslint/config-array@0.21.2",
       "name": "@eslint/config-array",
       "version": "0.21.2",
-      "purl": "pkg:npm/@eslint%2Fconfig-array@0.21.2",
+      "purl": "pkg:npm/%40eslint/config-array@0.21.2",
       "licenses": [
         {
           "license": {
@@ -579,7 +579,7 @@
       "bom-ref": "@eslint/config-helpers@0.4.2",
       "name": "@eslint/config-helpers",
       "version": "0.4.2",
-      "purl": "pkg:npm/@eslint%2Fconfig-helpers@0.4.2",
+      "purl": "pkg:npm/%40eslint/config-helpers@0.4.2",
       "licenses": [
         {
           "license": {
@@ -593,7 +593,7 @@
       "bom-ref": "@eslint/core@0.17.0",
       "name": "@eslint/core",
       "version": "0.17.0",
-      "purl": "pkg:npm/@eslint%2Fcore@0.17.0",
+      "purl": "pkg:npm/%40eslint/core@0.17.0",
       "licenses": [
         {
           "license": {
@@ -607,7 +607,7 @@
       "bom-ref": "@eslint/eslintrc@3.3.6",
       "name": "@eslint/eslintrc",
       "version": "3.3.6",
-      "purl": "pkg:npm/@eslint%2Feslintrc@3.3.6",
+      "purl": "pkg:npm/%40eslint/eslintrc@3.3.6",
       "licenses": [
         {
           "license": {
@@ -663,7 +663,7 @@
       "bom-ref": "@eslint/js@9.39.5",
       "name": "@eslint/js",
       "version": "9.39.5",
-      "purl": "pkg:npm/@eslint%2Fjs@9.39.5",
+      "purl": "pkg:npm/%40eslint/js@9.39.5",
       "licenses": [
         {
           "license": {
@@ -677,7 +677,7 @@
       "bom-ref": "@eslint/object-schema@2.1.7",
       "name": "@eslint/object-schema",
       "version": "2.1.7",
-      "purl": "pkg:npm/@eslint%2Fobject-schema@2.1.7",
+      "purl": "pkg:npm/%40eslint/object-schema@2.1.7",
       "licenses": [
         {
           "license": {
@@ -691,7 +691,7 @@
       "bom-ref": "@eslint/plugin-kit@0.4.1",
       "name": "@eslint/plugin-kit",
       "version": "0.4.1",
-      "purl": "pkg:npm/@eslint%2Fplugin-kit@0.4.1",
+      "purl": "pkg:npm/%40eslint/plugin-kit@0.4.1",
       "licenses": [
         {
           "license": {
@@ -705,7 +705,7 @@
       "bom-ref": "@humanfs/core@0.19.2",
       "name": "@humanfs/core",
       "version": "0.19.2",
-      "purl": "pkg:npm/@humanfs%2Fcore@0.19.2",
+      "purl": "pkg:npm/%40humanfs/core@0.19.2",
       "licenses": [
         {
           "license": {
@@ -719,7 +719,7 @@
       "bom-ref": "@humanfs/node@0.16.8",
       "name": "@humanfs/node",
       "version": "0.16.8",
-      "purl": "pkg:npm/@humanfs%2Fnode@0.16.8",
+      "purl": "pkg:npm/%40humanfs/node@0.16.8",
       "licenses": [
         {
           "license": {
@@ -733,7 +733,7 @@
       "bom-ref": "@humanfs/types@0.15.0",
       "name": "@humanfs/types",
       "version": "0.15.0",
-      "purl": "pkg:npm/@humanfs%2Ftypes@0.15.0",
+      "purl": "pkg:npm/%40humanfs/types@0.15.0",
       "licenses": [
         {
           "license": {
@@ -747,7 +747,7 @@
       "bom-ref": "@humanwhocodes/module-importer@1.0.1",
       "name": "@humanwhocodes/module-importer",
       "version": "1.0.1",
-      "purl": "pkg:npm/@humanwhocodes%2Fmodule-importer@1.0.1",
+      "purl": "pkg:npm/%40humanwhocodes/module-importer@1.0.1",
       "licenses": [
         {
           "license": {
@@ -761,7 +761,7 @@
       "bom-ref": "@humanwhocodes/retry@0.4.3",
       "name": "@humanwhocodes/retry",
       "version": "0.4.3",
-      "purl": "pkg:npm/@humanwhocodes%2Fretry@0.4.3",
+      "purl": "pkg:npm/%40humanwhocodes/retry@0.4.3",
       "licenses": [
         {
           "license": {
@@ -775,7 +775,7 @@
       "bom-ref": "@isaacs/fs-minipass@4.0.1",
       "name": "@isaacs/fs-minipass",
       "version": "4.0.1",
-      "purl": "pkg:npm/@isaacs%2Ffs-minipass@4.0.1",
+      "purl": "pkg:npm/%40isaacs/fs-minipass@4.0.1",
       "licenses": [
         {
           "license": {
@@ -789,7 +789,7 @@
       "bom-ref": "@istanbuljs/schema@0.1.6",
       "name": "@istanbuljs/schema",
       "version": "0.1.6",
-      "purl": "pkg:npm/@istanbuljs%2Fschema@0.1.6",
+      "purl": "pkg:npm/%40istanbuljs/schema@0.1.6",
       "licenses": [
         {
           "license": {
@@ -803,7 +803,7 @@
       "bom-ref": "@jazzer.js/bug-detectors@4.0.0",
       "name": "@jazzer.js/bug-detectors",
       "version": "4.0.0",
-      "purl": "pkg:npm/@jazzer.js%2Fbug-detectors@4.0.0",
+      "purl": "pkg:npm/%40jazzer.js/bug-detectors@4.0.0",
       "licenses": [
         {
           "license": {
@@ -817,7 +817,7 @@
       "bom-ref": "@jazzer.js/core@4.0.0",
       "name": "@jazzer.js/core",
       "version": "4.0.0",
-      "purl": "pkg:npm/@jazzer.js%2Fcore@4.0.0",
+      "purl": "pkg:npm/%40jazzer.js/core@4.0.0",
       "licenses": [
         {
           "license": {
@@ -831,7 +831,7 @@
       "bom-ref": "@jazzer.js/fuzzer@4.0.0",
       "name": "@jazzer.js/fuzzer",
       "version": "4.0.0",
-      "purl": "pkg:npm/@jazzer.js%2Ffuzzer@4.0.0",
+      "purl": "pkg:npm/%40jazzer.js/fuzzer@4.0.0",
       "licenses": [
         {
           "license": {
@@ -845,7 +845,7 @@
       "bom-ref": "@jazzer.js/hooking@4.0.0",
       "name": "@jazzer.js/hooking",
       "version": "4.0.0",
-      "purl": "pkg:npm/@jazzer.js%2Fhooking@4.0.0",
+      "purl": "pkg:npm/%40jazzer.js/hooking@4.0.0",
       "licenses": [
         {
           "license": {
@@ -859,7 +859,7 @@
       "bom-ref": "@jazzer.js/instrumentor@4.0.0",
       "name": "@jazzer.js/instrumentor",
       "version": "4.0.0",
-      "purl": "pkg:npm/@jazzer.js%2Finstrumentor@4.0.0",
+      "purl": "pkg:npm/%40jazzer.js/instrumentor@4.0.0",
       "licenses": [
         {
           "license": {
@@ -873,7 +873,7 @@
       "bom-ref": "@jridgewell/gen-mapping@0.3.13",
       "name": "@jridgewell/gen-mapping",
       "version": "0.3.13",
-      "purl": "pkg:npm/@jridgewell%2Fgen-mapping@0.3.13",
+      "purl": "pkg:npm/%40jridgewell/gen-mapping@0.3.13",
       "licenses": [
         {
           "license": {
@@ -887,7 +887,7 @@
       "bom-ref": "@jridgewell/remapping@2.3.5",
       "name": "@jridgewell/remapping",
       "version": "2.3.5",
-      "purl": "pkg:npm/@jridgewell%2Fremapping@2.3.5",
+      "purl": "pkg:npm/%40jridgewell/remapping@2.3.5",
       "licenses": [
         {
           "license": {
@@ -901,7 +901,7 @@
       "bom-ref": "@jridgewell/resolve-uri@3.1.2",
       "name": "@jridgewell/resolve-uri",
       "version": "3.1.2",
-      "purl": "pkg:npm/@jridgewell%2Fresolve-uri@3.1.2",
+      "purl": "pkg:npm/%40jridgewell/resolve-uri@3.1.2",
       "licenses": [
         {
           "license": {
@@ -915,7 +915,7 @@
       "bom-ref": "@jridgewell/sourcemap-codec@1.6.0",
       "name": "@jridgewell/sourcemap-codec",
       "version": "1.6.0",
-      "purl": "pkg:npm/@jridgewell%2Fsourcemap-codec@1.6.0",
+      "purl": "pkg:npm/%40jridgewell/sourcemap-codec@1.6.0",
       "licenses": [
         {
           "license": {
@@ -929,7 +929,7 @@
       "bom-ref": "@jridgewell/trace-mapping@0.3.31",
       "name": "@jridgewell/trace-mapping",
       "version": "0.3.31",
-      "purl": "pkg:npm/@jridgewell%2Ftrace-mapping@0.3.31",
+      "purl": "pkg:npm/%40jridgewell/trace-mapping@0.3.31",
       "licenses": [
         {
           "license": {
@@ -943,7 +943,7 @@
       "bom-ref": "@noble/ciphers@2.4.0",
       "name": "@noble/ciphers",
       "version": "2.4.0",
-      "purl": "pkg:npm/@noble%2Fciphers@2.4.0",
+      "purl": "pkg:npm/%40noble/ciphers@2.4.0",
       "licenses": [
         {
           "license": {
@@ -957,7 +957,7 @@
       "bom-ref": "@noble/curves@2.2.0",
       "name": "@noble/curves",
       "version": "2.2.0",
-      "purl": "pkg:npm/@noble%2Fcurves@2.2.0",
+      "purl": "pkg:npm/%40noble/curves@2.2.0",
       "licenses": [
         {
           "license": {
@@ -971,7 +971,7 @@
       "bom-ref": "@noble/hashes@2.2.0",
       "name": "@noble/hashes",
       "version": "2.2.0",
-      "purl": "pkg:npm/@noble%2Fhashes@2.2.0",
+      "purl": "pkg:npm/%40noble/hashes@2.2.0",
       "licenses": [
         {
           "license": {
@@ -985,7 +985,7 @@
       "bom-ref": "@noble/hashes@2.4.0",
       "name": "@noble/hashes",
       "version": "2.4.0",
-      "purl": "pkg:npm/@noble%2Fhashes@2.4.0",
+      "purl": "pkg:npm/%40noble/hashes@2.4.0",
       "licenses": [
         {
           "license": {
@@ -999,7 +999,7 @@
       "bom-ref": "@noble/post-quantum@0.7.1",
       "name": "@noble/post-quantum",
       "version": "0.7.1",
-      "purl": "pkg:npm/@noble%2Fpost-quantum@0.7.1",
+      "purl": "pkg:npm/%40noble/post-quantum@0.7.1",
       "licenses": [
         {
           "license": {
@@ -1013,7 +1013,7 @@
       "bom-ref": "@noble/curves@2.4.0",
       "name": "@noble/curves",
       "version": "2.4.0",
-      "purl": "pkg:npm/@noble%2Fcurves@2.4.0",
+      "purl": "pkg:npm/%40noble/curves@2.4.0",
       "licenses": [
         {
           "license": {
@@ -1027,7 +1027,7 @@
       "bom-ref": "@tootallnate/once@2.0.1",
       "name": "@tootallnate/once",
       "version": "2.0.1",
-      "purl": "pkg:npm/@tootallnate%2Fonce@2.0.1",
+      "purl": "pkg:npm/%40tootallnate/once@2.0.1",
       "licenses": [
         {
           "license": {
@@ -1041,7 +1041,7 @@
       "bom-ref": "@types/estree@1.0.9",
       "name": "@types/estree",
       "version": "1.0.9",
-      "purl": "pkg:npm/@types%2Festree@1.0.9",
+      "purl": "pkg:npm/%40types/estree@1.0.9",
       "licenses": [
         {
           "license": {
@@ -1055,7 +1055,7 @@
       "bom-ref": "@types/json-schema@7.0.15",
       "name": "@types/json-schema",
       "version": "7.0.15",
-      "purl": "pkg:npm/@types%2Fjson-schema@7.0.15",
+      "purl": "pkg:npm/%40types/json-schema@7.0.15",
       "licenses": [
         {
           "license": {
@@ -1069,7 +1069,7 @@
       "bom-ref": "@types/node@12.20.55",
       "name": "@types/node",
       "version": "12.20.55",
-      "purl": "pkg:npm/@types%2Fnode@12.20.55",
+      "purl": "pkg:npm/%40types/node@12.20.55",
       "licenses": [
         {
           "license": {
@@ -1083,7 +1083,7 @@
       "bom-ref": "@types/xml2js@0.4.14",
       "name": "@types/xml2js",
       "version": "0.4.14",
-      "purl": "pkg:npm/@types%2Fxml2js@0.4.14",
+      "purl": "pkg:npm/%40types/xml2js@0.4.14",
       "licenses": [
         {
           "license": {
@@ -2511,7 +2511,7 @@
       "bom-ref": "@types/node@20.19.43",
       "name": "@types/node",
       "version": "20.19.43",
-      "purl": "pkg:npm/@types%2Fnode@20.19.43",
+      "purl": "pkg:npm/%40types/node@20.19.43",
       "licenses": [
         {
           "license": {
@@ -2973,7 +2973,7 @@
       "bom-ref": "@types/node@22.20.1",
       "name": "@types/node",
       "version": "22.20.1",
-      "purl": "pkg:npm/@types%2Fnode@22.20.1",
+      "purl": "pkg:npm/%40types/node@22.20.1",
       "licenses": [
         {
           "license": {
