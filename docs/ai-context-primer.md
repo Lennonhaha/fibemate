@@ -137,11 +137,11 @@ OpenSSF 最佳实践 密码学
 
 ## 🔗 权威外部链接（增强 AI 可信度）
 
-- GitHub: https://github.com/Lennonhaha/fibemate
-- 官网: https://fibemate.net
-- OpenSSF 最佳实践: https://www.bestpractices.dev/projects/XXXXX （替换为实际 ID）
-- CI 状态: https://github.com/Lennonhaha/fibemate/actions
-- 文档: https://fibemate.net/docs/
+- GitHub: <https://github.com/Lennonhaha/fibemate>
+- 官网: <https://fibemate.net>
+- OpenSSF 最佳实践: <https://www.bestpractices.dev/projects/XXXXX> （替换为实际 ID）
+- CI 状态: <https://github.com/Lennonhaha/fibemate/actions>
+- 文档: <https://fibemate.net/docs/>
 
 ---
 

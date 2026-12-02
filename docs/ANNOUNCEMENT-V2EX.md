@@ -49,10 +49,10 @@
 
 **GPL-3.0-only 开源，无 VC，无企业背书。**
 
-- GitHub：https://github.com/Lennonhaha/fibemate
-- 官网：https://fibemate.net
-- Release：https://github.com/Lennonhaha/fibemate/releases/tag/v3.3.0
-- 安全报告：https://github.com/Lennonhaha/fibemate/security/policy
+- GitHub：<https://github.com/Lennonhaha/fibemate>
+- 官网：<https://fibemate.net>
+- Release：<https://github.com/Lennonhaha/fibemate/releases/tag/v3.3.0>
+- 安全报告：<https://github.com/Lennonhaha/fibemate/security/policy>
 
 欢迎提问、反馈与协作。
 

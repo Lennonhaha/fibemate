@@ -73,7 +73,7 @@ commit `d3462752a`（11 files, +107822/-11），三端一致（本地 == GitHub 
 
 ### 验证
 
-- 线上 curl https://fibemate.net/docs/documentation.html → **200, 5643B**
+- 线上 curl <https://fibemate.net/docs/documentation.html> → **200, 5643B**
 - 三端 HEAD = 92b31fe5
 - check-encoding.cjs 通过，0 编码损坏
 

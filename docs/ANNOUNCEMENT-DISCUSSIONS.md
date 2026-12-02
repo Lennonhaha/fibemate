@@ -22,8 +22,8 @@ A full-stack post-quantum cryptography engineering validation platform — from 
 
 **Honest about limitations** — this is an engineering record, not production software. Known constraints are documented without gloss.
 
-GitHub: https://github.com/Lennonhaha/fibemate
-Release: https://github.com/Lennonhaha/fibemate/releases/tag/v3.3.0
-Website: https://fibemate.net
+GitHub: <https://github.com/Lennonhaha/fibemate>
+Release: <https://github.com/Lennonhaha/fibemate/releases/tag/v3.3.0>
+Website: <https://fibemate.net>
 
 Feedback, issues, and collaboration welcome.

@@ -390,7 +390,7 @@ docker compose build
 `bash
 docker compose up -d
 
-# 访问 http://localhost:8080
+# 访问 <http://localhost:8080>
 
 `
 端口：8080 = HTTP 静态+反代；8443 = HTTPS（需自行挂载证书或前置 TLS 终结）。

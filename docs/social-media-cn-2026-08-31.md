@@ -115,10 +115,10 @@
 
 ### 代码与链接
 
-- 仓库：https://github.com/Lennonhaha/fibemate
-- 官网：https://fibemate.net
-- 在线体验：https://fibemate.net/demo/
-- PQC 就绪度看板：https://fibemate.net/docs/pqc-readiness.html
+- 仓库：<https://github.com/Lennonhaha/fibemate>
+- 官网：<https://fibemate.net>
+- 在线体验：<https://fibemate.net/demo/>
+- PQC 就绪度看板：<https://fibemate.net/docs/pqc-readiness.html>
 
 ---
 
@@ -222,7 +222,7 @@ node -e "
 "
 ```
 
-在线体验：https://fibemate.net/demo/
+在线体验：<https://fibemate.net/demo/>
 
 ---
 
@@ -237,9 +237,9 @@ node -e "
 
 ### 掘金社区交流
 
-- 仓库：https://github.com/Lennonhaha/fibemate
-- 讨论：https://github.com/Lennonhaha/fibemate/discussions
-- Issue：https://github.com/Lennonhaha/fibemate/issues
+- 仓库：<https://github.com/Lennonhaha/fibemate>
+- 讨论：<https://github.com/Lennonhaha/fibemate/discussions>
+- Issue：<https://github.com/Lennonhaha/fibemate/issues>
 
 欢迎 ⭐ Star · 提 Issue · 提交 PR · 参与讨论
 
@@ -270,7 +270,7 @@ node -e "
 
 诚实说：不是安全产品，是工程验证平台。实验模块默认关闭，无安全担保。完整限制见 security-limitations.md。
 
-浏览器在线体验：https://fibemate.net/demo/
+浏览器在线体验：<https://fibemate.net/demo/>
 
 欢迎批评、审计、贡献。
 
@@ -305,7 +305,7 @@ node -e "
 
 FIBEMATE 是一个后量子密码学（PQC）全栈工程验证平台。项目以「从浏览器到 FPGA、从算法实现到形式化验证」的全链条覆盖为目标，经过两年独立研发，已于 2026 年 8 月 31 日正式以 GPLv3 协议开源。
 
-**开源地址**：https://github.com/Lennonhaha/fibemate
+**开源地址**：<https://github.com/Lennonhaha/fibemate>
 
 ---
 
@@ -387,20 +387,20 @@ TLA+ Formal Model (TLC · 7 invariants)
 
 #### 相关链接
 
-- **源代码**：https://github.com/Lennonhaha/fibemate
-- **官方网站**：https://fibemate.net
-- **在线体验**：https://fibemate.net/demo/
-- **项目文档**：https://github.com/Lennonhaha/fibemate/tree/master/docs
-- **PQC 就绪度看板**：https://fibemate.net/docs/pqc-readiness.html
-- **发行公告**：https://github.com/Lennonhaha/fibemate/blob/master/docs/launch-announcement-2026-08-31.md
+- **源代码**：<https://github.com/Lennonhaha/fibemate>
+- **官方网站**：<https://fibemate.net>
+- **在线体验**：<https://fibemate.net/demo/>
+- **项目文档**：<https://github.com/Lennonhaha/fibemate/tree/master/docs>
+- **PQC 就绪度看板**：<https://fibemate.net/docs/pqc-readiness.html>
+- **发行公告**：<https://github.com/Lennonhaha/fibemate/blob/master/docs/launch-announcement-2026-08-31.md>
 
 ---
 
 #### 联系方式
 
-- **GitHub Issues**：https://github.com/Lennonhaha/fibemate/issues
-- **GitHub Discussions**：https://github.com/Lennonhaha/fibemate/discussions
-- **邮箱**：fibemate@fibemate.net
+- **GitHub Issues**：<https://github.com/Lennonhaha/fibemate/issues>
+- **GitHub Discussions**：<https://github.com/Lennonhaha/fibemate/discussions>
+- **邮箱**：<fibemate@fibemate.net>
 
 ---
 

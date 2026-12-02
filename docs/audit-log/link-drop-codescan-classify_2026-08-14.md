@@ -13,9 +13,9 @@
 - www/docs/FIBEMATE-STATUS-20260527.md — 域名表删备用域名
 - www/LICENSE.txt — 项目网址 .link → .net
 - docs/VULNERABILITY-DISCLOSURE.md — 适用范围 + 服务端配置 2 处
-- server/pqc-probe-api.js — ALLOWED_ORIGINS 删 'https://fibemate.link'
+- server/pqc-probe-api.js — ALLOWED_ORIGINS 删 '<https://fibemate.link>'
 - www/privacy-layers/mix-config.js — 3 个 wss:// 备用地址 .link → .net
-- www/docs/API.html — 3 处示例邮箱 alice@fibemate.link → .net
+- www/docs/API.html — 3 处示例邮箱 <alice@fibemate.link> → .net
 
 **保留不动（历史记录/备份，非对外发布）**：
 

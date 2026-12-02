@@ -130,4 +130,4 @@ FIBEMATE 走的 SM2MLKEM768 路线是在解决 X25519 路线无法直接覆盖�
 - X-Wing Paper (IACR 2024, 第三方参考)
 - RFC 8998: SM2/SM3/SM4 TLS 1.3 Ciphersuites
 - IETF Draft: SM2-MLKEM Hybrid Key Exchange (2025-02)
-- FIBEMATE 安全验证页: https://fibemate.net/security.html
+- FIBEMATE 安全验证页: <https://fibemate.net/security.html>

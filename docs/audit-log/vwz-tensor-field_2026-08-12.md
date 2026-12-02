@@ -2,7 +2,7 @@
 
 **日期**: 2026-08-12 07:40 GMT+8 | **状态**: ✅ 完成  
 **分支**: `experimental/vwz-lg`（研究线，不合并 main）  
-**URL**: https://fibemate.net/vwz-tensor/tensor-field.html
+**URL**: <https://fibemate.net/vwz-tensor/tensor-field.html>
 
 ---
 
