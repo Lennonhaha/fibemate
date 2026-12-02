@@ -140,12 +140,14 @@ $$\mathbf{m} \stackrel{?}{=} f_{\text{pk}}(\sigma) = M \cdot f_{T_{\text{sparse}
 
 对任意消息 $\mathbf{m}$ 及其合法签名 $\sigma$：
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 f_{\text{pk}}(\sigma) &= M \cdot f_{T_{\text{sparse}}}(\sigma) \\
 &= M \cdot f_{T_{\text{sparse}}}\big(f_{T_0}^{-1}(M^{-1}\mathbf{m})\big) \\
 &= M \cdot M^{-1}\mathbf{m} \quad (\because\ f_{T_{\text{sparse}}} \circ f_{T_0}^{-1} = \text{id}) \\
 &= \mathbf{m}
-\end{aligned}$$
+\end{aligned}
+$$
 
 ### 2.5 关键创新：验签内存优化（理论公式推导）
 
