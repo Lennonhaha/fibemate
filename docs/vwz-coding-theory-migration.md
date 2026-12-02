@@ -42,13 +42,13 @@ VWZ 的紧凑结构（稀疏 Vandermonde 矩阵 + 二次型）不是格密码特
 
 Goppa 码定义：给定 Goppa 多项式 g(x) 和支持集 L = {α₁, ..., α_n}，校验矩阵 H 的元素为：
 
-H[i][j] = α_j^i / g(α_j)
+H\[i\]\[j\] = α_j^i / g(α_j)
 
 当 g(x) = 1（最简单的 Goppa 码）时，H 退化为**纯 Vandermonde 矩阵**：
 
-H[i][j] = α_j^i
+H\[i\]\[j\] = α_j^i
 
-这与 VWZ 的 Vandermonde 矩阵 V[i][j] = λ_i^j 在代数结构上**完全一致**。
+这与 VWZ 的 Vandermonde 矩阵 V\[i\]\[j\] = λ_i^j 在代数结构上**完全一致**。
 
 > **核心洞察**：VWZ 的 Vandermonde 矩阵就是 Goppa 码校验矩阵的最简形式。如果 V 被编码理论社区认可为 Goppa 码的特例，则 VMQ-SPARSE 的安全性可以从"自研假设"变为"Goppa 码特例上的变体 SD 问题"。
 

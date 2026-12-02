@@ -70,7 +70,7 @@ Commit `fb8a73c` — Replace `new Uint8Array([...seed, nonce])` with `new Uint8A
 
 | Test | Result |
 |------|--------|
-| A[0][0] ≠ A[1][0] (non-degenerate) | ✅ |
+| A\[0\]\[0\] ≠ A\[1\]\[0\] (non-degenerate) | ✅ |
 | Internal round-trip (keygen + encap + decap) | ✅ 6/6 PASS |
 | Shared secret non-zero | ✅ |
 | NIST KAT byte match | ❌ (expected — time-domain vs NTT-domain, see above) |
