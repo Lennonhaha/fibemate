@@ -66,11 +66,11 @@ Every number below can be re-measured with the command next to it. If it does no
 | If you are... | Jump to |
 | :--- | :--- |
 | 🔒 **Engineering evaluation** | → [🟢 Verified Components](#-verified-components-default-on--self-tested) · [Security Model](#security-model) · [Known Limitations](#known-limitations) |
-| 📊 **Scorecards & Dashboards** | → [CARS/IBM 评分](https://fibemate.net/docs/cars-radar.html) · [PQC Dashboard](https://fibemate.net/docs/pqc-dashboard.html) · [All Visualizations](#visualization-dashboards) |
+| 📊 **Scorecards & Dashboards** | → [CARS/IBM 评分](https://fibemate.net/docs/cars-radar.html) · [PQC Dashboard](https://fibemate.net/docs/pqc-dashboard.html) · [All Visualizations](#-visualization-dashboards) |
 | 🔬 **Researching VWZ / LookingGlass** | → [🔬 Experimental Research Components](#-experimental-research-components-default-off--no-security-guarantees) · [VWZ ePrint](#-publications) |
 | 🛠️ **Building / running** | → [Quick Start](#quick-start) · [BUILD.md](BUILD.md) |
-| 🤔 **Questioning ML-KEM interoperability** | → [ML-KEM-768 Wire Format](#ml-kem-768-wire-format) |
-| 📊 **Verifying claims** | → [Test Scripts](#test-scripts) · [TSR Evidence](#timestamp-evidence) |
+| 🤔 **Questioning ML-KEM interoperability** | → [ML-KEM-768 Wire Format](#ml-kem-768-implementation) |
+| 📊 **Verifying claims** | → [Test Scripts](#test-scripts) · [TSR Evidence](#-publications) |
 | 🏅 **OpenSSF & Project Health** | → [OpenSSF Roadmap](docs/openssf-roadmap.md) · [Best Practices (13695)](https://bestpractices.dev/projects/13695) |
 
 ---
