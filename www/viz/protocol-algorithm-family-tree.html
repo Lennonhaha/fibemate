@@ -111,7 +111,7 @@ footer{text-align:center;font-size:11px;color:var(--dim);margin-top:20px;padding
     tls: { title:'TLS 1.3 混合握手', desc:'Path C-2 (活跃) + Path A (shelved)', flow:['ClientHello + key_share','ServerHello + key_share','Handshake → Finished','Derive Session Key'] },
     dr: { title:'Double Ratchet PQ', desc:'双棘轮 + ML-KEM-768 + P-256 混合 X3DH', flow:['X3DH 握手','ML-KEM 封装','P-256 ECDH','HKDF 派生链密钥','双向 4 轮加密'] },
     vwzblind: { title:'VWZ 盲签名', desc:'设计阶段（Fischlin 框架适配）', flow:['Fischlin 盲化','VWZ 签名','HVZK 验证','MPC-in-the-Head'] },
-    c2: { title:'SM2+ML-KEM-768 混合 KEX', desc:'IANA #4590 · 应用层活跃', flow:['SM2 临时密钥对','ML-KEM keygen','发送 pk_sm2 ‖ pk_mlkem','接收 ct_mlkem','HKDF(sm2_ss ‖ mlkem_ss)'] },
+    c2: { title:'SM2+ML-KEM-768 混合 KEX', desc:'IANA 4590 · 应用层活跃', flow:['SM2 临时密钥对','ML-KEM keygen','发送 pk_sm2 ‖ pk_mlkem','接收 ct_mlkem','HKDF(sm2_ss ‖ mlkem_ss)'] },
     patha: { title:'X25519+ML-KEM-768', desc:'IANA #4588 · TLS 传输层 shelved', flow:['X25519 密钥对','ML-KEM keygen','key_share 发送','oqs-provider 解析','共享密钥派生'] },
     mlkem: { title:'ML-KEM-768', desc:'NIST FIPS 203 · K=3 · N=256 · Q=3329', flow:['KeyGen (pk,sk)','Encaps (ct,ss)','Decaps (ss)','NTT + CBD + basemul'] },
     mldsa: { title:'ML-DSA-65', desc:'NIST FIPS 204 · 格签名', flow:['KeyGen','Sign (μ)','Verify (σ,μ)','NTT 多项式环'] },

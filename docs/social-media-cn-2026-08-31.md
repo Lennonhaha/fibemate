@@ -30,7 +30,7 @@
 | 技术线 | 内容 | 状态 |
 |:---|:---|:---|
 | **标准 PQC** | ML-KEM-768 (FIPS 203) + SLH-DSA-128s (FIPS 205, WASM bridge) — NTT 域实现、fml-dsa (ML-DSA-65, FIPS 204) Noble 互操作验证 | ✅ 已验证 |
-| **国密混合** | SM2/SM3/SM4 + ML-KEM — IANA 注册编号 #4590，应用层验证 | ✅ 双轨在线 |
+| **国密混合** | SM2/SM3/SM4 + ML-KEM — IANA 4590（draft-yang 登记，非本项目注册），应用层验证 | ✅ 双轨在线 |
 | **硬件 (FPGA)** | NTT 加速器 Artix-7 35T — 256×256 回环、行为模型 43/43 | ✅ 仿真通过 |
 
 另有实验性模块（默认关闭，无安全保证）：VWZ 张量签名、LookingGlass v2 代数混淆。
@@ -44,7 +44,7 @@
 - **ML-KEM-768**：FIPS 203 全 NTT 域实现，与 `@noble/post-quantum` 交叉验证 10,000/10,000 ✅，与 liboqs (C) 交叉验证 10,000/10,000 ✅
 - **SM2**：GB/T 32918 合规，实现标量掩码防御简易功耗分析（SPA），软件 TVLA N=10,000 全量通过
 - **SM3/SM4**：KAT 向量校验、常时 S-box、αGCM 模式
-- **混合 KEX**：SM2 + ML-KEM-768，注册 IANA #4590 扩展，Path C-2 握手 5/5 E2E
+- **混合 KEX**：SM2 + ML-KEM-768，引用 IANA 4590 的扩展，Path C-2 握手 5/5 E2E
 
 #### 协议安全
 
@@ -327,7 +327,7 @@ FIBEMATE 是一个后量子密码学（PQC）全栈工程验证平台。项目�
 - **SM2**：GB/T 32918 签名与加密，标量掩码防简易功耗分析
 - **SM3**：哈希函数，KAT 向量全通过
 - **SM4**：常时 S-box，αGCM 认证加密模式
-- **混合密钥交换**：SM2 + ML-KEM-768，已分配 IANA #4590（Informational I-D，Recommended=N）
+- **混合密钥交换**：SM2 + ML-KEM-768，IANA 注册表中 4590 指向 draft-yang 的 Informational I-D（Recommended=N，非本项目注册）
 
 ##### 3. 硬件实现（FPGA）
 
@@ -356,7 +356,7 @@ Browser (WebCrypto + IndexedDB)
 Node.js Server (Express + WS)
   ↕ Barrett modMul (constant-time)
 Crypto Core (ml-kem-768.js · SM2 · SM3 · SM4)
-  ↕ IANA #4590 application-layer hybrid
+  ↕ IANA 4590 application-layer hybrid
 FPGA NTT Accelerator (Artix-7 · Vivado)
   ↕ BRAM36 · DSP48E1 · 50MHz
 TLA+ Formal Model (TLC · 7 invariants)

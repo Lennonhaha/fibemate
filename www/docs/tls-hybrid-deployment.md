@@ -358,7 +358,7 @@ grep -A5 'tls' /etc/sslh.cfg
 
 **这是预期行为**。截至 2026-07，主流浏览器（Chrome、Firefox、Safari）**不内置 oqsprovider**，因此不会发送 `X25519MLKEM768` 组。客户端会回退到经典 `x25519` 或 `prime256v1`。这正是 FIBEMATE 双轨道设计的意义：
 - **Path A**（TLS 传输层）：面向未来，等浏览器生态跟进
-- **Path C-2**（应用层）：SM2+ML-KEM-768，今天可用（IANA #4590）
+- **Path C-2**（应用层）：SM2+ML-KEM-768，今天可用（IANA 4590）
 
 ---
 

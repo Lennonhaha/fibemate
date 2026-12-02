@@ -21,7 +21,7 @@
 |--------|------|------|
 | ECDH P-256 密钥交换 | `sm2-bigint-ec.js` | 65 字节公钥 |
 | ML-KEM-768 密钥封装 | `ml-kem-768.js` | 1184 字节公钥 / 1088 字节密文 |
-| 混合 KEX 流程 | `src/tls-hybrid-extension.js` | IANA #4590 |
+| 混合 KEX 流程 | `src/tls-hybrid-extension.js` | IANA 4590 |
 | 混合客户端实现 | `www/crypto/hybrid-kem-client.js` | 浏览器端 |
 | TLS 部署文档 | `docs/tls-hybrid-deployment.md` | Path A (shelved) + Path C-2 (active) |
 | 混合设计说明 | `docs/hybrid-kex-design.md` | KDF + 密钥确认 + 局限性 |

@@ -47,7 +47,7 @@ Not just swap algorithms. Engineer the whole stack:
 - fml-dsa (Phase 1 @noble backend) with Noble interop (FIPS 204)
 - Barrett reduction (14× faster, constant-time)
 - SM2 k-masking against SPA
-- IANA #4590 hybrid KEX
+- IANA 4590 hybrid KEX
 
 Every claim. Every test. Timestamped.
 ```

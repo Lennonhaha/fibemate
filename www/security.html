@@ -231,7 +231,8 @@ npm run test:seeded # 800/800 reproducibility</code></pre>
  <tr><td><strong>SM2MLKEM768</strong></td><td>4590</td><td>SM2 + ML-KEM-768</td><td>✅ 采用（路径 C-2）</td></tr>
  </tbody>
  </table>
- <p>📌 FIBEMATE 选择 <strong>4590</strong> 路线，因 SM2 已通过国密合规与 TVLA 侧信道验证，与 ML-KEM-768 混合可在不引入新密码学假设的前提下完成抗量子升级。</p>
+ <p>注：IANA TLS Supported Groups 注册表将 4590 登记为 curveSM2MLKEM768（draft-yang-tls-hybrid-sm2-mlkem-03，Recommended=N）。该登记由 draft 作者完成，FIBEMATE 仅引用该编号，不持有注册。</p>
+<p>📌 FIBEMATE 选择 <strong>4590</strong> 路线，因 SM2 已通过国密合规与 TVLA 侧信道验证，与 ML-KEM-768 混合可在不引入新密码学假设的前提下完成抗量子升级。</p>
  <p>🔧 实现路径：<strong>路径 C-2（应用层混合 KEX）</strong>——在 TLS 之上通过 TLS Exporter + HTTP POST 完成 SM2 与 ML-KEM-768 的共享密钥混合，绕过 Nginx/OpenSSL 原生改造，功能完整且可审计。</p>
  </div>
 
@@ -288,7 +289,7 @@ npm run test:seeded # 800/800 reproducibility</code></pre>
  </ul>
 
  <h3>9.6 混合握手实现状态</h3>
- <p>✅ <strong>路径 C-2 已上线</strong>（reg-server 集成，IANA #4590，10/10 集成测试通过）。<br>
+ <p>✅ <strong>路径 C-2 已上线</strong>（reg-server 集成，IANA 4590，10/10 集成测试通过）。<br>
  <!-- [修改] 路径 A（TLS 层 X25519MLKEM768）因无混合协商回调 API 已搁置，维持应用层 C-2 -->
  ⚠️ 路径 A（TLS 层原生混合）于 2026-07-10 搁置——Nginx + oqs-provider 需 OpenSSL 3.2+，当前 3.0.13 不支持，且无混合协商回调 API。</p>
 
