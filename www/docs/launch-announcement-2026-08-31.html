@@ -67,7 +67,7 @@ footer { margin-top:3rem; padding-top:1.5rem; border-top:1px solid var(--border)
 <table>
   <tr><th>Track</th><th>Coverage</th><th>Status</th></tr>
   <tr><td><strong>Standard PQC</strong></td><td>ML-KEM-768 (FIPS 203), NTT domain, C Native addon (15-31× speedup), WASM</td><td><span class="green">✅ Verified</span></td></tr>
-  <tr><td><strong>National Crypto Hybrid</strong></td><td>SM2/SM3/SM4-GCM + ML-KEM-768, IANA #4590, double-ratchet PQ mix-net</td><td><span class="green">✅ Verified</span></td></tr>
+  <tr><td><strong>National Crypto Hybrid</strong></td><td>SM2/SM3/SM4-GCM + ML-KEM-768, IANA 4590, double-ratchet PQ mix-net</td><td><span class="green">✅ Verified</span></td></tr>
   <tr><td><strong>Hardware (FPGA)</strong></td><td>NTT pipeline on Artix-7 35T, UART physical debug passed, 256×256 roundtrip</td><td><span class="green">✅ Live</span></td></tr>
   <tr><td><strong>Protocol Verification</strong></td><td>TLA+ Path C-2 model, 7 invariants, 101,467 states, K3 strong key independence</td><td><span class="green">✅ Formal</span></td></tr>
   <tr><td><strong>Research (default-off)</strong></td><td>VWZ tensor signatures, LookingGlass v2 — isolated branch, zero security claims</td><td><span class="amber">⚠️ Lab</span></td></tr>
@@ -86,7 +86,7 @@ footer { margin-top:3rem; padding-top:1.5rem; border-top:1px solid var(--border)
   <li><strong>C Native Addon</strong>: keygen 103µs (15.8× JS), encaps 92µs (31.5×), decaps 184µs (14.1×)</li>
   <li><strong>SM2</strong>: GB/T 32918 · constant-time Barrett reduction (14×) · scalar masking · software TVLA N=10K PASS</li>
   <li><strong>SM3/SM4-GCM</strong>: KAT vectors · pure JS benchmarks (SM3 21K ops/s, SM4-GCM ~230KB/s)</li>
-  <li><strong>Hybrid KEX</strong>: SM2 + ML-KEM-768 · IANA #4590 registration</li>
+  <li><strong>Hybrid KEX</strong>: SM2 + ML-KEM-768 · IANA 4590 reference (draft-yang; not our registration)</li>
   <li><strong>Double Ratchet PQ</strong>: ML-KEM-768 + P-256 hybrid handshake → multi-round message encryption ✅</li>
 </ul>
 

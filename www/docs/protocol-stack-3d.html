@@ -87,7 +87,7 @@ const LAYERS = [
   { name:'① 传输层 · Transport', color:0x7aa2ff,
     items:[['WebSocket (wss://fibemate.net)', 'cls'],['TLS 1.3 + 混合证书', 'cls'],['流量混淆（StaticPad / PerPhase / BudgetPool）', 'cls'],['WS 填充 ws-padding', 'cls']] },
   { name:'② 密钥交换 · X3DH + PQC', color:0xd4af37,
-    items:[['X3DH（IK / SPK / EK 三方 DH）', 'cls'],['独立 Signed Pre-Key（X25519）', 'cls'],['SPK 签名 · ML-DSA-65', 'pq'],['混合 KEX · SM2 + ML-KEM-768（IANA #4590）', 'pq'],['会话密钥 HKDF 派生', 'cls']] },
+    items:[['X3DH（IK / SPK / EK 三方 DH）', 'cls'],['独立 Signed Pre-Key（X25519）', 'cls'],['SPK 签名 · ML-DSA-65', 'pq'],['混合 KEX · SM2 + ML-KEM-768（IANA 4590）', 'pq'],['会话密钥 HKDF 派生', 'cls']] },
   { name:'③ 双棘轮 · Double Ratchet', color:0xd4af37,
     items:[['根密钥 / 链密钥 KDF_RK + KDF_CK', 'cls'],['跳钥池（乱序 + 跨链保留）', 'cls'],['前向安全（DH 轮换）', 'cls'],['重放防护（静默丢弃）', 'cls']] },
   { name:'④ 消息加密 · 国密层', color:0x00d4d4,

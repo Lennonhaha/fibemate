@@ -30,7 +30,7 @@ Path A 指在标准 TLS 1.3 层使用 X25519MLKEM768 混合密钥交换（NIST �
 1. OpenSSL 3.0.x provider auto-loading bug 无法在应用层修复
 2. 升级到 OpenSSL 3.2+ 需要从源码编译 Nginx，维护成本过高
 3. 浏览器侧 X25519MLKEM768 支持尚不稳定（Chrome canary only）
-4. FIBEMATE 已有 Path C-2（应用层 SM2+ML-KEM-768 混合 KEX，IANA #4590）作为替代方案
+4. FIBEMATE 已有 Path C-2（应用层 SM2+ML-KEM-768 混合 KEX，IANA 4590）作为替代方案
 
 ## 4. 代码清理
 

@@ -74,7 +74,7 @@
       "evidence": [
         {
           "file": "www/docs/pqc-readiness.html §3",
-          "finding": "ML-KEM-768 IANA 编号 #4588 (X25519MLKEM768) 已登记；SM2-MLKEM-768 混合方案 IANA #4590",
+          "finding": "ML-KEM-768 IANA 编号 #4588 (X25519MLKEM768) 已登记；SM2-MLKEM-768 混合方案 IANA 4590",
           "status": "compliant"
         },
         {

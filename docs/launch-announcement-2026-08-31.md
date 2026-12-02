@@ -22,7 +22,7 @@ Two years. One person. 100 timestamped evidence records. Here's what we found.
 | Track | Coverage | Status |
 |:---|:---|:---|
 | **Standard PQC** | ML-KEM-768 (FIPS 203), NTT domain, C Native addon (15-31× speedup), WASM | ✅ Verified |
-| **National Crypto Hybrid** | SM2/SM3/SM4-GCM + ML-KEM-768, IANA #4590, double-ratchet PQ mix-net | ✅ Verified |
+| **National Crypto Hybrid** | SM2/SM3/SM4-GCM + ML-KEM-768, IANA 4590, double-ratchet PQ mix-net | ✅ Verified |
 | **Hardware (FPGA)** | NTT pipeline on Artix-7 35T, UART physical debug passed, 256×256 roundtrip | ✅ Live |
 | **Protocol Verification** | TLA+ Path C-2 model, 7 invariants, 101,467 states, K3 strong key independence | ✅ Formal |
 | **Research (default-off)** | VWZ tensor signatures, LookingGlass v2 — isolated branch, zero security claims | ⚠️ Lab |
@@ -56,7 +56,7 @@ FIBEMATE answers: *Can one person build, verify, and timestamp-evidence the enti
 
 - **SM2**: GB/T 32918 · constant-time Barrett reduction (14×) · scalar masking · software TVLA N=10K PASS
 - **SM3/SM4-GCM**: KAT vectors · pure JS benchmarks (SM3 21K ops/s, SM4-GCM ~230KB/s)
-- **Hybrid KEX**: SM2 + ML-KEM-768 · IANA #4590 registration
+- **Hybrid KEX**: SM2 + ML-KEM-768 · IANA 4590 reference (draft-yang; not our registration)
 - **Double Ratchet PQ**: ML-KEM-768 + P-256 hybrid handshake → multi-round message encryption ✅
 
 ### Protocol Verification

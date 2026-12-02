@@ -65,7 +65,7 @@ footer{text-align:center;font-size:11px;color:var(--dim);margin-top:18px;padding
 
 <div class="header-row">
   <h1>混合密钥交换动态对比</h1>
-  <span class="badge">IANA #4590 · SM2+ML-KEM-768</span>
+  <span class="badge">IANA 4590 · SM2+ML-KEM-768</span>
   <span class="subtitle">为什么后量子时代要「混合」——经典安全与量子安全不可兼得时，取并集</span>
 </div>
 
@@ -100,7 +100,7 @@ footer{text-align:center;font-size:11px;color:var(--dim);margin-top:18px;padding
     <div class="gauge-row"><span class="gauge-label">冗余</span><span class="gauge-dot ok"></span><span>任破其一仍安全</span></div>
 
     <div class="legend">
-      <b>混合密钥交换（IANA #4590）</b>：<br>
+      <b>混合密钥交换（IANA 4590）</b>：<br>
       key_share = <b>SM2_ECDH_share (65B)</b> ‖ <b>ML-KEM-768_pk (1184B)</b><br>
       shared_secret = <b>HKDF-Extract(salt="", ikm = SM2_ss ‖ ML-KEM_ss)</b><br>
       前缀编码 <b>0x01 0x00</b> 防降级；密钥确认 <b>"FIBEMATE_KEX_CONFIRM"</b>

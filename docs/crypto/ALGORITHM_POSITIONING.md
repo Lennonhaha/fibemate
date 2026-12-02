@@ -26,7 +26,7 @@ ML-KEM-768、SM3、SM4 三者不是竞争关系，而是**不同层次的互补�
 
 | 层次 | 实现 | 说明 |
 |------|------|------|
-| 密钥交换层 | SM2 + ML-KEM-768 混合 | 国密合规 + 抗量子混合（不引入新假设，IANA #4590） |
+| 密钥交换层 | SM2 + ML-KEM-768 混合 | 国密合规 + 抗量子混合（不引入新假设；引用 IANA 4590，非本项目注册） |
 | 数据加密层 | SM4-αGCM | 认证加密，GCM 模式自带完整性保护 |
 | 哈希层 | SM3 | 密钥派生 (HKDF)、签名配套、完整性校验 |
 
@@ -114,5 +114,5 @@ SM3 打完整性哈希（可选）
 - GM/T 0003-2012 (SM3)
 - GM/T 0004-2012 (SM4)
 - RFC 8998 (SM2/SM3/SM4 TLS 1.3 Ciphersuites)
-- IANA #4590 (SM2+ML-KEM-768 Hybrid Key Exchange)
+- IANA 4590 (curveSM2MLKEM768, draft-yang reference)
 - FIBEMATE 安全验证页: <https://fibemate.net/security.html>

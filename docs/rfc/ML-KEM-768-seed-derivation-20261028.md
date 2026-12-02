@@ -70,7 +70,7 @@ Claiming otherwise would be the same false-green pattern this repository keeps f
 
 Who requires `td` (measured with `git grep`):
 
-- `src/tls-hybrid-extension.js:165` — the SM2-MLKEM768 hybrid key exchange (IANA #4590
+- `src/tls-hybrid-extension.js:165` — the SM2-MLKEM768 hybrid key exchange (IANA 4590
   extension). This is the only production-shaped consumer.
 - `test/test-cross-lang.js:26`, `test/test-cross-lang-seeded.js:23` — cross-language comparisons
   against the Rust/WASM `pqc_kyber` build.

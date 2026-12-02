@@ -144,7 +144,7 @@ const keys = await ks.getIdentityKey();
 
 ---
 
-## 4. Registration Server — WebSocket 协议 (IANA #4590)
+## 4. Registration Server — WebSocket 协议（应用层；引用 IANA 4590）
 
 ```bash
 node reg-server/server.js [port]   # 默认 ws://0.0.0.0:3080
@@ -167,7 +167,7 @@ node reg-server/server.js [port]   # 默认 ws://0.0.0.0:3080
 `register` and rejects anything else, including a bare 64-hex private scalar;
 `lookup` never returns a value that fails the same check.
 
-### 4.2 IANA #4590 E2E 扩展
+### 4.2 应用层混合 KEX E2E 扩展（IANA 4590 引用）
 
 | 类型 | 方向 | 说明 |
 |:---|:---|:---|

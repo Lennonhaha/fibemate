@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 /**
- * hybrid-kem-client.js — IANA #4590 混合 KEM 客户端实现
+ * hybrid-kem-client.js — IANA 4590 混合 KEM 客户端实现
  *
  * 浏览器端实现，使用现有的 SM2 + ML-KEM-768 构建混合密钥交换：
  *
@@ -8,7 +8,7 @@
  *     SM2 ECDH: (client_sm2_sk, client_sm2_pk) — 65 字节
  *     ML-KEM-768: (client_mlkem_sk, client_mlkem_pk) — 1184 字节
  *
- *   IANA #4590 key_share 格式:
+ *   IANA 4590 key_share 格式:
  *     ClientHello key_share = 2B group_id(4590) || 2B sm2_pk_len(65)
  *                           || SM2_公钥(65B) || MLKEM_公钥(1184B)
  *                           = 2+2+65+1184 = 1253B
@@ -239,14 +239,14 @@
      * @returns {{
      *   sm2: { publicKey: Uint8Array, privateKey: Uint8Array },
      *   mlkem: { publicKey: Uint8Array, secretKey: Uint8Array },
-     *   serializePublic: () => Uint8Array (1253B) — IANA #4590 key_share 格式
+     *   serializePublic: () => Uint8Array (1253B) — IANA 4590 key_share 格式
      * }}
      */
     generateKeypair() {
       const sm2Kp = sm2GenerateKeypair();
       const mlkemKp = MLKEM.generateKeypair();
 
-      // 序列化公钥为 IANA #4590 格式
+      // 序列化公钥为 IANA 4590 格式
       // 格式: [2B group_id][2B sm2_pk_len=65][SM2_pk=65B][MLKEM_pk=1184B]
       const sm2LenBuf = new Uint8Array(2);
       const dv = new DataView(sm2LenBuf.buffer);
@@ -268,7 +268,7 @@
     },
 
     /**
-     * 从对方的 IANA #4590 序列化公钥解析出各组件
+     * 从对方的 IANA 4590 序列化公钥解析出各组件
      * @param {Uint8Array} keyShare — 对方的 key_share 字节
      * @returns {{ sm2Pk: Uint8Array, mlkemPk: Uint8Array }}
      */

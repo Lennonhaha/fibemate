@@ -57,7 +57,7 @@ X25519+ML-KEM-768 (X-Wing) 和 SM2+ML-KEM-768 两条混合后量子密钥交换�
 
 | 维度 | X25519MLKEM768 | SM2MLKEM768 |
 |------|---------------|-------------|
-| IANA 编号 | 4588（已分配） | 4590（2025 年 11 月分配） |
+| IANA 编号 | 4588（已分配） | 4590（IANA 注册表：curveSM2MLKEM768，draft-yang，Recommended=N） |
 | 部署情况 | 47% 全球互联网流量已采用 | 起步阶段（铜锁 SSL、零信浏览器已支持） |
 | 浏览器支持 | Chrome、Edge、Safari、Firefox 全系 | 零信浏览器；主流浏览器未原生支持 |
 | 标准文档 | X-Wing 论文 (IACR 2024)、IETF 草案 | IETF 草案 (2025-02, Informational) |
@@ -75,7 +75,7 @@ X25519+ML-KEM-768 (X-Wing) 和 SM2+ML-KEM-768 两条混合后量子密钥交换�
 
 方案设计目标明确：**"兼顾国密合规性与抗量子安全性"**。
 
-RFC 8998 (2021) 已为 SM2 在 TLS 1.3 中铺平国际标准道路，为 IANA #4590 的后续推广奠定基础。
+RFC 8998 (2021) 已为 SM2 在 TLS 1.3 中铺平国际标准道路，为该登记定义的后续推广奠定基础。
 
 ---
 
@@ -91,7 +91,7 @@ RFC 8998 (2021) 已为 SM2 在 TLS 1.3 中铺平国际标准道路，为 IANA #4
 ### SM2MLKEM768
 
 - 路径：满足中国合规 → 逐步扩大生态 → 走向国际
-- 优势：国密合规、基于开源实现、已获 IANA 编号分配（Recommended=N，非国际标准背书）
+- 优势：国密合规、基于开源实现、IANA 注册表登记为 draft-yang 的曲线组合（Recommended=N，非本项目注册，非国际标准背书）
 - 适用：中国境内业务、有合规要求的数据系统
 - 角色：满足"国密合规 + 后量子"双重要求
 
@@ -107,7 +107,7 @@ SM2MLKEM768 采用"多层协同架构"，通过"混合加密、签名、密钥�
 | 性能 | ⭐⭐⭐⭐⭐ (略优) | ⭐⭐⭐⭐ |
 | 生态成熟度 | ⭐⭐⭐⭐⭐ (47% 流量) | ⭐⭐ (起步阶段) |
 | 形式化证明 | ⭐⭐⭐⭐⭐ (X-Wing 论文) | ⭐⭐ (待补充) |
-| 编号分配 | 4588（Recommended=Y） | 4590（Recommended=N） |
+| IANA 登记 | 4588（Recommended=Y） | 4590（Recommended=N，draft-yang） |
 | 中国合规 | ❌ | ⭐⭐⭐⭐⭐ |
 | 基于开源实现 | ❌ | ⭐⭐⭐⭐⭐ |
 
@@ -119,14 +119,14 @@ X25519MLKEM768 是**当前部署最广的混合方案**，SM2MLKEM768 是**面�
 
 SM2MLKEM768 填补了一个重要的场景空白：**"既要量子安全，又要国密合规"**。对于那些必须满足等保 2.0、密评要求的政府、金融、能源系统，这是一条可行的后量子安全合规路径。
 
-FIBEMATE 走的 SM2MLKEM768 路线是在解决 X25519 路线无法直接覆盖的问题——**为基于 SM2 的密码体系提供量子时代的混合过渡路径**。IANA #4590 是 SM2+ML-KEM-768 混合命名组的公开协议编号（基于 Informational I-D，Recommended=N），供工程实现方引用，不构成国际标准背书。
+FIBEMATE 走的 SM2MLKEM768 路线是在解决 X25519 路线无法直接覆盖的问题——**为基于 SM2 的密码体系提供量子时代的混合过渡路径**。IANA 4590 是 IANA 注册表中 draft-yang 的 SM2+ML-KEM-768 组合编号（基于 Informational I-D，Recommended=N），供工程实现方引用，不构成国际标准背书。
 
 ---
 
 ## 参考
 
 - IANA #4588: X25519MLKEM768
-- IANA #4590: SM2MLKEM768
+- IANA 4590: curveSM2MLKEM768 (draft-yang)
 - X-Wing Paper (IACR 2024, 第三方参考)
 - RFC 8998: SM2/SM3/SM4 TLS 1.3 Ciphersuites
 - IETF Draft: SM2-MLKEM Hybrid Key Exchange (2025-02)

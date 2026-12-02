@@ -52,7 +52,7 @@
 
 | 模块 | 文件 | 说明 |
 |:---|:---|:---|
-| Registration Server | `reg-server/server.js` | WebSocket 协议, IANA #4590 |
+| Registration Server | `reg-server/server.js` | WebSocket 协议（应用层；引用 IANA 4590） |
 | E2E Test | `reg-server/e2e-test.js` | 端到端协议测试 |
 | WSS Test | `reg-server/wss-test.js` | 安全 WebSocket 测试 |
 

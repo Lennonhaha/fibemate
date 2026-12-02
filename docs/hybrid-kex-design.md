@@ -1,7 +1,7 @@
 # SM2+ML-KEM-768 混合密钥交换 — 设计说明
 
 **状态**：工程验证方案，非标准化协议
-**IANA 注册号**：#4590
+**IANA 编号**：4590（curveSM2MLKEM768，draft-yang-tls-hybrid-sm2-mlkem-03，Recommended=N；非本项目注册）
 **最后更新**：2026-07-27
 
 ---
@@ -9,7 +9,7 @@
 ## 1. 设计目标
 
 - 同时提供 SM2 国密合规 + ML-KEM-768 后量子安全
-- 保持与 IANA #4590 注册号一致
+- 保持与 IANA 4590 所指向的 draft-yang 定义一致
 - 为 FIBEMATE 全栈验证提供可运行的混合 KEX 参考实现
 
 ---
@@ -35,7 +35,7 @@
 
 ### 2.3 前缀编码
 
-- **格式**：IANA #4590 注册格式
+- **格式**：draft-yang 定义的 key_share 格式（IANA 4590）
 
   ```text
   0x01 0x00 || SM2 公钥 || ML-KEM 公钥
@@ -43,7 +43,7 @@
 
 - **目的**：防止降级攻击（攻击者剥离其中一种算法）
 - **设计依据**：
-  - IANA TLS Named Groups 注册要求
+  - IANA TLS Supported Groups 对 4590 的登记定义
   - 前缀明确标识混合算法组合，接收方拒绝不匹配的消息
 
 ---

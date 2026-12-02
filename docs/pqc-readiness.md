@@ -15,8 +15,8 @@ ML-KEM-768（FIPS 203）完整实现，通过全套合规验证，密码学模�
 2. **PQC-Hybrid（已达成）**
 两条独立混合密钥交换通道并行可用：
 
-- **路径C-2（应用层 SM2+ML-KEM-768，IANA #4590）** ✅ 正式上线
- 900/900 测试全绿（2026-07 实测）；IANA #4590 E2E混合KEX集成至reg-server（2026-07-16），10/10集成测试通过。
+- **路径C-2（应用层 SM2+ML-KEM-768，IANA 4590）** ✅ 正式上线
+ 900/900 测试全绿（2026-07 实测）；IANA 4590 E2E混合KEX集成至reg-server（2026-07-16），10/10集成测试通过。
 - **路径A（TLS层 X25519MLKEM768 NamedGroup）** ✅ 激活（2026-07-17）
 依托 oqs-provider + systemd override 部署；**Nginx原生NamedGroup接入方案已于2026-07-10评估搁置**，技术阻断原因：浏览器TLS协议栈不受JS/WASM控制、Nginx缺少TLS1.3混合协商回调API。
 
@@ -49,9 +49,9 @@ ML-KEM-768（FIPS 203）完整实现，通过全套合规验证，密码学模�
 
 ### 国密混合协议
 
-- SM2 + ML-KEM-768 混合密钥交换架构定稿，引用IANA #4590
+- SM2 + ML-KEM-768 混合密钥交换架构定稿，引用IANA 4590
  依托Informational I-D `draft-yang-tls-hybrid-sm2-mlkem-03`；DTLS兼容=N，不强制推荐
-- IANA #4590 E2E混合KEX（路径C-2）完整集成reg-server：
+- IANA 4590 E2E混合KEX（路径C-2）完整集成reg-server：
  E2E握手原语：`e2e-init / e2e-respond / e2e-poll / e2e-msg / e2e-fetch`，配套前端 `hybrid-kem-client.js`；10/10集成测试通过
 - SM2 v1.3性能优化：`wNAF(w=4)` + Comb固定基点G缓存
  签名≥3×加速、验签≥2×、加解密≥3×；保留标量掩码+射影随机化TVLA侧信道防护
@@ -93,7 +93,7 @@ TLS Exporter后握手混合方案：`ML-KEM-768 Encaps/Decaps + HKDF-SHA256`；�
 |10,000轮KAT一致性测试|✅ 完成|三大原语全覆盖，与官方向量对齐|
 |liboqs 0.12.0交叉验证|✅ 完成|10,000/10,000双向通过|
 |Barrett模乘优化|✅ 完成|14×加速，0 errors/11M全域搜索|
-|SM2-MLKEM-768混合协议设计|✅ 定稿|IANA #4590（Informational I-D）|
+|SM2-MLKEM-768混合协议设计|✅ 定稿|IANA 4590（Informational I-D）|
 |SM2 v1.3多级性能优化|✅ 完成|wNAF(w=4)+Comb G表；完整TVLA防护|
 |SM3 v2.0内联压缩哈希|✅ 完成|GB/T 32905兼容，低延迟纯JS实现|
 |FPGA v5 NTT硬件单元|✅ 逻辑闭环 ⚠️ UART未联调|SM2/ML-KEM共享算力；时序MET达标；物理通信链路阻塞|
@@ -235,7 +235,7 @@ Client Server
 3. 升级后立即 `bash deploy/pqc-deploy.sh --check` → 通过后 `--apply`
 4. 用 `openssl s_client -groups X25519MLKEM768` 实测协商结果；异常即回滚（--rollback）
 
-> 注：升级前平台层 PQ 由**应用层混合 KEX（路径 C-2，IANA #4590）**提供，现役不受影响。
+> 注：升级前平台层 PQ 由**应用层混合 KEX（路径 C-2，IANA 4590）**提供，现役不受影响。
 
 ## 4. 排期预估（面向PQC-Active目标）
 

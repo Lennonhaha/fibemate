@@ -33,7 +33,7 @@ and post-quantum protocols meet in one runnable, auditable codebase.
 |-------|--------------|
 | Algorithms | ML-KEM-768 (FIPS 203), ML-DSA-65 (FIPS 204), SLH-DSA (FIPS 205), SM2/SM3/SM4 |
 | Verification | KAT 10,000-round consistency, TVLA side-channel analysis, 100+ TSR evidence chain |
-| Protocols | TLS 1.3 hybrid handshake (IANA #4590/#4588), double-ratchet PQ |
+| Protocols | TLS 1.3 hybrid handshake (IANA 4590/#4588), double-ratchet PQ |
 | Hardware | FPGA NTT accelerator (Artix-7), ILA+L4 timing closure |
 | Visualization | 26 interactive pages (3D animations, dashboards, sequence diagrams) |
 | Packaging | 7 npm packages, CI + Nightly green, OpenSSF Scorecard tracked |
