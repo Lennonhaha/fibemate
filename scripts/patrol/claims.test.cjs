@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// Tests for the claim binder. The cases that matter are the ones where a
+// number would otherwise slip through: a disagreeing source, a missing source,
+// a flaky rerun, and a renderer that must not invent a value.
+
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const { buildClaims, renderDigest } = require('./claims.cjs');
+
+function baseEvidence(over = {}) {
+  return {
+    repo: 'Lennonhaha/fibemate',
+    head: '7a96d206a04e6dce293223d70fe3b44296527ac7',
+    health: {
+      source: 'GET /health',
+      json: {
+        build: { commit: '7a96d20', files: 2454 },
+        served: { commit: '7a96d20', matches_process: true },
+        mlkem: { backend: 'native' },
+      },
+    },
+    appVersion: { source: 'HEAD /', raw: 'v3.3.4 (7a96d206)', sha: '7a96d206' },
+    sbom: { url: 'https://fibemate.net/docs/sbom.cdx.json', localSha256: 'abc', remoteSha256: 'abc' },
+    jsCounts: { url: 'https://fibemate.net/crypto/hybrid-kem-client.js', scope: 'served file', hashCount: 0, plainCount: 5 },
+    checks: { total: 50, dedupe: 'per check name, latest', byConclusion: { success: 50 } },
+    dependabot: { open: 0, fetchedAt: '2026-12-02T15:30:00Z' },
+    reruns: { maxAttempt: 1, attemptedNames: [] },
+    alignment: { state: 'ALIGNED', served: '7a96d20', debt: 0, budget: 2 },
+    dbUsers: 66,
+    ...over,
+  };
+}
+
+const find = (claims, key) => claims.find((c) => c.key === key);
+
+test('three agreeing sources bind the deploy commit', () => {
+  const { claims, counts } = buildClaims(baseEvidence());
+  const c = find(claims, 'deploy.commit');
+  assert.equal(c.status, 'verified');
+  assert.equal(c.value, '7a96d20');
+  assert.equal(counts.drift, 0);
+});
+
+test('a disagreeing source is drift and keeps both values', () => {
+  const ev = baseEvidence({ appVersion: { raw: 'v3.3.4 (1113df3)', sha: '1113df3' } });
+  const c = find(buildClaims(ev).claims, 'deploy.commit');
+  assert.equal(c.status, 'drift');
+  assert.equal(c.value.build, '7a96d20');
+  assert.equal(c.value.version, '1113df3');
+});
+
+test('an unreachable health endpoint is unbound, not zero', () => {
+  const ev = baseEvidence({ health: { source: 'GET /health', error: 'timeout' } });
+  const c = find(buildClaims(ev).claims, 'deploy.commit');
+  assert.equal(c.status, 'unbound');
+  assert.equal(c.value, null);
+  assert.equal(c.reason, 'health_unreachable');
+});
+
+test('served SBOM must be byte-identical to the repo copy', () => {
+  const ok = find(buildClaims(baseEvidence()).claims, 'sbom.sha256');
+  assert.equal(ok.status, 'verified');
+  const bad = find(buildClaims(baseEvidence({ sbom: { localSha256: 'abc', remoteSha256: 'def' } })).claims, 'sbom.sha256');
+  assert.equal(bad.status, 'drift');
+  assert.equal(bad.value.local, 'abc');
+});
+
+test('a hash still present in the served JS is ambiguous, not verified', () => {
+  const ev = baseEvidence({ jsCounts: { url: 'u', scope: 's', hashCount: 2, plainCount: 5 } });
+  const c = find(buildClaims(ev).claims, 'js.iana_hash_count');
+  assert.equal(c.status, 'ambiguous');
+  assert.equal(c.value, 2);
+});
+
+test('failed check runs are drift with the count in the reason', () => {
+  const ev = baseEvidence({ checks: { total: 50, dedupe: 'd', byConclusion: { success: 48, failure: 2 } } });
+  const c = find(buildClaims(ev).claims, 'checks.total');
+  assert.equal(c.status, 'drift');
+  assert.match(c.reason, /2 check/);
+});
+
+test('a rerun proves flakiness only when an attempt above one exists', () => {
+  const c1 = find(buildClaims(baseEvidence()).claims, 'ci.max_run_attempt');
+  assert.equal(c1.status, 'verified');
+  const ev = baseEvidence({ reruns: { maxAttempt: 3, attemptedNames: ['node-test#3'] } });
+  const c3 = find(buildClaims(ev).claims, 'ci.max_run_attempt');
+  assert.equal(c3.status, 'ambiguous');
+  assert.equal(c3.value, 3);
+});
+
+test('db.users without a previous value stays unbound', () => {
+  const c = find(buildClaims(baseEvidence()).claims, 'db.users');
+  assert.equal(c.status, 'unbound');
+  assert.equal(c.reason, 'no_previous_value');
+});
+
+test('db.users binds against a baseline and reports the delta', () => {
+  const baseline = { claims: [{ key: 'db.users', value: 66 }] };
+  const c = find(buildClaims(baseEvidence({ dbUsers: 67 }), { baseline }).claims, 'db.users');
+  assert.equal(c.status, 'drift');
+  assert.equal(c.value, 67);
+  assert.match(c.cmp, /previous=66 delta=1/);
+});
+
+test('the renderer prints the reason instead of a value when unbound', () => {
+  const built = buildClaims(baseEvidence());
+  const md = renderDigest({ generatedAt: 'T', schema: 'fibemate-patrol/1', claims: built.claims, counts: built.counts });
+  const line = md.split('\n').find((l) => l.startsWith('| db.users |'));
+  assert.ok(line, 'db.users row exists');
+  assert.match(line, /\[待补\]/);
+  assert.match(line, /no_previous_value/);
+});

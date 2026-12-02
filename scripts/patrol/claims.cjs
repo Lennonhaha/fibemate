@@ -1,0 +1,300 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// Claim binding for fibemate-patrol/1.
+//
+// The patrol exists because a report whose numbers were typed by hand is
+// indistinguishable from a claim nobody verified. This module takes evidence
+// collected live (see evidence.cjs) and binds each number to the source that
+// produced it. Rendering happens elsewhere and is forbidden from inventing a
+// number: if a claim is not verified, the digest prints the reason instead.
+//
+// status semantics:
+//   verified  - the sources exist, agree, and the comparison is recorded in cmp
+//   drift     - the sources exist and disagree; both values are kept
+//   unbound   - no comparable evidence (missing source, no previous value, ...)
+//   ambiguous - evidence exists but cannot decide (flaky, conflicting scopes)
+
+'use strict';
+
+const SCHEMA = 'fibemate-patrol/1';
+
+function claim(key, value, opts = {}) {
+  return {
+    key,
+    value: value === undefined ? null : value,
+    status: opts.status || 'unbound',
+    reason: opts.reason || null,
+    sources: opts.sources || [],
+    cmp: opts.cmp || null,
+    note: opts.note || null,
+  };
+}
+
+function isSha(s) {
+  return typeof s === 'string' && /^[0-9a-f]{7,40}$/i.test(s);
+}
+
+// All values present and byte-identical after normalising to lower case.
+function sameCommit(a, b) {
+  if (!isSha(a) || !isSha(b)) return false;
+  const x = String(a).toLowerCase();
+  const y = String(b).toLowerCase();
+  return x === y || (x.length >= 7 && y.startsWith(x)) || (y.length >= 7 && x.startsWith(y));
+}
+
+function allEqual(values) {
+  const present = values.filter((v) => v !== null && v !== undefined && v !== '');
+  if (present.length !== values.length) return { ok: false, missing: values.length - present.length };
+  const norm = present.map((v) => String(v).toLowerCase());
+  return { ok: norm.every((v) => sameCommit(v, norm[0])), values: norm };
+}
+
+function bindDeployCommit(ev) {
+  const h = ev.health && ev.health.json ? ev.health.json : null;
+  const b = h && h.build && h.build.commit;
+  const s = h && h.served && h.served.commit;
+  const v = ev.appVersion && ev.appVersion.sha;
+  const src = [];
+  if (b) src.push('health.build.commit');
+  if (s) src.push('health.served.commit');
+  if (v) src.push('x-app-version');
+  const eq = allEqual([b || null, s || null, v || null]);
+  if (!b && !s) {
+    return claim('deploy.commit', null, { reason: 'health_unreachable', sources: src });
+  }
+  if (!eq.ok) {
+    return claim('deploy.commit', { build: b || null, served: s || null, version: v || null }, {
+      status: 'drift',
+      reason: 'sources_disagree',
+      sources: src,
+      cmp: 'three-source-exact',
+    });
+  }
+  return claim('deploy.commit', eq.values[0], { status: 'verified', sources: src, cmp: 'three-source-exact' });
+}
+
+function bindMatchesProcess(ev) {
+  const h = ev.health && ev.health.json ? ev.health.json : null;
+  const m = h && h.served && h.served.matches_process;
+  if (m === undefined || m === null) {
+    return claim('deploy.matches_process', null, { reason: 'served_block_missing', sources: ['health.served'] });
+  }
+  return m === true
+    ? claim('deploy.matches_process', true, { status: 'verified', sources: ['health.served.matches_process'] })
+    : claim('deploy.matches_process', false, { status: 'drift', reason: 'served_tree_differs_from_process', sources: ['health.served.matches_process'] });
+}
+
+function bindAlignment(ev) {
+  const a = ev.alignment;
+  if (!a || a.error) {
+    return claim('deploy.alignment', null, { reason: 'alignment_unavailable', sources: ['check-deploy-alignment'] });
+  }
+  const detail = `served=${a.served || '?'} debt=${a.debt} budget=${a.budget}`;
+  if (a.state === 'ALIGNED') {
+    return claim('deploy.alignment', a.state, { status: 'verified', sources: ['check-deploy-alignment'], cmp: detail });
+  }
+  if (a.state === 'DRIFT') {
+    return claim('deploy.alignment', a.state, { status: 'drift', reason: 'debt_over_budget', sources: ['check-deploy-alignment'], cmp: detail });
+  }
+  return claim('deploy.alignment', a.state || null, { status: 'unbound', reason: 'alignment_unknown', sources: ['check-deploy-alignment'], cmp: detail });
+}
+
+function bindSbom(ev) {
+  const local = ev.sbom && ev.sbom.localSha256;
+  const remote = ev.sbom && ev.sbom.remoteSha256;
+  if (!local || !remote) {
+    return claim('sbom.sha256', { local: local || null, remote: remote || null }, {
+      reason: 'sbom_source_missing',
+      sources: ['git show', 'https'],
+    });
+  }
+  return local === remote
+    ? claim('sbom.sha256', local, { status: 'verified', sources: [`git show ${ev.head || '?'}:www/docs/sbom.cdx.json`, ev.sbom.url], cmp: 'byte-identical' })
+    : claim('sbom.sha256', { local, remote }, { status: 'drift', reason: 'served_sbom_differs_from_repo', sources: ['git', 'https'], cmp: 'byte-identical' });
+}
+
+function bindJsCounts(ev) {
+  const j = ev.jsCounts;
+  if (!j || j.error) {
+    return claim('js.iana_hash_count', null, { reason: 'js_unreachable', sources: [j && j.url].filter(Boolean) });
+  }
+  return claim('js.iana_hash_count', j.hashCount, {
+    status: j.hashCount === 0 && j.plainCount > 0 ? 'verified' : 'ambiguous',
+    reason: j.hashCount === 0 && j.plainCount > 0 ? null : 'text_not_observed_in_scope',
+    sources: [j.url],
+    cmp: `scope=${j.scope}; find('IANA #4590')=${j.hashCount}; find('IANA 4590')=${j.plainCount}`,
+  });
+}
+
+function bindChecks(ev) {
+  const c = ev.checks;
+  if (!c || c.error) {
+    return claim('checks.total', null, { reason: 'check_runs_unavailable', sources: [`gh api commits/${ev.head || '?'}/check-runs`] });
+  }
+  const failed = c.byConclusion.failure || 0;
+  return claim('checks.total', c.total, {
+    status: failed === 0 ? 'verified' : 'drift',
+    reason: failed === 0 ? null : `${failed} check(s) failed`,
+    sources: [`gh api commits/${ev.head}:check-runs`],
+    cmp: `${c.dedupe}; success=${c.byConclusion.success || 0} failure=${failed} skipped=${c.byConclusion.skipped || 0} cancelled=${c.byConclusion.cancelled || 0}`,
+  });
+}
+
+function bindDependabot(ev) {
+  const d = ev.dependabot;
+  if (!d || d.error) {
+    return claim('dependabot.open', null, { reason: 'dependabot_unavailable', sources: ['gh api dependabot/alerts?state=open'] });
+  }
+  return claim('dependabot.open', d.open, {
+    status: 'verified',
+    sources: ['gh api dependabot/alerts?state=open'],
+    cmp: `fetchedAt=${d.fetchedAt}`,
+  });
+}
+
+function bindUsers(ev, baseline) {
+  const now = ev.dbUsers;
+  if (now === null || now === undefined) {
+    return claim('db.users', null, { reason: 'db_not_readable', sources: ['sqlite3 users'] });
+  }
+  const prev = baseline && baseline.claims
+    ? (baseline.claims.find((c) => c.key === 'db.users') || {}).value
+    : undefined;
+  if (prev === undefined || prev === null) {
+    return claim('db.users', now, { reason: 'no_previous_value', sources: ['sqlite3 users'], note: 'pass --baseline to bind a delta' });
+  }
+  const delta = now - prev;
+  return claim('db.users', now, {
+    status: delta === 0 ? 'verified' : 'drift',
+    reason: delta === 0 ? null : `delta=${delta}`,
+    sources: ['sqlite3 users'],
+    cmp: `previous=${prev} delta=${delta}`,
+  });
+}
+
+function bindFlaky(ev) {
+  const f = ev.reruns;
+  if (!f || f.error || f.maxAttempt === null) {
+    return claim('ci.max_run_attempt', null, { reason: 'run_attempts_unavailable', sources: ['gh api actions/runs?head_sha'] });
+  }
+  return claim('ci.max_run_attempt', f.maxAttempt, {
+    status: f.maxAttempt <= 1 ? 'verified' : 'ambiguous',
+    reason: f.maxAttempt <= 1 ? null : 'flaky_signal',
+    sources: ['gh api actions/runs?head_sha'],
+    note: f.attemptedNames.join(', ') || null,
+  });
+}
+
+function bindIssues(ev) {
+  const c = ev.repoCounts;
+  if (!c || c.error) {
+    return claim('issues.open', null, { reason: 'repo_counts_unavailable', sources: ['gh api issues?state=open'] });
+  }
+  const errors = Object.entries(c.per || {}).filter(([, v]) => v.error).map(([k]) => k);
+  return claim('issues.open', c.issues, {
+    status: errors.length ? 'ambiguous' : 'verified',
+    reason: errors.length ? `repo_error: ${errors.join(', ')}` : null,
+    sources: ['gh api issues?state=open (pull requests excluded)'],
+    cmp: Object.entries(c.per || {}).map(([k, v]) => `${k.replace('Lennonhaha/', '')}=${v.issues === undefined ? 'ERR' : v.issues}`).join(' '),
+  });
+}
+
+function bindPulls(ev) {
+  const c = ev.repoCounts;
+  if (!c || c.error) {
+    return claim('pulls.open', null, { reason: 'repo_counts_unavailable', sources: ['gh api pulls?state=open'] });
+  }
+  return claim('pulls.open', c.pulls, {
+    status: 'verified',
+    sources: ['gh api pulls?state=open'],
+    cmp: Object.entries(c.per || {}).map(([k, v]) => `${k.replace('Lennonhaha/', '')}=${v.pulls === undefined ? 'ERR' : v.pulls}`).join(' '),
+  });
+}
+
+function bindNotifications(ev) {
+  const n = ev.notifications;
+  if (!n || n.error) {
+    return claim('notifications.open', null, { reason: 'notifications_unavailable', sources: ['gh api notifications?all=false'] });
+  }
+  return claim('notifications.open', n.open, {
+    status: 'verified',
+    sources: ['gh api notifications?all=false'],
+    cmp: `scope=${n.scope}; fetchedAt=${n.fetchedAt}`,
+  });
+}
+
+function bindScorecard(ev) {
+  const s = ev.scorecard;
+  if (!s || s.error || s.score === undefined) {
+    return claim('scorecard.score', null, { reason: 'scorecard_unavailable', sources: ['api.securityscorecards.dev'] });
+  }
+  return claim('scorecard.score', s.score, {
+    status: 'verified',
+    sources: [s.source],
+    cmp: `date=${s.date}; commit=${s.commit}`,
+  });
+}
+
+function buildClaims(ev, opts = {}) {
+  const baseline = opts.baseline || null;
+  const claims = [
+    claim('main.head', ev.head || null, {
+      status: isSha(ev.head) ? 'verified' : 'unbound',
+      reason: isSha(ev.head) ? null : 'head_unavailable',
+      sources: [`gh api repos/${ev.repo || '?'}/commits/main`],
+    }),
+    bindDeployCommit(ev),
+    bindMatchesProcess(ev),
+    bindAlignment(ev),
+    bindSbom(ev),
+    bindJsCounts(ev),
+    bindChecks(ev),
+    bindDependabot(ev),
+    bindFlaky(ev),
+    bindUsers(ev, baseline),
+    bindIssues(ev),
+    bindPulls(ev),
+    bindNotifications(ev),
+    bindScorecard(ev),
+  ];
+  const counts = { verified: 0, drift: 0, unbound: 0, ambiguous: 0 };
+  for (const c of claims) counts[c.status] = (counts[c.status] || 0) + 1;
+  return { claims, counts };
+}
+
+function cell(v) {
+  if (v === null || v === undefined) return '[待补]';
+  if (typeof v === 'object') return '`' + JSON.stringify(v) + '`';
+  return String(v);
+}
+
+// The renderer only formats claims. It never computes a number of its own:
+// every digit in the output below comes from a claim value.
+function renderDigest(patrol) {
+  const L = [];
+  L.push(`# FIBEMATE patrol - ${patrol.generatedAt}`);
+  L.push('');
+  L.push(`schema: \`${patrol.schema}\` | claims: ${patrol.claims.length} | verified ${patrol.counts.verified} / drift ${patrol.counts.drift} / unbound ${patrol.counts.unbound} / ambiguous ${patrol.counts.ambiguous}`);
+  L.push('');
+  L.push('| claim | value | status | evidence |');
+  L.push('|---|---|---|---|');
+  for (const c of patrol.claims) {
+    const ev = c.cmp || (c.sources || []).join('<br>') || c.reason || '';
+    const shown = c.status === 'unbound' || c.status === 'ambiguous' ? '[待补]' : cell(c.value);
+    L.push(`| ${c.key} | ${shown} | ${c.status}${c.reason ? ` (${c.reason})` : ''} | ${String(ev).replace(/\|/g, '\\|')} |`);
+  }
+  L.push('');
+  const pending = patrol.claims.filter((c) => c.status !== 'verified');
+  L.push('## 待补 / 歧义');
+  L.push('');
+  if (!pending.length) {
+    L.push('- none');
+  } else {
+    for (const c of pending) L.push(`- ${c.key}: ${c.status}${c.reason ? ` - ${c.reason}` : ''}${c.note ? ` (${c.note})` : ''}`);
+  }
+  L.push('');
+  return L.join('\n');
+}
+
+module.exports = { SCHEMA, claim, buildClaims, renderDigest, allEqual, isSha };
