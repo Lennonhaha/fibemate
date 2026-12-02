@@ -34,7 +34,7 @@ Live API 实测（`_codeql-hi.js`，gh auth token + https 直连 GitHub REST）�
 
 ### 第二层：缺限流（约 50 条，同一根因）
 
-#47~#103 **missing-rate-limiting**，集中 `src/index.js` + `backend/src/index.js` + `src/sms-routes.js`。一条 express-rate-limit 全局中间件可消掉大半。
+\#47~#103 **missing-rate-limiting**，集中 `src/index.js` + `backend/src/index.js` + `src/sms-routes.js`。一条 express-rate-limit 全局中间件可消掉大半。
 
 ### 第三层：噪声/误报/已知无害
 
@@ -46,7 +46,7 @@ Live API 实测（`_codeql-hi.js`，gh auth token + https 直连 GitHub REST）�
 
 ## 我造成的告警（诚实记录）
 
-#540~#542 unused-local-variable @ `scripts/test-native-hardened.cjs` — 今天早上违规 push 的硬化测试引入。仅 note 级，但确为我所造成。
+\#540~#542 unused-local-variable @ `scripts/test-native-hardened.cjs` — 今天早上违规 push 的硬化测试引入。仅 note 级，但确为我所造成。
 
 ## 处置建议（8/31 前，冻结纪律下需用户破例）
 
