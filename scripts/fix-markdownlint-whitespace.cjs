@@ -22,9 +22,10 @@ const ROOT = path.resolve(__dirname, '..');
 const SCOPE_FILES = ['README.md', 'CONTRIBUTING.md', 'BUILD.md'];
 const SCOPE_DIRS = ['docs'];
 const FIXABLE_WHITESPACE_RULES = ['MD009', 'MD012', 'MD022', 'MD031', 'MD032', 'MD047'];
-// MD028 is deliberately absent: its fix inserts a '>' on the blank line, which
-// is content, not whitespace. Measured 2026-12-02: it rewrote 13 blockquotes
-// and the whitespace-only proof rejected the batch.
+// MD028 is deliberately absent and must not be added to this list: its fix
+// writes a '>' onto a blockquote blank line, which is a character of content,
+// not whitespace. Measured 2026-12-02: it rewrote 13 blockquotes and the
+// whitespace-only proof rejected the whole batch. Handle MD028 by hand.
 const CANON = 'markdownlint-cli@0.40.0';
 
 function collect(dir, out) {
