@@ -113,6 +113,9 @@ function fakeLinter(name, body) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-guard-bin-'));
   const shim = path.join(dir, process.platform === 'win32' ? name + '.cmd' : name);
   fs.writeFileSync(shim, body, 'utf8');
+  // POSIX needs the exec bit: the runner spawns this path directly, and without
+  // it the spawn fails with EACCES, which would read as a linter crash.
+  if (process.platform !== 'win32') fs.chmodSync(shim, 0o755);
   return shim;
 }
 
