@@ -209,7 +209,7 @@ $$\text{Ratio} = \frac{\text{Mem}_{\text{original}}}{\text{Mem}_{\text{LVWZ-min}
 
 **形式化证明**：
 
-**(1) 格层独立（归约至 RLWE 判定假设）**
+#### (1) 格层独立（归约至 RLWE 判定假设）
 
 设敌手 $\mathcal{A}$ 为满足 $\Pr[\mathcal{A}(f_{\text{pk}}) \text{ outputs useful info about } M^{-1}] = \epsilon$ 的 PPT 算法。构造 RLWE 区分器 $\mathcal{B}$：
 
@@ -222,7 +222,7 @@ $$\text{Ratio} = \frac{\text{Mem}_{\text{original}}}{\text{Mem}_{\text{LVWZ-min}
 
 若 $\epsilon$ 不可忽略，$\mathcal{B}$ 攻破 RLWE 判定假设，矛盾。故 $\epsilon \le \text{negl}(\lambda)$。
 
-**(2) 张量层独立（归约至 VWZ 轨道伪随机假设）**
+#### (2) 张量层独立（归约至 VWZ 轨道伪随机假设）
 
 设敌手 $\mathcal{A}$ 满足 $\Pr[\mathcal{A}(M \circ f_{T_0}) \text{ distinguishes } f_{T_0} \text{ from random}] = \delta$。构造 VWZ 区分器 $\mathcal{B}'$：
 
@@ -233,13 +233,14 @@ $$\text{Ratio} = \frac{\text{Mem}_{\text{original}}}{\text{Mem}_{\text{LVWZ-min}
 
 区分优势：$\text{Adv}_{\mathcal{B}'}^{\text{VWZ}} = \delta$。若 $\delta$ 不可忽略，攻破 VWZ 假设，矛盾。
 
-**(3) 无联合攻击捷径（形式化联合下界）**
+#### (3) 无联合攻击捷径（形式化联合下界）
 
 **命题 3.2**（联合攻击最小复杂度）：对任何 PPT 敌手 $\mathcal{A}_{\text{joint}}$ 试图同时约化格层 $M$ 和张量内层 $T$，其成功概率：
 
 $$\Pr[\mathcal{A}_{\text{joint}} \text{ succeeds}] \le \max\big(\text{Adv}_{\text{RLWE}},\ \text{Adv}_{\text{VWZ-PR}}\big) + \text{negl}(\lambda)$$
 
 **论证**：
+
 - $M \circ f_T$ 的代数结构不支持"单步线性化"同时攻破两层
 - 格归约（BKZ 等）仅作用于 $M$，与 $f_T$ 的非线性性分离
 - 张量分解（Hull 攻击）假设已知 $T$ 的结构参数，而 $M$ 的混淆使 $T$ 的结构参数不可达
@@ -284,7 +285,7 @@ $$\mathbb{F}_q,\quad q = 2^{128} - 159$$
 
 ### 4.3 统一运算接口
 
-```
+```text
 F_q 运算（128-bit 素数域，所有运算模 q）:
   add(a, b)  → (a + b) mod q
   sub(a, b)  → (a - b) mod q
@@ -352,7 +353,7 @@ fn ct_gaussian_sample(cdt: &[u64], sigma: f64, rng: &mut CSPRNG) -> i64 {
 
 ### 5.1 算法伪代码
 
-```
+```text
 算法: KeyGen(1^λ) → (pk, sk)
 
 输入:  安全参数 λ = 128
@@ -400,7 +401,7 @@ fn ct_gaussian_sample(cdt: &[u64], sigma: f64, rng: &mut CSPRNG) -> i64 {
 
 ### 5.2 公钥序列化格式（二进制紧凑编码）
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │                    Public Key (≈ 30–60 KB)               │
 ├─────────────┬────────────┬────────────┬─────────────────┤
@@ -418,7 +419,7 @@ fn ct_gaussian_sample(cdt: &[u64], sigma: f64, rng: &mut CSPRNG) -> i64 {
 
 私钥不完整存储在本地，而是分片加密存储：
 
-```
+```text
 sk_storage:
   - T₀ 参数:    IndexedDB "fibemate_tensor_T0"    (AES-256-GCM 加密)
   - A⁻¹, B⁻¹, C⁻¹: IndexedDB "fibemate_tensor_inv"  (AES-256-GCM 加密)
@@ -432,7 +433,7 @@ sk_storage:
 
 ### 6.1 算法伪代码
 
-```
+```text
 算法: Sign(sk, msg) → σ
 
 输入:  私钥 sk = (T₀, A⁻¹, B⁻¹, C⁻¹, M⁻¹, s), 消息 msg ∈ {0,1}*
@@ -470,7 +471,7 @@ sk_storage:
 
 VWZ 预像采样是签名的核心步骤：
 
-```
+```text
 函数: PreimageSample(T₀, m) → σ
 
   1. 选择随机基底向量 r ∈ F_q^d  (均匀随机或高斯)
@@ -500,7 +501,7 @@ VWZ 预像采样是签名的核心步骤：
 
 ### 7.1 算法伪代码
 
-```
+```text
 算法: Verify(pk, msg, σ) → {True, False}
 
 输入:  公钥 pk = (M, T_sparse), 消息 msg, 签名 σ
@@ -540,7 +541,7 @@ VWZ 预像采样是签名的核心步骤：
 
 对于多个签名 $(msg_1, \sigma_1), \dots, (msg_k, \sigma_k)$ 的批量验证：
 
-```
+```text
 算法: BatchVerify(pk, [(msg₁, σ₁), ..., (msg_k, σ_k)]) → {True, False}
 
   1. 随机采样线性组合系数 r₁, ..., r_k ← F_q  (均匀随机)
@@ -561,7 +562,7 @@ VWZ 预像采样是签名的核心步骤：
 
 **游戏 EUF-CMA$_{\mathcal{A},\Pi}(\lambda)$**：
 
-```
+```text
 1. 挑战者 C 运行 KeyGen(1^λ) → (pk, sk)
 2. C 将 pk 发送给敌手 A
 3. A 可进行多项式次签名查询 Sign(sk, msg_i) → σ_i
