@@ -15,6 +15,8 @@ const { collectRepoCounts } = require('./evidence.cjs');
 function baseEvidence(over = {}) {
   return {
     repo: 'Lennonhaha/fibemate',
+    repos: ['Lennonhaha/fibemate', 'Lennonhaha/fibemate-tools', 'Lennonhaha/fibemate-tauri', 'Lennonhaha/fibemate-core'],
+    baseUrl: 'https://fibemate.net',
     head: '7a96d206a04e6dce293223d70fe3b44296527ac7',
     health: {
       source: 'GET /health',
@@ -37,6 +39,29 @@ function baseEvidence(over = {}) {
 }
 
 const find = (claims, key) => claims.find((c) => c.key === key);
+
+test('every claim states its scope, and fetched claims carry a timestamp', () => {
+  const { claims } = buildClaims(baseEvidence());
+  for (const c of claims) {
+    assert.ok(c.scope && typeof c.scope === 'object' && Object.keys(c.scope).length > 0, `${c.key} has no scope`);
+  }
+  const issues = find(claims, 'issues.open');
+  assert.deepEqual(issues.scope.repos.slice().sort(), [
+    'Lennonhaha/fibemate', 'Lennonhaha/fibemate-core', 'Lennonhaha/fibemate-tauri', 'Lennonhaha/fibemate-tools',
+  ]);
+  const sbom = find(claims, 'sbom.sha256');
+  assert.equal(sbom.scope.path, 'www/docs/sbom.cdx.json');
+  assert.equal(sbom.scope.at, '7a96d206a04e6dce293223d70fe3b44296527ac7');
+  assert.equal(sbom.at, null); // base fixture carries no fetchedAt for sbom
+  assert.equal(find(claims, 'dependabot.open').at, '2026-12-02T15:30:00Z');
+});
+
+test('the digest prints the scope next to the value', () => {
+  const built = buildClaims(baseEvidence());
+  const md = renderDigest({ generatedAt: 'T', schema: 'fibemate-patrol/1', claims: built.claims, counts: built.counts });
+  assert.match(md, /\| scope \|/);
+  assert.match(md, /"repos":\["Lennonhaha\/fibemate"/);
+});
 
 test('three agreeing sources bind the deploy commit', () => {
   const { claims, counts } = buildClaims(baseEvidence());

@@ -250,6 +250,8 @@ async function collect(opts = {}) {
     schema: 'fibemate-patrol/1',
     generatedAt: now(),
     repo: o.repo,
+    repos: o.repos || [o.repo],
+    baseUrl: o.baseUrl,
     head: o.head || null,
     health: null,
     appVersion: null,

@@ -26,6 +26,8 @@ function usage() {
 
 function parseArgs(argv) {
   const out = { head: null, out: null, render: null, baseline: null, db: null, repo: 'Lennonhaha/fibemate', baseUrl: 'https://fibemate.net', maxDebt: 2 };
+  out.repos = ['Lennonhaha/fibemate', 'Lennonhaha/fibemate-tools', 'Lennonhaha/fibemate-tauri', 'Lennonhaha/fibemate-core'];
+  out.excluded = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--head') out.head = argv[++i];
@@ -75,7 +77,9 @@ async function main() {
 
   const evidence = await collect({
     repo: args.repo,
-    repos: ['Lennonhaha/fibemate', 'Lennonhaha/fibemate-tools', 'Lennonhaha/fibemate-tauri'],
+    // fibemate-core is in scope: it ships the crypto module the site serves.
+    // A repo we release from but do not watch is a default absence, not a scope.
+    repos: args.repos,
     head: resolved.head,
     repoRoot: process.cwd(),
     baseUrl: args.baseUrl,
@@ -90,6 +94,7 @@ async function main() {
     schema: SCHEMA,
     generatedAt: evidence.generatedAt,
     repo: args.repo,
+    scope: { repos: args.repos, excluded: args.excluded },
     head: resolved.head,
     headSource: resolved.source,
     sources: {
