@@ -40,7 +40,7 @@
 | 文件 | 错误 | 修复 |
 |:---|:---|:---|
 | www/app.html:581 | `'window.location.origin + '/api''`（引号提前闭合） | `window.location.origin + '/api'` |
-| www/settings.html:447 | `... || 'window.location.origin + '/api''` | `... || (window.location.origin + '/api')` |
+| www/settings.html:447 | `... \|\| 'window.location.origin + '/api''` | `... \|\| (window.location.origin + '/api')` |
 
 根因：历史编辑把正确写法写坏成单引号包裹，`'/api'` 的内层单引号提前闭合外层字符串。
 

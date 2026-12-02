@@ -102,8 +102,8 @@ SM2 在 FIBEMATE 中用于**教学演示和交叉验证**，不推荐生产环�
 | Phase 0 | 工具链：AssemblyScript 0.28 → WASM → Node.js 加载，add(2,3)=5 / mul(4,5)=20 | ✅ |
 | Phase 1 | 字段运算：addMod / subMod / mulMod / invMod（Montgomery） | ⏳ |
 | Phase 2 | 点运算：Montgomery Ladder 恒定时间点乘 | ⏳ |
-| Phase 3 | 签名：SM2 签名（e || r || s 格式） | ⏳ |
-| Phase 4 | TVLA：高阶矩验证，|t| < 4.5 全阶通过 | ⏳ |
+| Phase 3 | 签名：SM2 签名（e \|\| r \|\| s 格式） | ⏳ |
+| Phase 4 | TVLA：高阶矩验证，\|t\| < 4.5 全阶通过 | ⏳ |
 
 ## 诚实声明
 

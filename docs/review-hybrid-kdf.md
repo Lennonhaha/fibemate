@@ -122,7 +122,7 @@ X3DH 输出 (32 bytes)
 | 检查项 | 文件锚点 | 验证方法 | 状态 |
 |--------|----------|----------|------|
 | 会话密钥 → AEAD key 的派生路径 | `message-crypto.js:___` | 代码审查 | ☐ |
-| 消息格式：header || ciphertext || tag | `message-crypto.js:___` | 代码审查 | ☐ |
+| 消息格式：header \|\| ciphertext \|\| tag | `message-crypto.js:___` | 代码审查 | ☐ |
 | header 包含：版本、算法标识、序号 | `message-crypto.js:___` | 代码审查 | ☐ |
 | 算法降级防护（拒绝弱算法） | `message-crypto.js:___` | 代码审查 | ☐ |
 | 最大消息长度限制 | `message-crypto.js:___` | 代码审查 | ☐ |

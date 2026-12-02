@@ -17,7 +17,7 @@ VWZ 的紧凑结构（稀疏 Vandermonde 矩阵 + 二次型）不是格密码特
 
 | 问题 | 描述 | 信任等级 | 最短签名 |
 |------|------|:---:|------|
-| **Syndrome Decoding (SD)** | 给定 H, s, 找 e 满足 He^T = s (|e|≤w) | **高** (CFS/Courtois-Finiasz-Sendrier 2001) | ~200B? (CFS) |
+| **Syndrome Decoding (SD)** | 给定 H, s, 找 e 满足 He^T = s (\|e\|≤w) | **高** (CFS/Courtois-Finiasz-Sendrier 2001) | ~200B? (CFS) |
 | **Rank Syndrome Decoding (RSD)** | SD 在秩度量下的变体 | **高** (RQC/Rollot) | ~4KB |
 | **Goppa 码区分** | 区分随机矩阵与 Goppa 码校验矩阵 | **高** (McEliece, NIST) | ~100KB+ (Classic McEliece) |
 | **QC-MDPC** | 准循环 MDPC 码的 SD 问题 | **中高** (BIKE, NIST 候选) | ~3KB |

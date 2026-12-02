@@ -115,7 +115,7 @@ v4 回填 AlgorithmResolver + registry 包后，内部基线从 40 升至 61，�
 |--------|------|------|
 | P0 | 在 `cars-self-assessment.html` Step 3 增加偏差维度的证据文件路径展示 | 缩小信息不对称 |
 | P1 | 把 `docs/tla/C2.tla` 的存在写进 README 的功能列表 | Key Lifecycle 从 "0 分印象" 到 "有形式化验证" |
-| P2 | 完成 M1（KEM 接口抽象）— 这是 Algorithm Agility 从 "看起来有" 到 "真的有" 的关键一步 |
+| P2 | 完成 M1（KEM 接口抽象）— 这是 Algorithm Agility 从 "看起来有" 到 "真的有" 的关键一步 | |
 | P3 | 完成后，让同一位外部人重新跑一次问卷，对比纠正前后的偏差 | 量化 CARS 工具的"信息充分度" KPI |
 
 ---

@@ -225,7 +225,7 @@ These components form the **trusted security foundation** of FIBEMATE. All claim
 
 | Module | Description | Status |
 |--------|-------------|--------|
-| **VWZ Signature** | Vandermonde-Wronskian-Zariski tensor scheme (k=16, NIST-1 128-bit) | 148/148 ✅ (experimental/vwz-lg branch) | VMQ-SPARSE hardness assumption · No reduction to standard LWE · Pending peer review |
+| **VWZ Signature** | Vandermonde-Wronskian-Zariski tensor scheme (k=16, NIST-1 128-bit) | 148/148 ✅ (experimental/vwz-lg branch)<br>VMQ-SPARSE hardness assumption · No reduction to standard LWE · Pending peer review |
 | **LookingGlass v2** | Algebraic group representation binary obfuscation tool 🔬 | v2.1 WASM 77/77 · No security claims |
 
 ---

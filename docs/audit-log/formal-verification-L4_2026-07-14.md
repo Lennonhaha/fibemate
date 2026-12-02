@@ -10,7 +10,7 @@
 |------|---------|------|
 | Java | OpenJDK 21 | 服务器已安装 |
 | TLC | 2026.07.14 (tla2tools.jar) | Lamport TLA+ toolbox |
-| 下载路径 | `github.com/tlaplus/tlaplus/releases` → `/tmp/tla2tools.jar` |
+| 下载路径 | `github.com/tlaplus/tlaplus/releases` → `/tmp/tla2tools.jar` | |
 | 服务器 | fibemate.net `/opt/fibemate-full/docs/tla/` | 工作目录 |
 | 运行命令 | `java -XX:+UseParallelGC -cp /tmp/tla2tools.jar tlc2.TLC C2 -workers 4 -deadlock -nowarning` | |
 
