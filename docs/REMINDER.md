@@ -82,7 +82,7 @@ P0 已修（commit `4785b92c`）：#578 SSRF 白名单 + 2 个 JS 引号语法 b
 > - #543 `js/remote-property-injection`（src/db-sqlite.js:300）：L298 已显式拒绝 `__proto__`/`constructor`/`prototype`，L300 用 `Object.prototype.hasOwnProperty.call()` 白名单访问，已是标准防御写法。
 > - #28 `js/tainted-format-string`（www/websocket-manager.js:123）：JS 模板字符串非 printf，`${...}` 插值不会把字符串当格式符执行，C 威胁模型套 JS 误报。
 > - #579 `js/file-system-race`（scripts/daily-audit.js:173）：单进程同步 CLI，`readFileSync`↔`writeFileSync` 之间无异步窗口，TOCTOU 不成立。
-
+>
 > ⚠️ 注：#624 log-injection 是 8/15 上午修 SSRF 时在拒绝分支新增的 `console.error(...${nextHop})` 引入，属同一处收尾。
 
 ---

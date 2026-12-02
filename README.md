@@ -21,11 +21,11 @@ Every number below can be re-measured with the command next to it. If it does no
 > 第三个锚点的意思：仓库里 1,410 条“文档声称的代码数字”被逐条评估，105 条已绑定到真实产物（drift 0）。被拒绑的 10 条不是“关掉了”，每条的“真值在哪、候选为什么不算”都写在 `verifact.json` 的 `note` 里。
 >
 > **核验率按真实口径写**：verified 105 / code-artifact 1,410 = **7.45%**（对全部受判 1,498 条为 7.01%）。剩下的 135 ambiguous + 1,160 unbound 是**待补的工作量**，不当作已完成，也不靠换分母把它做高。2026-11-27 复测。
-
+>
 > 🧭 **安全左移 / Shift-left security.** 侧信道威胁模型不是"以后补"的文档，是架构资产：[Falcon 侧信道威胁模型](docs/research/falcon-sidechannel-threat-model.md)。每条威胁都带可复现的判据与测量记录；测不出的写 `unquantified`，不写"安全"。
-
+>
 > 🔎 **人话 / Plainly.** FIBEMATE 检查文档里写的密码声明与代码实际是否一致，并生成国密合规自查报告；说不清的项写「未评估」，不写「安全」。
-
+>
 > ⚠️ **安全声明 / Security Notice**
 >
 > - **工程验证组件**（ML-KEM-768、SLH-DSA、SM2/SM3/SM4）通过了功能验证、KAT 与软件 TVLA，**尚未经过第三方安全审计**。
@@ -56,7 +56,7 @@ Every number below can be re-measured with the command next to it. If it does no
 **v3.3.3** · 2026-11-14 · TSR 令牌 `lg-001`~`lg-117`（空号不回收；94 个令牌、257 个 basename，口径见 `scripts/count-tsr.cjs`）· [fibemate.net](https://fibemate.net) · [PQC Readiness](https://fibemate.net/docs/pqc-readiness.html) · [TSR Manifest 2026-10-29](docs/TSR-MANIFEST-20261029.md)（冻结快照；更早的 [TSR-MANIFEST.md](docs/TSR-MANIFEST.md) 是 2026-09-04 快照，其摘要被封存在时间戳包内）
 
 > **Engineering evaluation platform — not production ready**: 🟢 Verified (default-on, self-tested) | 🔬 Experimental (default-off, no security guarantees). Experimental components are **never in the production encryption path**. See [Security Model](#security-model).
-
+>
 > **Cite this work**: [CITATION.cff](./CITATION.cff) — Liu, T. *FIBEMATE: Post-Quantum Cryptography Full-Stack Engineering Platform*. v3.3.3, 2026.
 
 ---
@@ -188,7 +188,7 @@ FIBEMATE is a full-stack post-quantum cryptography engineering platform covering
 | **Research** | LookingGlass v2 (algebraic group experiment), VWZ lattice-tensor signature, FPGA v5 hardware protection | 🔬 Experimental Branch |
 
 > **PQC 边界 / PQC boundary**: the application layer already uses ML-KEM-768 (KAT 100/100, interop and mutation gates passed), while the **public TLS transport is still X25519** — ML-KEM hybrid key exchange is not negotiated in the handshake, and the certificate chain remains classical (hybrid KEX is not PQ authentication). 关于应用层与传输层的 PQC 启用边界，详见 [docs/pqc-boundary.md](docs/pqc-boundary.md)。
-
+>
 > **Note**: All research components (LookingGlass, VWZ) are **default-off** and do not provide cryptographic security guarantees. See [Security Model](#security-model) for details.
 
 ### Engineering Verification
