@@ -215,4 +215,4 @@ function hkdfSync(ikm, salt, info, length = 32) {
 
 ---
 
-*下一篇：#2 FPGA NTT Pipeline — 从行为模型到 UART 物理调试*
+下一篇：#2 FPGA NTT Pipeline — 从行为模型到 UART 物理调试

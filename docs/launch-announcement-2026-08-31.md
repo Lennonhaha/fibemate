@@ -159,6 +159,6 @@ Solo project opening up. Here's how:
 
 ---
 
-*"The post-quantum transition is not about swapping algorithms. It's about proving the chain holds."*
+"The post-quantum transition is not about swapping algorithms. It's about proving the chain holds."
 
 — FIBEMATE, v3.3, 2026-08-31

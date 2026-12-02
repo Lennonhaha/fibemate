@@ -76,4 +76,4 @@ ml-dsa, fpga-crypto, rust-crypto, openssf, privacy-communication
 
 ---
 
-*归档：2026-08-08 · 冻结期纪律守住：仅执行 Topics + Issue 两项纯 GitHub 操作，代码/文档未动*
+归档：2026-08-08 · 冻结期纪律守住：仅执行 Topics + Issue 两项纯 GitHub 操作，代码/文档未动

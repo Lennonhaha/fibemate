@@ -298,7 +298,7 @@ We have conducted a **comprehensive evaluation** of our FIBEMATE ML-KEM-768 pure
 
 ---
 
-**End of Response Document**
+### End of Response Document
 
 ---
 

@@ -38,7 +38,7 @@ VWZ 的紧凑结构（稀疏 Vandermonde 矩阵 + 二次型）不是格密码特
 
 ### 2.2 关键相似性
 
-**Vandermonde 矩阵 = Goppa 码的"求值矩阵"**
+#### Vandermonde 矩阵 = Goppa 码的"求值矩阵"
 
 Goppa 码定义：给定 Goppa 多项式 g(x) 和支持集 L = {α₁, ..., α_n}，校验矩阵 H 的元素为：
 

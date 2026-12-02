@@ -5,7 +5,7 @@
 
 ---
 
-**FIBEMATE v3.3.0 is now open source**
+## FIBEMATE v3.3.0 is now open source
 
 A full-stack post-quantum cryptography engineering validation platform — from math to working code to FPGA bitstream to web visualization.
 

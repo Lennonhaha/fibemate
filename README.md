@@ -327,7 +327,7 @@ cd fibemate
 npm install
 ```
 
-**Native Addon (C, ML-KEM-768 NTT)**
+#### Native Addon (C, ML-KEM-768 NTT)
 
 The C native addon provides high-performance ML-KEM-768 (keygen ~103 µs, vs. ~1.19 ms pure JS).
 It is automatically built when the prerequisite toolchain is available.

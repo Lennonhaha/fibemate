@@ -29,7 +29,7 @@
 
 ### 真 bug（需修复）
 
-**1. js/overwritten-property 26 条 — migration-priority.html 24 条 + nexus-community.js 2 条**
+#### 1. js/overwritten-property 26 条 — migration-priority.html 24 条 + nexus-community.js 2 条
 
 migration-priority.html 的每个算法对象里 `directFiles` 和 `indirectFiles` 被写两次：
 
@@ -45,25 +45,25 @@ indirectFiles: []
 
 **注意**：这是静态对象字面量重复属性，CodeQL 报 error 是对的，但「运行时影响」有限——L491 会用 BLOOM_DATA 重新赋值覆盖。需清理 12 处重复的 `directFiles: [], indirectFiles: []` 行（保数字，删空数组）。
 
-**2. js/shift-out-of-range 14 条 — bloom-filter.js 4 条真代码**
+#### 2. js/shift-out-of-range 14 条 — bloom-filter.js 4 条真代码
 
 bloom-filter.js 的 MurmurHash3 实现里 `h[0] >>> 33`、`k1[0] + (Math.imul(...) / 0x100000000) >>> 0` 等移位。JS 里 `>>> 33` 等价于 `>>> 1`（mod 32），是合法但可疑的写法。实际是 64-bit 哈希的 32-bit 拆解，`>>> 33` 大概率是笔误（应为 `>>> 1` 或 `>>> 33` 本意就是取高 31 位）。**需人工核对语义**，非纯误报。
 
 ### 误报（可 dismiss）
 
-**3. js/shift-out-of-range wasm-sm2 10 条 — 生成代码**
+#### 3. js/shift-out-of-range wasm-sm2 10 条 — 生成代码
 
 wasm-sm2/assembly/field.ts、sm2.ts 是 AssemblyScript 源，`t[7] >> 32`、`hi == 1` 等是 AS 的 u64 移位语义（AS 编译到 WASM 有明确语义），CodeQL 用 JS 规则误判。标 generated-code。
 
-**4. js/user-controlled-bypass 2 条（#122/#123）— 已核查误报**
+#### 4. js/user-controlled-bypass 2 条（#122/#123）— 已核查误报
 
 src/index.js:448 与 backend/src/index.js:240 的 `authed = true` 只在 `jwt.verify()` 成功后才设置，失败 throw。鉴权逻辑正确。
 
-**5. js/type-confusion-through-parameter-tampering 2 条（#36/#37）— 已修复**
+#### 5. js/type-confusion-through-parameter-tampering 2 条（#36/#37）— 已修复
 
 db.js 已有 `typeof id !== 'string'` 原型污染防护（今天早些时候修复），等重扫自动关。
 
-**6. js/variable-use-in-temporal-dead-zone 1 条（#527）— 误报**
+#### 6. js/variable-use-in-temporal-dead-zone 1 条（#527）— 误报
 
 www/js/sm3_implementation.js:64 已有 `// codeql[...]` 注释 + class method 上下文，`this.messageExpand` 在 class 方法里定义，非 TDZ。可 dismiss。
 

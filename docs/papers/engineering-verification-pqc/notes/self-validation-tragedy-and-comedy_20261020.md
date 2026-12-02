@@ -1,6 +1,6 @@
 # 关于自我验证的悲剧与喜剧
 
-*2026-10-20 · 记录论文工程的两次「自我打假」*
+2026-10-20 · 记录论文工程的两次「自我打假」
 
 ## 一、悲剧：那个永远为真的开关
 
@@ -67,7 +67,7 @@
 
 ---
 
-*附：本次修正的落地位置*
+附：本次修正的落地位置
 
 - `docs/papers/engineering-verification-pqc/main.tex` — `\draftmarkers` opt-in 开关
 - `sections/02-formalization.tex` — 「Undefined subjects」列，14/15 口径

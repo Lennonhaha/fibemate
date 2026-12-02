@@ -28,7 +28,7 @@
 
 发现 21 条命中，全部为**范围外/误报**，无真实中文文本损坏：
 
-**A. 二进制文件误报（NUL / invalid-utf8，本就不是文本）— 18 个**
+#### A. 二进制文件误报（NUL / invalid-utf8，本就不是文本）— 18 个
 
 - fpga/releases/v4/*.bit × 13（FPGA 比特流）
 - papers/vwz-eprint-2026.pdf
@@ -36,7 +36,7 @@
 - c-stm32/test_tensor_tvla（无扩展名二进制）
 - docs/tsa/cfca/.../*.tsa × 2（时间戳证书，属排除项 tsq/tsr 同类）
 
-**B. 仅 UTF-8 BOM（非损坏，但属范围外/非中文正文）— 3 个**
+#### B. 仅 UTF-8 BOM（非损坏，但属范围外/非中文正文）— 3 个
 
 - .gitignore（BOM）
 - packages/pqc-kem/native/params.h（BOM，.h 不在目标范围）

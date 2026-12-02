@@ -152,6 +152,6 @@ npm test
 
 ---
 
-*「不更快，但更清楚。」——FIBEMATE 灵魂定位*
+「不更快，但更清楚。」——FIBEMATE 灵魂定位
 
-*© 2026 FIBEMATE · GPL-3.0-only*
+© 2026 FIBEMATE · GPL-3.0-only
