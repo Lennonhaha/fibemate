@@ -77,13 +77,13 @@ The FIBEMATE ML-KEM-768 implementation is **functionally correct** with **99.99%
 |-----------|-------|
 | **N_SAMPLES** | 5,000 (per operation) |
 | **Warmup** | 2,000 iterations (V8 JIT stabilization) |
-| **Threshold (|t|)** | 4.5 (NIST SP 800-90B) |
+| **Threshold (\|t\|)** | 4.5 (NIST SP 800-90B) |
 | **Measurement Method** | **Interleaved A/B** (eliminates sequential bias) |
 | **Operations Tested** | 9 (full ML-KEM-768 operation set) |
 
 ### 2.2 Results Summary
 
-| Operation | |t| | Status | Input Type |
+| Operation | \|t\| | Status | Input Type |
 |-----------|-------|--------|------------|
 | **generateKeypair** | 0.29 | ✅ PASS | Secret |
 | **encapsulate** | 0.69 | ✅ PASS | Secret + Public |
@@ -122,16 +122,16 @@ We conducted **three targeted timing attacks** against the `decapsulate()` opera
 | Metric | Value |
 |--------|-------|
 | **Pearson r** | -0.005 |
-| **|t|-statistic** | 0.11 |
-| **Conclusion** | **No correlation** (|r| < 0.01) |
+| **\|t\|-statistic** | 0.11 |
+| **Conclusion** | **No correlation** (\|r\| < 0.01) |
 
 ### 3.2 Attack #2: Correct vs. Incorrect Ciphertext
 
 | Metric | Value |
 |--------|-------|
 | **Median Difference** | 9.38 μs |
-| **|t|-statistic** | 0.53 |
-| **Conclusion** | **No significant difference** (|t| < 4.5) |
+| **\|t\|-statistic** | 0.53 |
+| **Conclusion** | **No significant difference** (\|t\| < 4.5) |
 
 ### 3.3 Attack #3: Key Bit Recovery (Bimodal Distribution Test)
 
