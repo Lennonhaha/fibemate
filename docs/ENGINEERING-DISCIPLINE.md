@@ -336,7 +336,7 @@ rolled back and reloaded
 
 ### 20.9 日期是会漂移的第三类（数字对、时点错）
 
-#595 把公开数字全改成 364，门禁全绿；同一天线上英文 meta 仍写 `measured 2026-11-17`。门禁比数字，不比日期。
+\#595 把公开数字全改成 364，门禁全绿；同一天线上英文 meta 仍写 `measured 2026-11-17`。门禁比数字，不比日期。
 
 修法不是"人工记得改"，而是 `scripts/check-measured-date.cjs`：任何**同时**满足"提到 TSR 计数"且"日期紧贴 `实测` / `measured`"的行，其日期必须等于 `docs/metrics.json` 的 `updated`。
 

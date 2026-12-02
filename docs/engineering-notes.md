@@ -283,7 +283,7 @@ done | grep <路径>
 ## 11. 开 PR 前先问「这个分支的父提交是谁」
 
 **怎么发生的（2026-11-18）**
-#565（部署时编码断言）在等批准，#567（TSR 清单与措辞）从主分支切出。我用的是 `git checkout -B <new-branch>`——它沿用当前 HEAD，而当前 HEAD 是 `fix/encoding-at-deploy`。于是 #567 带着 #565 的提交一起 squash 进 main（`8da8de9`），「分两次部署、各归各的错」这个安排当场失效：第一次部署就跑了新加的 `[6b/8]`。
+\#565（部署时编码断言）在等批准，#567（TSR 清单与措辞）从主分支切出。我用的是 `git checkout -B <new-branch>`——它沿用当前 HEAD，而当前 HEAD 是 `fix/encoding-at-deploy`。于是 #567 带着 #565 的提交一起 squash 进 main（`8da8de9`），「分两次部署、各归各的错」这个安排当场失效：第一次部署就跑了新加的 `[6b/8]`。
 
 **当时的误判**
 以为 `checkout -B` 只是「起个新分支」；实际上它是「在当前 HEAD 上改名」。`git status` 干净、`git log` 正常，都看不出来。

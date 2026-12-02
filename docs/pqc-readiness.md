@@ -24,11 +24,11 @@ ML-KEM-768（FIPS 203）完整实现，通过全套合规验证，密码学模�
 完整原生TLS握手层内置后量子协商，对外服务默认启用混合PQC套件。
 
 > 一句话总结：后量子密码零部件全部开发验收完毕；应用层混合加密通道可用；原生TLS握手深度集成仍存在生态瓶颈。
-
+>
 > 研究线前置声明
 > LookingGlass v2.1 属于有限群克罗内克嵌套代数实验，外层仅无损线性变换，**无法提升底层LWE格密码硬度**。
 > VWZ 格-张量签名为独立研究分支，安全性尚未经过同行评议。二者默认关闭，不进入生产加密路径。
-
+>
 > LookingGlass v2.1 is a finite-group representation Kronecker product algebraic experiment. Its outer lossless linear transform does not increase LWE lattice hardness. VWZ is an independent research track pending peer review.
 
 ---
@@ -187,7 +187,7 @@ Client Server
 > - 路径A：TLS层 X25519MLKEM768（oqs-provider）
 > - 路径C-2：应用层 SM2+ML-KEM-768，依托TLS Exporter + HTTP POST；900/900 全绿（2026-07 实测）
 > 下文七步路线为**历史评估记录**，不作为当前主线实施计划。
-
+>
 > 🔄 2026-09-06 状态更新（工具链就绪，等待系统级升级）
 > 「Nginx原生混合组不可行」判定**已过时**：OpenSSL 3.5+ 原生含 ML-KEM（RFC 9598 混合组 X25519MLKEM768
 > 为 IETF 标准 codepoint 0x11EC），Nginx 1.25.4+ 直接 `ssl_ecdh_curve X25519MLKEM768` 即可启用，
@@ -356,7 +356,7 @@ VWZ归约链路：`VMQ-SPARSE → OW-VWZ → EUF-CMA`；148/148测试套件全�
 |n=32,d=3,q=3329|深层嵌套|~323 bits|
 
 > 重要解读：层数只影响逆向工程拆解成本，不能提升抗量子破解难度。
-
+>
 > **2026-10-25 状态更新：上述“陷门结构复杂度”亦未被支持，本节保留为历史记录。** 三条 Gap：① 指标 `d·n·log₂q/2` **无归约**；② 它是公式而非测量值；③ 解密仍是概念性减法，正确性未证。完整分析（negative result，未经同行评审）：[DOI 10.5281/zenodo.23638522](https://doi.org/10.5281/zenodo.23638522)。**本构造不作任何安全声称，不得用于任何系统。**
 
 ## 7.5 物理防护体系：柴郡猫三重防护（全项目共享）

@@ -40,4 +40,4 @@
 
 - docs/SECURITY-AUDIT-CHECKLIST.md（待修正）
 - docs/NPM-AUDIT-STATUS.md（干净 UTF-8，但同样漏 sm-crypto，因只扫 packages/*）
-- 临时脚本：_find-smcrypto.cjs / _find-sm2browser.cjs / _find-sm2browser2.cjs（可清理）
+- 临时脚本：\_find-smcrypto.cjs / \_find-sm2browser.cjs / \_find-sm2browser2.cjs（可清理）
