@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:2167d34c-92a8-57fb-a789-299b5abc1e23",
+  "serialNumber": "urn:uuid:1ca74cd0-00f7-56de-3a41-8f5c2789c0e8",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -1500,6 +1500,20 @@
     },
     {
       "type": "library",
+      "bom-ref": "tar@7.5.24",
+      "name": "tar",
+      "version": "7.5.24",
+      "purl": "pkg:npm/tar@7.5.24",
+      "licenses": [
+        {
+          "license": {
+            "name": "BlueOak-1.0.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "which@6.0.1",
       "name": "which",
       "version": "6.0.1",
@@ -1508,6 +1522,20 @@
         {
           "license": {
             "name": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "yallist@5.0.0",
+      "name": "yallist",
+      "version": "5.0.0",
+      "purl": "pkg:npm/yallist@5.0.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BlueOak-1.0.0"
           }
         }
       ]
@@ -4140,34 +4168,6 @@
         {
           "license": {
             "name": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "tar@7.5.22",
-      "name": "tar",
-      "version": "7.5.22",
-      "purl": "pkg:npm/tar@7.5.22",
-      "licenses": [
-        {
-          "license": {
-            "name": "BlueOak-1.0.0"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "yallist@5.0.0",
-      "name": "yallist",
-      "version": "5.0.0",
-      "purl": "pkg:npm/yallist@5.0.0",
-      "licenses": [
-        {
-          "license": {
-            "name": "BlueOak-1.0.0"
           }
         }
       ]
