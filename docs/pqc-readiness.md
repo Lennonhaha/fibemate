@@ -20,7 +20,7 @@ ML-KEM-768（FIPS 203）完整实现，通过全套合规验证，密码学模�
 - **路径A（TLS层 X25519MLKEM768 NamedGroup）** ✅ 激活（2026-07-17）
 依托 oqs-provider + systemd override 部署；**Nginx原生NamedGroup接入方案已于2026-07-10评估搁置**，技术阻断原因：浏览器TLS协议栈不受JS/WASM控制、Nginx缺少TLS1.3混合协商回调API。
 
-3. **PQC-Active（待落地）**
+1. **PQC-Active（待落地）**
 完整原生TLS握手层内置后量子协商，对外服务默认启用混合PQC套件。
 
 > 一句话总结：后量子密码零部件全部开发验收完毕；应用层混合加密通道可用；原生TLS握手深度集成仍存在生态瓶颈。

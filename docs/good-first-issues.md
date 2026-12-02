@@ -27,8 +27,8 @@
 }
 ```
 
-2. `ml-kem-768.js` 顶部加 `const P = require('./params.json');`
-3. 把 L18 `const KYBER_N = 256` 改成 `const KYBER_N = P.KYBER_N`（同理 KYBER_Q、KYBER_K、KYBER_DU、KYBER_DV、KYBER_QHALF）
+1. `ml-kem-768.js` 顶部加 `const P = require('./params.json');`
+1. 把 L18 `const KYBER_N = 256` 改成 `const KYBER_N = P.KYBER_N`（同理 KYBER_Q、KYBER_K、KYBER_DU、KYBER_DV、KYBER_QHALF）
 
 **验收标准**：
 
@@ -69,7 +69,7 @@
 module.exports = { generateKeypair, encapsulate, decapsulate, sha3_256 };
 ```
 
-2. `hybrid.js` L9 把
+1. `hybrid.js` L9 把
 
 ```js
 const { generateKeypair, encapsulate, decapsulate, sha3_256 } = require('./ml-kem-768');
@@ -81,7 +81,7 @@ const { generateKeypair, encapsulate, decapsulate, sha3_256 } = require('./ml-ke
 const { generateKeypair, encapsulate, decapsulate, sha3_256 } = require('./kem-interface');
 ```
 
-3. 保证 `kem-interface.js` 签名与 `ml-kem-768.js` 兼容，`hybrid.js` 无需其他改动。
+1. 保证 `kem-interface.js` 签名与 `ml-kem-768.js` 兼容，`hybrid.js` 无需其他改动。
 
 **验收标准**：
 

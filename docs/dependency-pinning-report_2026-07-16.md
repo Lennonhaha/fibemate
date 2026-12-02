@@ -107,16 +107,16 @@
 
 ### P1（下周）
 
-3. `ws` → `8.21.0` 精确锁定
-4. `express` → `4.21.2` 精确锁定（**不要升到 5.x**，breaking change）
-5. `package-lock.json` 提交到 Git（所有子包）
-6. 为 workspace root 补全 `package-lock.json`
+1. `ws` → `8.21.0` 精确锁定
+1. `express` → `4.21.2` 精确锁定（**不要升到 5.x**，breaking change）
+1. `package-lock.json` 提交到 Git（所有子包）
+1. 为 workspace root 补全 `package-lock.json`
 
 ### P2（可选）
 
-7. `@noble/*` 统一升级到 `1.x` 系列（需深度测试）
-8. 添加 `engines` 字段到所有 package.json（`"node": ">=18"`）
-9. `devDependencies` 分离（测试工具、类型定义）
+1. `@noble/*` 统一升级到 `1.x` 系列（需深度测试）
+1. 添加 `engines` 字段到所有 package.json（`"node": ">=18"`）
+1. `devDependencies` 分离（测试工具、类型定义）
 
 ---
 
