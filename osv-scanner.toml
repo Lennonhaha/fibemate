@@ -1,13 +1,69 @@
 # OSV-Scanner configuration.
 #
-# An entry here is an accepted risk with a date on it, not a claim that the
-# package is safe. osv-scanner applies an ignore to the vulnerability and all of
-# its aliases, and stops applying it after effectiveUntil.
+# Two mechanisms live here, on purpose.
+#
+# IgnoredVulns entries are historical records: each one names a single advisory
+# and keeps the audit trail readable.
+#
+# PackageOverrides entries are the mechanism that is expected to hold. They key
+# the exception to the package and version this repository actually pins, which
+# is an entity we control, instead of an advisory ID, which is an entity someone
+# else keeps creating. On 2026-12-01 one tar advisory was known; by 2026-12-02
+# there were seventeen. An exception written as seventeen IDs would have been
+# stale again the next time the feed moved.
+
+[[PackageOverrides]]
+name = "tar"
+ecosystem = "npm"
+version = "7.5.24"
+vulnerability.ignore = true
+effectiveUntil = 2027-03-01
+reason = """
+tar 8 fixes these, and tar 8 cannot be used here. Same root cause as the
+GHSA-25mm-r35j-6hgm entry below, which stays as the record of the first day.
+
+  * tar arrives through devDependency @jazzer.js/core -> @jazzer.js/fuzzer ->
+    cmake-js 8.0.0, which declares tar ^7.5.6.
+  * cmake-js uses the stream API: `const extractor = tar.extract(options)` then
+    `gunzip.pipe(extractor)`. In tar 8, extract() returns a Promise, so the pipe
+    throws `TypeError: dest.on is not a function`.
+  * Measured on 2026-12-02 with tar 8.0.5 through an npm override: the exact
+    cmake-js call shape fails. The override was reverted, not shipped.
+
+Disclosure timing, because it is the reason this entry exists in this form:
+a live OSV query on 2026-12-02 returned 17 advisories for tar 7.5.24, all fixed
+in 8.0.0 or 8.0.2. Sixteen of them were published that day. The scanner's
+offline database reported 15 at scan time, so even a freshly written list of
+IDs would already have been two short.
+
+Scope of the risk: a hostile tarball could hang or mis-extract during a local or
+CI build that uses cmake-js. It is build-time only, never linked into the shipped
+server, and cmake-js downloads release archives from upstream rather than taking
+archives from untrusted sources.
+
+`vulnerability.ignore` is used rather than a blanket package ignore so that
+licence and other checks on this package keep running.
+
+A `group = "dev"` line was tried and removed: it matches the entry in
+`package-lock.json` but not the same component inside `www/docs/sbom.cdx.json`,
+which carries no dev marker, and CI scans both files. The exact version is the
+guard that holds across both.
+
+Friction on purpose: the version is exact. Any bump of tar voids this override,
+the scan goes red, and a human has to look again.
+
+Review trigger: cmake-js shipping a tar 8 dependency, or @jazzer.js moving off
+cmake-js. Either one deletes this entry rather than extending it.
+"""
 
 [[IgnoredVulns]]
 id = "GHSA-25mm-r35j-6hgm"
 effectiveUntil = 2027-03-01
 reason = """
+Historical record, superseded in practice by the PackageOverrides entry above.
+Kept so the 2026-12-01 decision and its evidence do not disappear from the file
+when the mechanism changed.
+
 node-tar's UnpackSync can hang after a failing entry (CVE-2026-140252). The
 only fixed release is tar 8.0.0, and tar cannot be upgraded here:
 
