@@ -153,22 +153,35 @@ function bindDependabot(ev) {
   });
 }
 
+function readUsers(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) return { value: v, source: null, error: null };
+  if (v && typeof v === 'object') {
+    return {
+      value: typeof v.users === 'number' ? v.users : null,
+      source: v.source || null,
+      error: v.error || null,
+    };
+  }
+  return { value: null, source: null, error: null };
+}
+
 function bindUsers(ev, baseline) {
-  const now = ev.dbUsers;
-  if (now === null || now === undefined) {
-    return claim('db.users', null, { reason: 'db_not_readable', sources: ['sqlite3 users'] });
+  const u = readUsers(ev.dbUsers);
+  const src = [u.source || 'sqlite3 users'];
+  if (u.value === null) {
+    return claim('db.users', null, { reason: 'db_not_readable', sources: src });
   }
   const prev = baseline && baseline.claims
     ? (baseline.claims.find((c) => c.key === 'db.users') || {}).value
     : undefined;
   if (prev === undefined || prev === null) {
-    return claim('db.users', now, { reason: 'no_previous_value', sources: ['sqlite3 users'], note: 'pass --baseline to bind a delta' });
+    return claim('db.users', u.value, { reason: 'no_previous_value', sources: src, note: 'pass --baseline to bind a delta' });
   }
-  const delta = now - prev;
-  return claim('db.users', now, {
+  const delta = u.value - prev;
+  return claim('db.users', u.value, {
     status: delta === 0 ? 'verified' : 'drift',
     reason: delta === 0 ? null : `delta=${delta}`,
-    sources: ['sqlite3 users'],
+    sources: src,
     cmp: `previous=${prev} delta=${delta}`,
   });
 }

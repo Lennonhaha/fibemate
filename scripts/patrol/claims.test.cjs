@@ -114,3 +114,22 @@ test('the renderer prints the reason instead of a value when unbound', () => {
   assert.match(line, /\[待补\]/);
   assert.match(line, /no_previous_value/);
 });
+
+test('db.users accepts the collector object shape', () => {
+  const ev = baseEvidence({ dbUsers: { source: 'sqlite3 /opt/fibemate/shared/data/fibemate.db', users: 66, error: null } });
+  const c = find(buildClaims(ev).claims, 'db.users');
+  assert.equal(c.value, 66);
+  assert.equal(c.status, 'unbound');
+  assert.equal(c.reason, 'no_previous_value');
+  assert.match(c.sources.join(' '), /shared\/data/);
+  assert.doesNotMatch(String(c.value), /NaN/);
+});
+
+test('db.users binds a collector object against a baseline', () => {
+  const ev = baseEvidence({ dbUsers: { source: 'sqlite3 db', users: 67, error: null } });
+  const baseline = { claims: [{ key: 'db.users', value: 66 }] };
+  const c = find(buildClaims(ev, { baseline }).claims, 'db.users');
+  assert.equal(c.status, 'drift');
+  assert.equal(c.value, 67);
+  assert.match(c.cmp, /previous=66 delta=1/);
+});
