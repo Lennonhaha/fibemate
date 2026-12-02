@@ -61,7 +61,7 @@ own ad-hoc detector. The detectors are the symptom.
 
 ## 3. Goals and non-goals
 
-**Goals**
+### Goals
 
 1. The bytes that run are byte-identical to a commit, verifiable by sha256, without a human copying
    anything.
@@ -70,7 +70,7 @@ own ad-hoc detector. The detectors are the symptom.
 4. Rolling back is one atomic operation that does not depend on git.
 5. Drift becomes impossible rather than reported.
 
-**Non-goals (this round)**
+### Non-goals (this round)
 
 - Changing the runtime dependency graph (the dual `@noble` generation is #507-adjacent but a separate
   decision; a clean `npm ci` at one root is where it gets resolved, but not in this doc).

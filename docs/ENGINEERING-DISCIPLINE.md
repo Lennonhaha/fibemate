@@ -49,7 +49,7 @@ git add sbom.cdx.json www/docs/sbom.cdx.json
 
 三件缺一即红。CI 的 `sbom` job 是**两步**校验：根 SBOM 与**已发布副本**分别比对；失败特征是 `generated=N committed=N` 但 +/− 明细不同。禁止 `--no-verify` 或强行 push 绕过。
 
-**第三条【形式化验证准入】**
+### 第三条【形式化验证准入】
 
 1. 时序性质必须写进 `.cfg` 的 `PROPERTY` 行，并绑定 CI 门禁（`TLA+ model change`）。
 2. **硬约束 B**：只有 CI 日志出现 `Checking N branches of temporal properties` 才算真跑过；看不到这一行 = 没跑。
@@ -417,7 +417,7 @@ README、站点与 PR 描述里的"published <timestamp> at commit <sha>"每 pus
 
 **为什么不是"落后 0 就红"**：`prod == PR head` 时 PR 尚未合并，永不可能已部署，恒红；`prod == origin/main` 时合并即违约，文档 PR 也被卡。门禁能约束的是债务上限，不是零落后，故 `N=1` 起步（后按实测上调为 2，理由见下），由自动部署把常态压到 0 之后再收紧。
 
-**规则**
+规则
 
 1. `R = git log -1 --format=%H origin/main -- src packages www`。这三个路径必须与 `deploy-release.sh` 的 `verify-tree-sha.cjs --tree` 完全一致，门禁与部署读同一处定义。
 2. 判据是祖先关系，不是相等：对齐当且仅当 `git merge-base --is-ancestor "$R" "$SERVED"`。相等判据在中间夹了文档提交时恒红。
@@ -455,7 +455,7 @@ README、站点与 PR 描述里的"published <timestamp> at commit <sha>"每 pus
 **4. 失败计数要说清是 run 还是 job。**
 一次真实失败会以两张红牌出现（工作流本身 + 下游 coverage），而一个工作流的多个 job 失败又只算一个 run。报告写「3 个 CI 失败」、按 run 数只有 2 个，两者都不算错，但必须写明口径，否则同一件事会被当成两件事去查。
 
-**自检**
+### 自检
 
 ```bash
 node scripts/gh-patrol.cjs --self-test        # 14 条，含三个负向控制
@@ -558,7 +558,7 @@ Out-File -Encoding utf8   62 B  首字节 ef bb bf  严格解码 ok      0 个 U
 
 **为什么 D31 抓不到它**：§20.18 那张实测表里，`Out-File -Encoding utf8` 一行写的是「严格解码 ok / 0 个 U+FFFD」——**这句是对的**。BOM（`EF BB BF`）是合法 UTF-8，严格解码器不会报错，U+FFFD 计数也是 0。所以 D31 的判据（严格解码 + U+FFFD 计数）**在结构上抓不到 BOM**：它治的是「解不出来」，BOM 是「解出来了但多了东西」。
 
-**规则**
+规则
 
 1. **凡是内容会被原样消费的文件**——API body、模板、配置、提交信息、SQL 脚本——一律 `fs.writeFileSync(p, s, 'utf8')`。禁止 `>`、`>>`、`Out-File`、`Tee-Object`、`Set-Content`。
 2. PS 5.1 的 `Out-File -Encoding utf8` 与 `Set-Content -Encoding utf8` 都是 **UTF-8 with BOM**；无 BOM 只有 `[IO.File]::WriteAllText($p, $s, [Text.UTF8Encoding]::new($false))`。
@@ -575,7 +575,7 @@ Out-File -Encoding utf8   62 B  首字节 ef bb bf  严格解码 ok      0 个 U
 
 **为什么危险**：脚本输出「0 命中」时，人读到的是「已清干净」。而真相是「用这一种拼写搜索，没有命中」。这两句话在终端上长得一模一样，结论相反。
 
-**规则**
+规则
 
 1. **目标是概念，不是字符串。** 扫一个概念前，先列出它的全部写法：`不变式|不变量|invariant|invariants`，必要时加英文复数、简繁、全角/半角空格。写不出变体清单，就不许报 0。
 2. **报 0 必须附「搜过什么」。** 只报 `hits=0` 不可采信；要报 `patterns=[…] hits=0`。给不出 pattern 列表的 0，等同于没扫。
@@ -588,7 +588,7 @@ Out-File -Encoding utf8   62 B  首字节 ef bb bf  严格解码 ok      0 个 U
 
 同一个 `C2.cfg`，用 `Select-String -Pattern INVARIANT -Context 0,6` 看，屏幕上出现了**两个 `INVARIANTS` 块**（先 5 条、后 6 条）。看起来像配置写重了 —— TLC 遇到重复键会直接报错，于是差点判定「cfg 有结构性 bug」。改用 `read` 直读原文：**一个块，七条**。所谓「两块」是上下文的滑动窗口互相重叠后拼接出来的假象。
 
-**规则**
+规则
 
 1. **结构判断只读原文。** 有没有重复键、块边界在哪、第几行、几层嵌套 —— 这些必须 `read` / `cat` 整份文件（或 `sed -n 'a,bp'`），不能用带 `-Context` / `-A` / `-B` 的匹配输出。
 2. **匹配输出回答的是「哪里出现了这个词」，不是「文件长什么样」。** 它按匹配行切片，切片之间可以重叠、可以跳过未匹配段、可以重复输出同一行。
@@ -608,7 +608,7 @@ SyntaxError: Unexpected identifier 'docs'
 
 **为什么容易误判**：报错位置在中文句子中间，控制台还是 GBK 显示，句子被渲染成乱码 —— 人会先怀疑"编码坏了"，而不是"定界符被吃了"。
 
-**规则**
+### 规则
 
 1. **内容里含反引号、`${`、反斜杠的文本（markdown、SQL、shell、正则），一律落成独立文件再读入。** 模板字符串只用于不含这些字符的短文本。
 2. **markdown 走文件通道**：`write` 落 `.md` → `fs.appendFileSync(target, fs.readFileSync(src,'utf8'), 'utf8')`。三层引号（shell / JS / markdown）一次降到零层。

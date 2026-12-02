@@ -101,7 +101,7 @@ function decapsulate(ct, sk) {          // 包装器签名保持不变: (ct, sk)
 
 ### 证据链
 
-**1. .gitignore 规则**
+#### 1. .gitignore 规则
 
 ```text
 .gitignore:108: *t.js
@@ -109,7 +109,7 @@ function decapsulate(ct, sk) {          // 包装器签名保持不变: (ct, sk)
 
 这条规则的本意是排除 `scripts/` 下以 `t.js` 结尾的测试文件（如 `smoke-sm2-t.js`）。但它使用了通配符 `*t.js`，导致**任何**以 `t.js` 结尾的文件都被忽略。
 
-**2. 文件名分析**
+#### 2. 文件名分析
 
 ```text
 double-ratchet.js  → 匹配 *t.js（文件名以 "t" 结尾）
@@ -133,7 +133,7 @@ $ git log --oneline --all -- double-ratchet.js
 
 `double-ratchet-pq.js` 在 `db81c7f`（initial commit）时通过 `git add -f` 强制加入。而 `double-ratchet.js` 直到 `02aeac5` 修复 `.gitignore` 后才入仓。
 
-**4. 修复方式**
+#### 4. 修复方式
 
 ```text
 .gitignore: *t.js → **/scripts/*t.js

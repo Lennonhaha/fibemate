@@ -62,4 +62,4 @@ FIBEMATE is an **educational and validation platform**. It does NOT provide secu
 
 ---
 
-*Last updated: 2026-08-03 · FIBEMATE v3.3.0 · GPL-3.0-only*
+Last updated: 2026-08-03 · FIBEMATE v3.3.0 · GPL-3.0-only

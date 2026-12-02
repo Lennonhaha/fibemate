@@ -68,7 +68,7 @@ VWZ 签名算法隐含一个 3 轮 Σ-协议：
 
 ### 3.3 关键挑战
 
-**挑战 1：HVZK 模拟器**
+#### 挑战 1：HVZK 模拟器
 
 标准 Σ-协议的 HVZK 模拟器：给定挑战 c，生成 (commit', c, r') 使得验证通过。VWZ 中这要求能够从 c 逆向构造一个"假"承诺 w'。
 
@@ -82,7 +82,7 @@ VWZ 的验证方程：V·r ≡ pk + c·challenge_point (mod q)
 
 > **这恰好成立**，因为 V 是可逆 Vandermonde 矩阵，给定 (c, r') 可唯一确定 commit'。HVZK 模拟器的存在是直接的——这是 VWZ 结构的天然优势。
 
-**挑战 2：特殊健全性 → VMQ-SPARSE**
+#### 挑战 2：特殊健全性 → VMQ-SPARSE
 
 两个不同挑战 c₁ ≠ c₂ 对同一承诺 w 的成功响应 r₁, r₂ 给出了：
 
@@ -94,7 +94,7 @@ V·r₂ ≡ pk + c₂·P
 
 这恢复了一个有效的 VMQ-SPARSE 原像 → 特殊健全性等价于 VMQ-SPARSE。
 
-**挑战 3：盲签名尺寸估计**
+#### 挑战 3：盲签名尺寸估计
 
 ```text
 每条三元组: |commit| + |challenge| + |response|
