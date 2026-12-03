@@ -69,9 +69,17 @@ function readBaseline(file) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const resolved = args.head ? { head: args.head, source: '--head' } : resolveHead(args.repo);
+  // The main anchor and the audited head are two different facts. `--head`
+  // pins what the checks/sbom claims describe; it must never move main.head,
+  // or a patrol of a branch would report that branch as production.
+  const mainRef = resolveHead(args.repo);
+  const resolved = args.head ? { head: args.head, source: '--head' } : mainRef;
   if (!resolved.head) {
     console.error('cannot resolve head');
+    process.exit(2);
+  }
+  if (!mainRef.head) {
+    console.error('cannot resolve main head');
     process.exit(2);
   }
 
@@ -81,12 +89,14 @@ async function main() {
     // A repo we release from but do not watch is a default absence, not a scope.
     repos: args.repos,
     head: resolved.head,
+    mainHead: mainRef.head,
     repoRoot: process.cwd(),
     baseUrl: args.baseUrl,
     db: args.db,
     maxDebt: args.maxDebt,
   });
   evidence.headSource = resolved.source;
+  evidence.mainHeadSource = mainRef.source;
 
   const baseline = readBaseline(args.baseline);
   const built = buildClaims(evidence, { baseline });
@@ -97,6 +107,8 @@ async function main() {
     scope: { repos: args.repos, excluded: args.excluded },
     head: resolved.head,
     headSource: resolved.source,
+    mainHead: mainRef.head,
+    mainHeadSource: mainRef.source,
     sources: {
       health: evidence.health,
       appVersion: evidence.appVersion,

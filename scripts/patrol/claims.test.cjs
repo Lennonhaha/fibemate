@@ -18,6 +18,7 @@ function baseEvidence(over = {}) {
     repos: ['Lennonhaha/fibemate', 'Lennonhaha/fibemate-tools', 'Lennonhaha/fibemate-tauri', 'Lennonhaha/fibemate-core'],
     baseUrl: 'https://fibemate.net',
     head: '7a96d206a04e6dce293223d70fe3b44296527ac7',
+    mainHead: '7a96d206a04e6dce293223d70fe3b44296527ac7',
     health: {
       source: 'GET /health',
       json: {
@@ -201,4 +202,14 @@ test('collectRepoCounts keeps issue counts when the pulls read fails', () => {
   assert.equal(out.pulls, 0);
   assert.equal(out.per['Lennonhaha/fibemate'].issues, 2);
   assert.match(out.per['Lennonhaha/fibemate'].pullsError, /502/);
+});
+
+test('a pinned patrol head never becomes the main anchor', () => {
+  const pinned = '4b86a688d689e23c0d56d51740fd413c8de0bb70';
+  const main = '09672c27f1f189fa0dfe00a3efc2660c92a1a932';
+  const built = buildClaims(baseEvidence({ head: pinned, headSource: '--head', mainHead: main }));
+  assert.equal(find(built.claims, 'main.head').value, main);
+  assert.equal(find(built.claims, 'patrol.head').value, pinned);
+  assert.equal(find(built.claims, 'patrol.head').reason, 'pinned_by_flag');
+  assert.notEqual(find(built.claims, 'main.head').value, find(built.claims, 'patrol.head').value);
 });
