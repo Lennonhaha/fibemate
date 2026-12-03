@@ -253,6 +253,7 @@ async function collect(opts = {}) {
     repos: o.repos || [o.repo],
     baseUrl: o.baseUrl,
     head: o.head || null,
+    mainHead: o.mainHead || o.head || null,
     health: null,
     appVersion: null,
     sbom: null,

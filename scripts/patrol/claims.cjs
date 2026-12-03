@@ -316,11 +316,24 @@ function bindScorecard(ev) {
 function buildClaims(ev, opts = {}) {
   const baseline = opts.baseline || null;
   const claims = [
-    claim('main.head', ev.head || null, {
-      status: isSha(ev.head) ? 'verified' : 'unbound',
-      reason: isSha(ev.head) ? null : 'head_unavailable',
+    // main.head is production's anchor and is always resolved from main.
+    // patrol.head records which commit this report audited: with --head they
+    // intentionally differ, and silently merging them would make a branch
+    // patrol look like a statement about production.
+    claim('main.head', ev.mainHead || null, {
+      status: isSha(ev.mainHead) ? 'verified' : 'unbound',
+      reason: isSha(ev.mainHead) ? null : 'main_head_unavailable',
       sources: [`gh api repos/${ev.repo || '?'}/commits/main`],
-      scope: { repo: ev.repo || null },
+      scope: { repo: ev.repo || null, ref: 'main' },
+      at: ev.generatedAt || null,
+    }),
+    claim('patrol.head', ev.head || null, {
+      status: isSha(ev.head) ? 'verified' : 'unbound',
+      reason: isSha(ev.head)
+        ? (ev.headSource === '--head' ? 'pinned_by_flag' : null)
+        : 'patrol_head_unavailable',
+      sources: [ev.headSource === '--head' ? '--head' : `gh api repos/${ev.repo || '?'}/commits/main`],
+      scope: { repo: ev.repo || null, ref: ev.headSource === '--head' ? 'pinned' : 'main' },
       at: ev.generatedAt || null,
     }),
     bindDeployCommit(ev),
