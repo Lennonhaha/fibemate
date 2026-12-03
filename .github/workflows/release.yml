@@ -53,7 +53,13 @@ jobs:
             const m = require('./www/crypto/ml-kem-768.js');
             const kp = m.generateKeypair();
             const enc = m.encapsulate(kp.publicKey);
-            const ss = m.decapsulate(enc.ciphertext, kp.secretKey);
+            // FIPS 203 order: decapsulate(dk, c). Assert the sizes first so a
+            // wrong parameter set or a truncated buffer fails here with a
+            // readable message instead of inside the primitive.
+            if (kp.secretKey.length !== 2400 || enc.ciphertext.length !== 1088) {
+              throw new Error('unexpected sizes: sk=' + kp.secretKey.length + 'B ct=' + enc.ciphertext.length + 'B (want 2400/1088)');
+            }
+            const ss = m.decapsulate(kp.secretKey, enc.ciphertext);
             console.log('ML-KEM-768: OK |', kp.publicKey.length+'B pk |', ss.length+'B shared');
           "
 
