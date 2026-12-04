@@ -950,7 +950,7 @@
                 <summary style="cursor:pointer;color:#8b949e;font-size:0.85rem;list-style:none;">▸ 展开：算法栈与验证指标</summary>
                 <div style="margin-top:14px;">
                 <div class="hero-badge">
-                    🔒 Web <span id="web-app-version">v3.3.3</span> | ML-KEM-768 · SM2 · SLH-DSA · ML-DSA-44/65/87 (fml-dsa · 已发布 npm 0.1.0，带 Sigstore 证明 · 75 条 NIST ACVP KAT 逐字节通过) · OPK · FPGA v5 · ML-KEM-768 KAT 10,000 · SM2 11/11 (v1.3) + Mersenne 快速约减 1.8× · SLH-DSA WASM · OPK 预密钥协议
+                    🔒 Web <span id="web-app-version">v3.3.4</span> | ML-KEM-768 · SM2 · SLH-DSA · ML-DSA-44/65/87 (fml-dsa · 已发布 npm 0.1.0，带 Sigstore 证明 · 75 条 NIST ACVP KAT 逐字节通过) · OPK · FPGA v5 · ML-KEM-768 KAT 10,000 · SM2 11/11 (v1.3) + Mersenne 快速约减 1.8× · SLH-DSA WASM · OPK 预密钥协议
                 </div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(0,229,195,0.06);">🏆 ML-KEM-768 通过 KAT 10,000 轮一致性验证 + TVLA v2 Enhanced (N=10,000) 时序侧信道验证 · <br><small style="color:#646c78;">C Native Addon (AVX2) 做了恒定时间实现尝试（未经独立 fuzzing / 侧信道审计，self-assessment）⚠ | 纯 JS 参考实现 时域泄漏评估见报告</small> · <a href="/crypto/test-ml-kem-kat.html" style="color:#00E5C3;text-decoration:underline;font-weight:600;">查看 KAT 10,000 轮验证报告 →</a></div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(255,165,0,0.06);border:1px solid rgba(255,165,0,0.15);">⚡ FPGA 合成通过 · ILA+L4 确认闭环 · UART 调试已打通 ✅ · Artix-7 35T 时序收敛 · <a href="/docs/fpga-report.html" style="color:#10b981;text-decoration:underline;font-weight:600;">查看硬件文档 ↓</a></div>
@@ -1256,7 +1256,7 @@
 
     <section class="privacy-stack" id="research">
         <h2 class="section-title">研究：可核验的工程验证方法论</h2>
-        <p class="section-subtitle">预印本 · 未经同行评审 · 2026-10-30 · CC BY 4.0</p>
+        <p class="section-subtitle">预印本 · 未经同行评审 · 2026-10-30 / 2026-12-03 · CC BY 4.0</p>
 
         <div style="max-width:960px;margin:0 auto;background:#0d1117;border:1px solid #21262d;border-radius:12px;padding:22px 24px;">
             <div style="color:#e6edf3;font-weight:700;font-size:1.02rem;line-height:1.45;">
@@ -1272,6 +1272,22 @@
             <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
                 <a href="https://doi.org/10.5281/zenodo.23808518" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;background:#00d4aa;color:#04120f;font-weight:700;font-size:0.9rem;border-radius:8px;text-decoration:none;">DOI: 10.5281/zenodo.23808518</a>
                 <a href="https://zenodo.org/records/23808518" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;background:transparent;color:#00d4aa;border:1px solid #00d4aa;font-weight:700;font-size:0.9rem;border-radius:8px;text-decoration:none;">PDF（Zenodo）</a>
+            </div>
+        </div>
+        <div style="max-width:960px;margin:18px auto 0;background:#0d1117;border:1px solid #21262d;border-radius:12px;padding:22px 24px;">
+            <div style="color:#e6edf3;font-weight:700;font-size:1.02rem;line-height:1.45;">
+                Measuring What the Gate Cannot See: Constant-Time JavaScript and the Limits of Shared-Runner TVLA
+            </div>
+            <div style="margin-top:12px;color:#c9d1d9;font-size:0.92rem;line-height:1.7;">
+                三组测量，各自绑定 as-of commit：加固后的 ML-DSA / ML-KEM 域运算与 NTT 层在无秘密对照组下通过；共享 CI runner 上的 5 次 NTT TVLA，中位 |t| 从 3.64 跨到 33.96（负面结果）；319 个 SBOM 组件里有 73 个 PURL 非法被静默跳过，而门禁仍报成功。<br>
+                附带 PDF 与可复算归档，读者可按附录命令逐条重跑。
+            </div>
+            <div style="margin-top:12px;color:#6e7681;font-size:0.82rem;line-height:1.65;">
+                事实：Preprint · DOI <code>10.5281/zenodo.24793593</code> · 发布 2026-12-03 · 许可 CC BY 4.0（正文/台账），归档代码 GPL-3.0-only。未投稿，未被任何会议或期刊录用。
+            </div>
+            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+                <a href="https://doi.org/10.5281/zenodo.24793593" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;background:#00d4aa;color:#04120f;font-weight:700;font-size:0.9rem;border-radius:8px;text-decoration:none;">DOI: 10.5281/zenodo.24793593</a>
+                <a href="https://zenodo.org/records/24793593" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;background:transparent;color:#00d4aa;border:1px solid #00d4aa;font-weight:700;font-size:0.9rem;border-radius:8px;text-decoration:none;">PDF（Zenodo）</a>
             </div>
         </div>
     </section>
@@ -1338,7 +1354,7 @@
             <div class="feature-card">
                 <div class="feature-icon">📱</div>
                 <div class="feature-title">多平台支持</div>
-                <div class="feature-desc">已闭环：Electron + Tauri v2 桌面端（桌面线独立发版（版本见 GitHub Releases） · 本站为 Web v3.3.3 · Windows x64 · cosign 签名 + SLSA provenance）+ React Native 移动端（clean-break 迁移完成，待真机 E2E 验证）· FPGA 合成 + ILA/L4 验证通过</div>
+                <div class="feature-desc">已闭环：Electron + Tauri v2 桌面端（桌面线独立发版（版本见 GitHub Releases） · 本站为 Web v3.3.4 · Windows x64 · cosign 签名 + SLSA provenance）+ React Native 移动端（clean-break 迁移完成，待真机 E2E 验证）· FPGA 合成 + ILA/L4 验证通过</div>
             </div>
 
             <div class="feature-card">
@@ -1360,8 +1376,8 @@
                 <div class="feature-icon">📐</div>
                 <div class="feature-title">标准化 · CycloneDX CBOM</div>
                 <div class="feature-desc">
-                    原生输出符合 OWASP CycloneDX 规范的 CBOM，字段位置、枚举大小写与命名语义按官方 schema 校验，而不是按自己的解析器「能吃回去」。
-                    同时参与该规范中密码学属性语义的澄清（提交记录见上游规范仓库）。cbom-tools 已合并进 CycloneDX/tool-center 工具清单（PR #170，2026-11-05），可在上游仓库核验。
+                    原生输出符合 OWASP CycloneDX 规范的 CBOM，字段位置、枚举大小写与命名语义按官方 schema 校验，而不是以自身解析器能否往返为准。
+                    cbom-tools 已合并进 CycloneDX/tool-center 工具清单（PR #170，2026-11-05），可在上游仓库核验。为 OWASP CycloneDX 2.0 补充的 family-only 场景测试基线（只知算法族时固定密码学属性语义的规范行为）已合入上游（PR #1176，2026-12-04，merge <code>b30c7628</code>）。
                 </div>
             </div>
 
@@ -2613,9 +2629,13 @@
           <h2 class="section-title">归档与<span class="gradient-text">引用</span></h2>
         </div>
         <p style="text-align:center;color:#888;font-size:1rem;line-height:1.8;max-width:760px;margin:0 auto 18px;">
-          形式化代码库、技术说明、方法学分析、一份负面结果报告、一篇英文预印本，以及三篇用于防御性公开（Prior Art）的工程方法论已归档到 Zenodo（由 CERN 运营），各自带独立 DOI，可长期引用。
+          形式化代码库、技术说明、方法学分析、一份负面结果报告、两篇英文预印本，以及三篇用于防御性公开（Prior Art）的工程方法论已归档到 Zenodo（由 CERN 运营），各自带独立 DOI，可长期引用。
         </p>
         <ul style="max-width:860px;margin:0 auto;color:#a9b4c0;font-size:0.95rem;line-height:2;">
+          <li><strong style="color:#e6edf3;">Preprint (English, CC BY 4.0)</strong> —
+            <em>Measuring What the Gate Cannot See: Constant-Time JavaScript and the Limits of Shared-Runner TVLA</em>
+            <a href="https://doi.org/10.5281/zenodo.24793593" style="color:#00d4aa;">10.5281/zenodo.24793593</a>
+            <span style="color:#7d8590;">· 2026-12-03 · not peer reviewed · artifact + negative result</span></li>
           <li><strong style="color:#e6edf3;">Preprint (English, 23 pages, CC BY 4.0)</strong> —
             <em>Engineering Verification of PQC: A Case Study on Formalizing VWZ in Isabelle/HOL and Supply Chain Integration (CBOM)</em>
             <a href="https://doi.org/10.5281/zenodo.23808518" style="color:#00d4aa;">10.5281/zenodo.23808518</a>
