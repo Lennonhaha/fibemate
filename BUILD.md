@@ -377,22 +377,23 @@ grep -c 'ecosystem\.config\.js' .gitignore  # 应为 1
 
 ### 构建镜像
 
-`bash
+```bash
 docker build -t fibemate:local .
 
 # 或
 
 docker compose build
-`
+```
 
 ### 运行
 
-`bash
+```bash
 docker compose up -d
 
 # 访问 <http://localhost:8080>
 
-`
+```
+
 端口：8080 = HTTP 静态+反代；8443 = HTTPS（需自行挂载证书或前置 TLS 终结）。
 
 ### 容器内服务拓扑
@@ -420,7 +421,7 @@ docker compose up -d
 
 ### 用法
 
-`bash
+```bash
 
 # Bash
 
@@ -429,7 +430,7 @@ docker compose up -d
 # Node（跨平台）
 
 node scripts/verify-tsr.js www/docs/tsa digicert-certs/digicert-tsa-chain.pem
-`
+```
 
 ### 两层验证
 
@@ -438,7 +439,7 @@ node scripts/verify-tsr.js www/docs/tsa digicert-certs/digicert-tsa-chain.pem
 
 ### CA 链
 
-digicert-certs/digicert-tsa-chain.pem 含 DigiCert 2025 TSA 完整链（leaf + 中间 + 根）。历史早期时间戳（2026-05 / 06 由 FreeTSA 或 DigiCert 早期证书签发）需对应时期的 CA 链，不在本仓库内，故对这些旧 .tsr 的 	s -verify 会 FAIL —— 这**不代表时间戳无效**，仅表示验证链未随仓库分发。
+digicert-certs/digicert-tsa-chain.pem 含 DigiCert 2025 TSA 完整链（leaf + 中间 + 根）。历史早期时间戳（2026-05 / 06 由 FreeTSA 或 DigiCert 早期证书签发）需对应时期的 CA 链，不在本仓库内，故对这些旧 .tsr 的  s -verify 会 FAIL —— 这**不代表时间戳无效**，仅表示验证链未随仓库分发。
 
 ### 已知可复现性缺口
 

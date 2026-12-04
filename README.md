@@ -106,13 +106,13 @@ FIBEMATE emerged in response to these gaps. Its core objective is to construct a
 
 FIBEMATE brings together several engineering dimensions that are typically addressed in isolation:
 
-* **Full-Stack Architecture: Crossing Hardware and Software**
+- **Full-Stack Architecture: Crossing Hardware and Software**
   The project constructs a "Web Frontend ↔ Node Server ↔ Artix-7 FPGA" cross-layer full-stack architecture. It is not merely a stack of algorithm libraries, but an **integrated engineering verification vehicle** that bridges endpoints, services, and hardware accelerators, addressing the long-standing gap between software implementation and hardware design within a single project.
 
-* **Dual-Standard Integration: PQC Standards and National Cryptography**
+- **Dual-Standard Integration: PQC Standards and National Cryptography**
   The platform natively integrates NIST FIPS 203/205 standard algorithms with China's SM2/SM3/SM4 commercial cryptographic suite, and implements an application-layer hybrid key exchange protocol based on **SM2+ML-KEM-768** (IANA 4590, a code point assigned to draft-yang; not a FIBEMATE registration). This provides a genuine engineering reference for exploring **viable schemes where international PQC and national cryptographic algorithms work in concert**.
 
-* **Verifiable Systems Engineering**
+- **Verifiable Systems Engineering**
   Beyond functional delivery, the project integrates **L4 formal verification (TLA+)** into the protocol design process, mathematically verifying core handshake logic. The project also establishes clear module boundaries, strictly distinguishing **engineering-verified standardized components** from **experimental research modules**, complemented by timestamp evidence (TSR, RFC 3161 records) for the trustworthiness and reproducibility of open-source cryptographic engineering.
 
 ---
