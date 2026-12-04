@@ -248,6 +248,17 @@ function main() {
           generated_at: new Date().toISOString(),
           node: report.node,
           platform: report.platform,
+          host: {
+            run_id: process.env.GITHUB_RUN_ID || null,
+            runner_name: process.env.RUNNER_NAME || null,
+          },
+          // What the ruler must match. The harness reads TVLA_PROTOCOL itself; this
+          // records the same decision in the report so the two can be compared later.
+          protocol: { mode: process.env.TVLA_PROTOCOL === 'paired' ? 'paired' : 'interleaved' },
+          // Every gate report says what produced its verdict. "summary" means the
+          // 4.5 threshold alone decided it; a ruler-gated verdict is a different
+          // source and must not be confused with this one downstream.
+          verdict_source: 'summary',
           threshold: opts.threshold,
           runs: opts.runs,
           samples_per_group: opts.samples,

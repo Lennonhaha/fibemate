@@ -102,7 +102,19 @@ async function main() {
     },
   ];
 
-  const report = { protocol: { runs: RUNS, samples: SAMPLES, mode: MODE }, arms: [] };
+  const report = {
+    protocol: { runs: RUNS, samples: SAMPLES, mode: MODE },
+    // Identifies the machine the ruler was measured on. The gate compares this with
+    // the target report's host: a ruler from another run, or another runner in the
+    // same run, describes a different machine and cannot bound this measurement.
+    host: {
+      run_id: process.env.GITHUB_RUN_ID || null,
+      runner_name: process.env.RUNNER_NAME || null,
+      os: process.env.RUNNER_OS || process.platform,
+      commit: process.env.GITHUB_SHA || null,
+    },
+    arms: [],
+  };
   console.log('TVLA probe — measuring the ruler, not the cipher\n');
   console.log(`  protocol: ${RUNS} run(s), ${SAMPLES} pairs/run, ${MODE}\n`);
 
@@ -141,6 +153,7 @@ async function main() {
     const row = {
       arm: arm.name,
       note: arm.note,
+      samples: SAMPLES,
       t_median: Number(median(tValues).toFixed(4)),
       t_max: Number(Math.max(...tValues).toFixed(4)),
       control_max: Number(Math.max(...controls).toFixed(4)),

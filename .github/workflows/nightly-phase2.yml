@@ -18,10 +18,6 @@ on:
     - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:
-      probe:
-        description: Measure the TVLA ruler (same inputs vs asymmetric cache footprint) as well as the gate
-        type: boolean
-        default: false
       paired:
         description: Run the TVLA harness with paired sampling (v5) instead of interleaved chunks
         type: boolean
@@ -35,29 +31,6 @@ env:
   NODE_VERSION: '22'
 
 jobs:
-
-  # === TVLA probe: measure the ruler, not the cipher ===
-  # Only on manual dispatch with probe=true. Prints measurements, always exits 0,
-  # never gates anything: it exists to tell the gate apart from the host.
-  tvla-probe:
-    if: ${{ inputs.probe }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: npm ci
-      - name: Probe (same-inputs vs cache-asym)
-        run: node scripts/tvla-probe.cjs --runs=3 --samples=5000 --json-out="$RUNNER_TEMP/tvla-probe.json"
-      - name: Upload probe report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: tvla-probe
-          path: ${{ runner.temp }}/tvla-probe.json
-          if-no-files-found: warn
 
   # === Full KAT 10k ===
   kat-full:
@@ -109,6 +82,45 @@ jobs:
             --min-samples=100 \
             --include="$RUNNER_TEMP/live-tvla.json" 2>&1 | tee "$RUNNER_TEMP/tvla.log"
 
+      # The ruler runs in this job on purpose. Hosted runners are per-job VMs, so a
+      # ruler measured in another job describes another machine and cannot bound
+      # this measurement. Same job, same run, same protocol - all three are checked.
+      - name: TVLA ruler (same host as the target)
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          mode=interleaved
+          if [ "${TVLA_PROTOCOL:-}" = "paired" ]; then mode=paired; fi
+          node scripts/tvla-probe.cjs --runs=2 --samples=3000 --mode="$mode" \
+            --json-out="$RUNNER_TEMP/tvla-ruler.json" 2>&1 | tee "$RUNNER_TEMP/tvla-ruler.log"
+
+      # Shadow phase: record what the ruler gate would say, do not act on it. The 4.5
+      # decision and every exit code are unchanged until --enforce-ruler (P3).
+      - name: Ruler verdict (shadow, non-blocking)
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          if [ ! -f "$RUNNER_TEMP/live-tvla.json" ]; then
+            echo 'no live-tvla.json (gate did not reach the report) - ruler verdict skipped'
+            exit 0
+          fi
+          node scripts/tvla-ruler-check.cjs \
+            --target="$RUNNER_TEMP/live-tvla.json" \
+            --ruler="$RUNNER_TEMP/tvla-ruler.json" \
+            --json-out="$RUNNER_TEMP/tvla-ruler-verdict.json" 2>&1 | tee "$RUNNER_TEMP/tvla-ruler-verdict.log"
+
+      - name: Upload ruler evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tvla-ruler
+          path: |
+            ${{ runner.temp }}/tvla-ruler.json
+            ${{ runner.temp }}/tvla-ruler-verdict.json
+          if-no-files-found: warn
+
       - name: Attribute - TVLA digest
         if: always()
         shell: bash
@@ -123,6 +135,10 @@ jobs:
               grep -E 'PASS|EXPECTED|FAIL|INCONCLUSIVE|INSUFFICIENT|Summary:|TVLA SUMMARY' "$RUNNER_TEMP/tvla.log" || echo '(no TVLA digest lines)'
             else
               echo '(log missing - step did not run)'
+            fi
+            if [ -f "$RUNNER_TEMP/tvla-ruler-verdict.log" ]; then
+              echo '--- ruler (shadow) ---'
+              grep -E 'mode:|valid:|N:|k:|verdict:|OK|NEW-LEAK|INCONCLUSIVE' "$RUNNER_TEMP/tvla-ruler-verdict.log" || echo '(no ruler lines)'
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
