@@ -45,7 +45,7 @@
 
 ```bash
 # 一、scanner 是否输出该字段：期望 0
-npx cbom-tools@0.2.6 scan --dir . --out /tmp/cbom.json --spec 1.7
+npx cbom-tools@0.3.3 scan --dir . --out /tmp/cbom.json --spec 1.7
 node -e "const j=require('/tmp/cbom.json');const has=c=>'nistQuantumSecurityLevel' in ((c.cryptoProperties||{}).algorithmProperties||{});console.log(j.components.length, j.components.filter(has).length)"
 
 # 二、入库 CBOM 的构成：期望 components 9 / omitted 9 / explicit-zero 0 / noted 9
@@ -62,8 +62,14 @@ git -C ../fibemate-tools log --reverse --format='%h %ad %s' --date=short -S nist
 - `notEvaluated` 是**命名空间属性**（`fibemate:nistQuantumSecurityLevel`），不是 schema 字段。只读标准字段的消费方看不到它——这正是 #1175 要解决的问题本身，本文不主张已经解决。
 - 不主张本项目的取值有 NIST 分类依据：扫描是文件级、按算法族，任何 0–6 的整数都会是编造。
 - 本文只覆盖本仓与 `fibemate-tools`；第三方库对同一字段的处理不在范围内。
-- `cbom-tools@0.2.6`（npm 当前 latest）与仓内 `0.2.7-rc.1` 在「省略」这一点上行为一致；本文不涉及何时发版。
+- `cbom-tools@0.3.3`（npm 当前 latest）与 `fibemate-tools` 仓内同名版本（0.3.3）在「省略」这一点上一致：本页命令一在 54 个组件的快照上实测
+  `withField` 为 0。0.3.3 新增的 not-a-use 过滤（注释、日志参数、deny-list、开关、removal-list 不算「使用」）只影响
+  组件是否被计入，不影响该字段写不写；两者的实测对比见 `reports/2026-12-04/cbom-tools-0.3.0-vs-0.3.3.md`（fibemate#844）。
+  本文不涉及何时发版。
 
 ## 变更历史
 
 - 1.0（2026-11-11）：首版。对应 `fibemate-tools#179`。
+- 1.1（2026-12-04）：可直接复现的版本号从 0.2.6 更新到 0.3.3（npm latest，与仓内同名版本一致）。
+  结论未变：54 个组件的快照上该字段出现 0 次；0.3.3 的 not-a-use 过滤只改组件计数，不改本文字义。
+  对比数据见 `reports/2026-12-04/cbom-tools-0.3.0-vs-0.3.3.md`（fibemate#844）。
