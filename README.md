@@ -254,6 +254,12 @@ These components form the **trusted security foundation** of FIBEMATE. All claim
 
 > TSR vwz-076 — FreeTSA RFC 3161 timestamp (2026-07-17 11:30:15 GMT, serial 0x06497CB4): [vwz-076-main-20260717.tsr](papers/vwz-076-main-20260717.tsr)
 
+**Preprint — Zenodo, 2026-12-03.** *Measuring What the Gate Cannot See: Constant-Time JavaScript and the Limits of Shared-Runner TVLA.* Tianhe Liu. DOI [10.5281/zenodo.24793593](https://doi.org/10.5281/zenodo.24793593) · concept DOI [10.5281/zenodo.24793592](https://doi.org/10.5281/zenodo.24793592).
+Three measurements, each tied to an as-of commit: hardened ML-DSA/ML-KEM field and NTT layers validated with no-secret control groups; a shared-CI-runner methodology whose five NTT TVLA runs span median |t| from 3.64 to 33.96 (a negative result); and 73 of 319 SBOM components with invalid PURLs silently skipped while the gate reported success. Artifact: PDF + reproducibility archive. CC BY 4.0 (text/ledgers), GPL-3.0-only (archive code).
+
+**Preprint — Zenodo, 2026-10-30.** *Engineering Verification of PQC: A Case Study on Formalizing VWZ in Isabelle/HOL and Supply Chain Integration (CBOM).* Tianhe Liu. DOI [10.5281/zenodo.23808518](https://doi.org/10.5281/zenodo.23808518) · concept DOI [10.5281/zenodo.23808517](https://doi.org/10.5281/zenodo.23808517).
+A literal-first formalisation case study: VWZ obligations machine-checked in Isabelle/HOL, plus CBOM supply-chain integration. CC BY 4.0.
+
 **Defensive publication — Zenodo, 2026-11-30.** *Side-Channel Evaluation of Falcon-512 Key Decoding and Hybrid PQC Downgrade Invariants.* Tianhe Liu. DOI [10.5281/zenodo.24686072](https://doi.org/10.5281/zenodo.24686072) · concept DOI [10.5281/zenodo.24686071](https://doi.org/10.5281/zenodo.24686071).
 Two independent disclosures: (1) a timing evaluation of Falcon-512 secret-key decoding in a JavaScript/JIT runtime, which reports a null result at a stated resolution — no single-coefficient effect of 2.5 µs or larger, 500,000 samples per class over three runs, 1,536 coefficients with FDR control over 3,072 tests; (2) the version-pinning and capability-stickiness invariants a shipped desktop client enforces against hybrid-to-classical downgrade, each paired with the negative test that fails on the pre-fix build. The source documents are also readable in this repository; the archive adds an immutable snapshot and a single citation target, and does not claim to be the first disclosure.
 
