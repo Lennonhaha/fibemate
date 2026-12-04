@@ -1,6 +1,6 @@
 # extended-roundtrip.py — LG v2.2 大块数据 roundtrip 验证
 
-# 2026-08-12, experimental/vwz-lg, @maivs
+2026-08-12, experimental/vwz-lg, @maivs
 
 ## 输入
 
