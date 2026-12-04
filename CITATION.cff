@@ -31,8 +31,8 @@ keywords:
   - TLA+
   - formal verification
 license: GPL-3.0-only
-version: 3.3.3
-date-released: '2026-11-14'
+version: 3.3.5
+date-released: '2026-12-03'
 references:
   - type: report
     title: >-
@@ -102,3 +102,94 @@ references:
       - lattice-based cryptography
       - trapdoor
       - negative result
+
+  - type: unpublished
+    title: >-
+      Measuring What the Gate Cannot See: Constant-Time JavaScript
+      and the Limits of Shared-Runner TVLA
+    authors:
+      - given-names: Tianhe
+        family-names: Liu
+    doi: 10.5281/zenodo.24793593
+    date-published: '2026-12-03'
+    publisher:
+      name: Zenodo
+    url: 'https://doi.org/10.5281/zenodo.24793593'
+    repository: 'https://github.com/Lennonhaha/fibemate'
+    keywords:
+      - TVLA
+      - side-channel analysis
+      - constant-time
+      - SBOM
+      - PURL
+      - reproducibility
+  - type: unpublished
+    title: >-
+      Engineering Verification of PQC: A Case Study on Formalizing VWZ
+      in Isabelle/HOL and Supply Chain Integration (CBOM)
+    authors:
+      - given-names: Tianhe
+        family-names: Liu
+    doi: 10.5281/zenodo.23808518
+    date-published: '2026-10-30'
+    publisher:
+      name: Zenodo
+    url: 'https://doi.org/10.5281/zenodo.23808518'
+    repository: 'https://github.com/Lennonhaha/vwz-formalization'
+    keywords:
+      - post-quantum cryptography
+      - Isabelle/HOL
+      - CBOM
+      - supply chain
+  - type: report
+    title: >-
+      Side-Channel Evaluation of Falcon-512 Key Decoding and Hybrid PQC
+      Downgrade Invariants
+    authors:
+      - given-names: Tianhe
+        family-names: Liu
+    doi: 10.5281/zenodo.24686072
+    date-published: '2026-11-30'
+    publisher:
+      name: Zenodo
+    url: 'https://doi.org/10.5281/zenodo.24686072'
+    repository: 'https://github.com/Lennonhaha/fibemate'
+    keywords:
+      - Falcon-512
+      - side-channel
+      - hybrid PQC
+      - defensive publication
+  - type: report
+    title: >-
+      CBOM Identifier Decomposition and Multi-Device Read By Epoch
+      Invariants
+    authors:
+      - given-names: Tianhe
+        family-names: Liu
+    doi: 10.5281/zenodo.24687657
+    date-published: '2026-11-30'
+    publisher:
+      name: Zenodo
+    url: 'https://doi.org/10.5281/zenodo.24687657'
+    repository: 'https://github.com/Lennonhaha/fibemate-tools'
+    keywords:
+      - CBOM
+      - CycloneDX
+      - PURL
+      - defensive publication
+  - type: report
+    title: Fail-Closed Drift Gates and Red-Then-Green Gate Tests
+    authors:
+      - given-names: Tianhe
+        family-names: Liu
+    doi: 10.5281/zenodo.24692419
+    date-published: '2026-12-01'
+    publisher:
+      name: Zenodo
+    url: 'https://doi.org/10.5281/zenodo.24692419'
+    repository: 'https://github.com/Lennonhaha/fibemate-tools'
+    keywords:
+      - drift gate
+      - CI
+      - fail-closed
+      - defensive publication
