@@ -55,6 +55,9 @@ jobs:
       - name: SM2 sign/verify + encrypt/decrypt (100 vectors)
         run: node scripts/ci-gm-sm2.cjs
 
+      - name: SM2 artifacts agree (shipped bundle vs cjs build)
+        run: node scripts/check-sm2-artifact-parity.cjs
+
       - name: SM3 hash (30 vectors)
         run: node scripts/ci-gm-sm3.cjs
 
