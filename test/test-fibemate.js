@@ -430,28 +430,38 @@ assertEq(moduleHash.length, 64, 'SHA-256 哈希长度 = 64 hex chars');
 
 // Integrity check: compare the module hash against the committed baseline.
 // The baseline (test/INTEGRITY-MANIFEST.json) is an RFC 3161 timestamped
-// evidence record (see docs/tsa/2026-06-08/) — it must NOT be silently
-// overwritten at runtime. A hash mismatch means the module changed and the
-// baseline is stale: report it and rewrite the baseline for a follow-up commit.
+// evidence record (see docs/tsa/2026-06-08/). A mismatch means either the
+// module changed without the baseline being updated, or the baseline is wrong.
+// Either way this run must FAIL: a check that rewrites its own baseline can
+// never report tampering. Updating is an explicit, separate act:
+//   node test/test-fibemate.js --update-baseline
+const UPDATE_BASELINE = process.argv.includes('--update-baseline');
 const baselinePath = path.join(__dirname, 'INTEGRITY-MANIFEST.json');
 const manifestKey = 'www/crypto/ml-kem-768.js';
 const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
 const baselineHash = baseline[manifestKey] || baseline['ml-kem-768-td.js'];
 if (baselineHash === moduleHash) {
     console.log('  完整性基线匹配: 模块未被篡改');
-} else {
+    stats.passed++;
+} else if (UPDATE_BASELINE) {
     console.log(`  ! 完整性基线漂移: 基线 ${String(baselineHash).substring(0, 16)}... != 实际 ${moduleHash.substring(0, 16)}...`);
-    console.log('  模块已变更 — 更新基线 (提交新的 INTEGRITY-MANIFEST.json)');
+    console.log('  --update-baseline 指定: 重写基线 (需随模块变更一起提交)');
     const updatedManifest = {
         [manifestKey]: moduleHash,
         timestamp: new Date().toISOString(),
         algorithm: 'SHA-256',
         standard: 'FIPS 140-3 Section 11.9'
     };
-    fs.writeFileSync(baselinePath, JSON.stringify(updatedManifest, null, 2));
+    fs.writeFileSync(baselinePath, JSON.stringify(updatedManifest, null, 2) + '\n');
     console.log(`  基线已更新: ${baselinePath}`);
+    stats.passed++;
+} else {
+    console.log(`  ✗ 完整性基线漂移: 基线 ${String(baselineHash).substring(0, 16)}... != 实际 ${moduleHash.substring(0, 16)}...`);
+    console.log('  基线未重写。若这是有意的模块变更，运行：');
+    console.log('    node test/test-fibemate.js --update-baseline');
+    console.log('  然后审视 diff 并提交新的 test/INTEGRITY-MANIFEST.json（需重锥 RFC 3161 时间戳）。');
+    stats.failed++;
 }
-stats.passed++;
 
 // ============================================================
 // Track 3c: POST 失败后自锁

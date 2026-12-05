@@ -1,7 +1,7 @@
 # INTEGRITY-MANIFEST — Software/Firmware Integrity Baseline
 
 > FIPS 140-3 Section 11.9 — software/firmware integrity check
-> Last updated: 2026-09-05
+> Last updated: 2026-12-05
 
 ## What This Is
 
@@ -30,9 +30,16 @@ The correct FIPS semantics:
 
 - Tests **compare** the live module hash against the committed baseline.
 - On match → `完整性基线匹配: 模块未被篡改` (PASS).
-- On mismatch → the test reports drift (`完整性基线漂移`) and **rebuilds the
-  baseline file for review**, so the change is a conscious, committed decision —
-  never a silent overwrite.
+- On mismatch → the test **fails** and prints both hashes. It does not write.
+  Updating the baseline is a separate, explicit act (`--update-baseline`) whose
+  diff a human reviews and commits — never a silent overwrite that counts
+  itself as a pass.
+
+The earlier version of Track 3b rewrote the baseline on mismatch and then
+incremented `stats.passed`, so it could not report tampering: any module change
+re-blessed itself. `scripts/check-integrity-manifest.cjs` now performs the same
+comparison read-only, and CI runs it on every pull request (job
+`integrity-manifest`, no path filter). See #858.
 
 ## Evidence Chain (RFC 3161 Timestamps)
 
@@ -57,8 +64,18 @@ be generated for the updated manifest — the old evidence remains as history.
 
 1. Reads `test/INTEGRITY-MANIFEST.json` (baseline)
 2. Computes SHA-256 of `www/crypto/ml-kem-768.js`
-3. Matches → PASS; mismatches → report drift + rebuild baseline
+3. Matches → PASS; mismatch → **FAIL** (exit 1), printing committed vs actual
    (compat fallback: legacy key `ml-kem-768-td.js` is honoured)
+
+The same comparison runs without the test harness:
+
+```bash
+node scripts/check-integrity-manifest.cjs
+```
+
+Exit codes: `0` match, `1` drift, `2` the question could not be asked
+(unreadable manifest, missing key, missing module, bad arguments). A `2` is not
+a pass.
 
 Run it:
 
@@ -78,11 +95,15 @@ Software/Firmware Integrity: ✓
 ## Updating the Baseline (Conscious Change Only)
 
 1. Modify the module (`www/crypto/ml-kem-768.js`)
-2. Run `node test/test-fibemate.js` → it reports drift and rebuilds
+2. Run `node test/test-fibemate.js` → it now **fails** on the drift; that red is
+   the point of the check
+3. Run `node test/test-fibemate.js --update-baseline` → rewrites
    `test/INTEGRITY-MANIFEST.json` with the new hash + timestamp
-3. Review the diff — the hash change must correspond to your intended change
-4. Commit both the module change **and** the manifest update together
-5. (Recommended) Re-anchor with a new RFC 3161 timestamp pair via the TSA tooling
+4. Review the diff — the hash change must correspond to your intended change
+5. Commit the module change and the manifest update, with the baseline update
+   as its own commit so it stays auditable
+6. Re-anchor with a new RFC 3161 timestamp pair via the TSA tooling — required,
+   not optional: the existing pair describes the previous manifest bytes
 
 ## Related
 

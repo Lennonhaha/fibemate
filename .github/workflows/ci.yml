@@ -313,6 +313,26 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # ─── FIPS 140-3 §11.9 完整性基线（#858）────────────────
+  # Track 3b 过去在失配时改写基线再计入 PASS，所以“模块变了而基线没变”
+  # 这个红永远出不来。这个 job 只读比对，不做路径过滤：基线错就是错。
+  integrity-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      # 先跑“能不能红”的用例，再跑真实比对：只覆盖匹配路径的测试会重复被修的缺陷。
+      - name: Gate tests (must be able to fail)
+        run: node --test scripts/test-check-integrity-manifest.cjs
+
+      - name: Committed baseline matches the module
+        run: node scripts/check-integrity-manifest.cjs
+
   # ─── ESLint 静态分析 (single platform, lint only) ────
   lint:
     runs-on: ubuntu-latest
@@ -646,7 +666,7 @@ jobs:
   all-checks:
     name: all-checks
     if: always()
-    needs: [gm-crossval, mlkem-kat, node-test, native-parity, bench, sbom, lint, docs-check, bom-check, cbom, claim-check, claim-coverage, ct-census, browser-kat]
+    needs: [gm-crossval, mlkem-kat, node-test, native-parity, bench, sbom, integrity-manifest, lint, docs-check, bom-check, cbom, claim-check, claim-coverage, ct-census, browser-kat]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
