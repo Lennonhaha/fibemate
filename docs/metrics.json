@@ -1,37 +1,37 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-11-28",
+  "updated": "2026-12-05",
   "policy": "N3 single source: external numbers must come from this file. Every entry carries value + scope + date + reproducible command. scripts/check-metrics.cjs recomputes the git-derived entries and fails on drift.",
   "metrics": {
     "tsr.files": {
-      "value": 366,
+      "value": 367,
       "unit": "files",
       "scope": "tracked RFC 3161 .tsr files, git ls-files (no dedupe); ten saved error pages removed 2026-11-19 (issue #579), every remaining file classified valid by scripts/count-tsr.cjs",
-      "date": "2026-11-28",
+      "date": "2026-12-05",
       "command": "git ls-files '*.tsr' | wc -l",
       "recompute": "git"
     },
     "tsr.uniqueTokens": {
-      "value": 262,
+      "value": 263,
       "unit": "tokens",
       "scope": "sha256 of each tracked .tsr blob, duplicates collapsed",
-      "date": "2026-11-25",
+      "date": "2026-12-05",
       "command": "for f in $(git ls-files '*.tsr'); do git show HEAD:$f | sha256sum; done | sort -u | wc -l",
       "recompute": "git"
     },
     "tsq.files": {
-      "value": 245,
+      "value": 246,
       "unit": "files",
       "scope": "tracked RFC 3161 .tsq files, git ls-files (no dedupe)",
-      "date": "2026-11-28",
+      "date": "2026-12-05",
       "command": "git ls-files '*.tsq' | wc -l",
       "recompute": "git"
     },
     "tsq.uniqueTokens": {
-      "value": 137,
+      "value": 138,
       "unit": "tokens",
       "scope": "sha256 of each tracked .tsq blob, duplicates collapsed",
-      "date": "2026-11-25",
+      "date": "2026-12-05",
       "command": "for f in $(git ls-files '*.tsq'); do git show HEAD:$f | sha256sum; done | sort -u | wc -l",
       "recompute": "git"
     },

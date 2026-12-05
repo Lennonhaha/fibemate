@@ -2385,5 +2385,11 @@
     "sha256": "da0e437bb06a6e932fc8d84bc229469b23b3a73a4396cdeb65c91ba6f7c2c4f1",
     "dir": "www/docs/tsa/2026-11-25-tvla-sm4",
     "size": 4644
+  },
+  {
+    "tsr": "lg-118-integrity-manifest.tsr",
+    "sha256": "08c7786f16cef4f19d0a1fb623013ae620924c24f8a598805a0012f8e3e5276a",
+    "dir": "docs/tsa/2026-12-05-integrity-manifest",
+    "size": 4644
   }
 ]
