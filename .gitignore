@@ -181,7 +181,9 @@ docs/TECH_DEBT.md
 *.gz
 
 # === Workspace config (OpenClaw agent files) ===
-AGENTS.md
+# AGENTS.md is deliberately not listed: the repository ships its own agent
+# instructions under that name, and the ignore rule added in 2026-10-28 kept
+# every agent workspace file out, including the one this repository now needs.
 SOUL.md
 IDENTITY.md
 HEARTBEAT.md
