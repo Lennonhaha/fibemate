@@ -115,6 +115,10 @@ jobs:
         env:
           DRY_RUN: "true"
           MAX_DEBT: ${{ inputs.max_debt || '2' }}
+          # The classifier labels undeployed commits as FROZEN DRIFT instead of DRIFT
+          # while this is true, and keeps every number identical so the same command
+          # answers "was it the freeze?" after the thaw.
+          RELEASE_TRAIN_FROZEN: ${{ vars.RELEASE_TRAIN_FROZEN || 'false' }}
         run: |
           set -euo pipefail
           [ "$DRY_RUN" = "true" ] || { echo "::error::DRY_RUN latch not set"; exit 1; }
@@ -125,6 +129,21 @@ jobs:
           echo "served=${served}" >> "$GITHUB_OUTPUT"
           echo "verdict=${verdict}" >> "$GITHUB_OUTPUT"
 
+      # The freeze verdict belongs in the log, not only in the step summary. A red
+      # here has two very different causes -- a deliberate freeze and a real drift --
+      # and a summary is easy to read past. This prints the one line that tells
+      # them apart, with the same numbers the verdict above used.
+      - name: Freeze state (single line, in the log)
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          DRY_RUN: "true"
+          MAX_DEBT: ${{ inputs.max_debt || '2' }}
+          RELEASE_TRAIN_FROZEN: ${{ vars.RELEASE_TRAIN_FROZEN || 'false' }}
+        run: |
+          set -euo pipefail
+          [ "$DRY_RUN" = "true" ] || { echo "::error::DRY_RUN latch not set"; exit 1; }
+          node scripts/check-deploy-alignment.cjs --frozen-status --repo . --ref origin/main --max-debt "$MAX_DEBT" | tee frozen-status.out
       - name: Record the evidence triple
         if: always()
         shell: bash
@@ -145,6 +164,7 @@ jobs:
             echo "| ref | ${{ github.ref_name }} |"
             echo "| served | ${served:-not read on this event} |"
             echo "| verdict | ${verdict:-not read on this event} |"
+            echo "| release train frozen | ${{ vars.RELEASE_TRAIN_FROZEN || 'false' }} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   pointer:

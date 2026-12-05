@@ -6,6 +6,19 @@
 // must not block anything.
 //
 // exit 0 aligned (debt within budget) | 1 drift | 2 unknown
+//
+// While the release train is frozen, "not deployed" is a policy, not a defect. The
+// same measurement is kept, but the verdict is labelled FROZEN_DRIFT and does not
+// fail the run -- otherwise a deliberate freeze paints every push red and the gate
+// teaches people to ignore it. The numbers are not changed by the label:
+//
+//   frozen + debt over budget -> FROZEN DRIFT, exit 0
+//   thawed + debt over budget -> DRIFT,        exit 1
+//
+// So the same command before and after the thaw answers "was it the freeze?" by
+// comparing debt, not labels. `--frozen-status` prints that comparison on one line.
+// The baseline is the served commit -- the last object actually deployed -- with a
+// tag name attached when one points at it; deployments here are commit-addressed.
 
 'use strict';
 
@@ -34,6 +47,9 @@ function parseArgs(argv) {
     else if (a === '--ref') out.ref = argv[++i];
     else if (a === '--paths') out.paths = argv[++i].split(/[,\s]+/).filter(Boolean);
     else if (a === '--max-debt') out.maxDebt = Number(argv[++i]);
+    else if (a === '--frozen') out.frozen = true;
+    else if (a === '--thawed') out.frozen = false;
+    else if (a === '--frozen-status') out.frozenStatus = true;
     else if (a === '--served-override') out.servedOverride = argv[++i];
     else if (a === '--help') out.help = true;
     else throw new Error(`unknown argument: ${a}`);
@@ -98,53 +114,73 @@ function fetchHealth(url, timeoutMs) {
   });
 }
 
-function classify({ repo, ref, paths, maxDebt, served }) {
+function classify({ repo, ref, paths, maxDebt, served, frozen = false }) {
   const { rev, r } = deployTarget(repo, ref, paths);
   if (!r) return { state: 'UNKNOWN', reason: 'no commit touches the deploy paths', ref: rev };
   const hasServed = tryGit(repo, ['cat-file', '-e', `${served}^{commit}`]).ok;
   if (!hasServed) return { state: 'UNKNOWN', reason: `served ${served} is not a commit in this repository`, r, ref: rev };
 
-  if (isAncestor(repo, r, served)) return { state: 'ALIGNED', r, served, debt: 0, ref: rev };
+  if (isAncestor(repo, r, served)) return { state: 'ALIGNED', r, served, debt: 0, ref: rev, frozen };
   if (isAncestor(repo, served, r)) {
     const d = debt(repo, served, r, paths);
-    if (d === null) return { state: 'UNKNOWN', reason: 'could not count the debt', r, served, ref: rev };
+    if (d === null) return { state: 'UNKNOWN', reason: 'could not count the debt', r, served, ref: rev, frozen };
     // debt 0 means the deployed commit already contains R; anything above the budget
     // is a drift, and anything inside it is a debt that the log still shows.
-    const state = d === 0 ? 'ALIGNED' : d <= maxDebt ? 'BEHIND' : 'DRIFT';
-    return { state, r, served, debt: d, maxDebt, ref: rev };
+    let state = d === 0 ? 'ALIGNED' : d <= maxDebt ? 'BEHIND' : 'DRIFT';
+    // Under a deliberate freeze the undeployed commits are expected. Label it, keep
+    // the numbers identical, and let the exit code differ so the run stays usable.
+    if (state === 'DRIFT' && frozen) state = 'FROZEN_DRIFT';
+    return { state, r, served, debt: d, maxDebt, ref: rev, frozen };
   }
   // Deployed from a branch that has diverged from the deploy branch: the ancestry
   // question has no answer, and guessing would be the defect D24 describes.
-  return { state: 'UNKNOWN', reason: 'served and the deploy branch have diverged', r, served, ref: rev };
+  return { state: 'UNKNOWN', reason: 'served and the deploy branch have diverged', r, served, ref: rev, frozen };
 }
 
 async function run(opts) {
   let served = opts.servedOverride;
   let servedNote = 'override';
+  const frozen = opts.frozen !== undefined
+    ? opts.frozen
+    : String(process.env.RELEASE_TRAIN_FROZEN || '').toLowerCase() === 'true';
   if (!served) {
     const h = await fetchHealth(opts.url, opts.timeoutMs);
-    if (h.error) return { state: 'UNKNOWN', reason: `health unreachable: ${h.error}` };
-    if (h.cache.toUpperCase().includes('HIT')) return { state: 'UNKNOWN', reason: 'response came from cache (X-Cache: HIT)' };
-    if (h.age !== undefined) return { state: 'UNKNOWN', reason: `response has Age: ${h.age}, treat as cached` };
+    if (h.error) return { state: 'UNKNOWN', reason: `health unreachable: ${h.error}`, frozen };
+    if (h.cache.toUpperCase().includes('HIT')) return { state: 'UNKNOWN', reason: 'response came from cache (X-Cache: HIT)', frozen };
+    if (h.age !== undefined) return { state: 'UNKNOWN', reason: `response has Age: ${h.age}, treat as cached`, frozen };
     let parsed;
     try {
       parsed = JSON.parse(h.body);
     } catch (e) {
-      return { state: 'UNKNOWN', reason: 'health is not JSON' };
+      return { state: 'UNKNOWN', reason: 'health is not JSON', frozen };
     }
     served = (parsed.build && parsed.build.commit) || null;
     servedNote = 'health';
-    if (!served) return { state: 'UNKNOWN', reason: 'health has no build.commit' };
+    if (!served) return { state: 'UNKNOWN', reason: 'health has no build.commit', frozen };
   }
-  const result = classify({ repo: opts.repo, ref: opts.ref, paths: opts.paths, maxDebt: opts.maxDebt, served });
-  return { ...result, servedNote };
+  const result = classify({ repo: opts.repo, ref: opts.ref, paths: opts.paths, maxDebt: opts.maxDebt, served, frozen });
+  // A tag at the served commit names the baseline; without one the commit is the
+  // baseline, and saying "no tag" is more honest than inventing a version string.
+  const tag = tryGit(opts.repo, ['tag', '--points-at', served]).out.split('\n').filter(Boolean)[0] || null;
+  return { ...result, servedNote, tag };
 }
 
 function line(r) {
   if (r.state === 'ALIGNED') return `ALIGNED served=${r.served} R=${r.r} debt=0`;
   if (r.state === 'BEHIND') return `BEHIND served=${r.served} R=${r.r} debt=${r.debt} budget=${r.maxDebt}`;
+  if (r.state === 'FROZEN_DRIFT') {
+    return `FROZEN DRIFT served=${r.served} R=${r.r} debt=${r.debt} budget=${r.maxDebt} (release train frozen; undeployed, not a failure)`;
+  }
   if (r.state === 'DRIFT') return `DRIFT served=${r.served} R=${r.r} debt=${r.debt} budget=${r.maxDebt}`;
   return `UNKNOWN ${r.reason}`;
+}
+
+// One line that can be diffed across a thaw: the verdict changes, the numbers do not.
+function statusLine(r) {
+  const frozen = r.frozen ? 'yes' : 'no';
+  const baseline = r.tag ? `tag=${r.tag}` : 'tag=<none>(commit-addressed)';
+  const verdict = r.state === 'FROZEN_DRIFT' ? 'FROZEN_DRIFT' : r.state;
+  return `frozen=${frozen} baseline=${r.served || '<unknown>'} ${baseline} R=${r.r || '<unknown>'} debt=${r.debt === undefined ? '<unknown>' : r.debt} budget=${r.maxDebt} verdict=${verdict}`;
 }
 
 // Negative control: the classifier must produce DRIFT on a tree that is behind, and
@@ -177,14 +213,20 @@ function selfTest() {
     ['a docs commit is not counted as runtime debt', { served: c2 }, 'DRIFT', 2],
     ['served two runtime commits behind, over budget', { served: c1 }, 'DRIFT', 2],
     ['served unknown to this repo', { served: 'deadbeef'.repeat(5) }, 'UNKNOWN', null],
+    // Freeze must change the label and the exit code, never the numbers: same tree,
+    // same debt, and the pair (FROZEN_DRIFT then DRIFT) is what answers "was it the
+    // freeze?" after a thaw.
+    ['frozen, over budget -> labelled, same debt', { served: c1, frozen: true }, 'FROZEN_DRIFT', 2],
+    ['frozen but within budget -> still BEHIND', { served: c3, frozen: true }, 'BEHIND', 1],
+    ['frozen and aligned -> ALIGNED', { served: c4, frozen: true }, 'ALIGNED', 0],
   ];
   let fail = 0;
   for (const [name, o, want, wantDebt] of cases) {
-    const got = classify({ repo: dir, ref: 'HEAD', paths: ['src', 'packages', 'www'], maxDebt: 1, served: o.served });
+    const got = classify({ repo: dir, ref: 'HEAD', paths: ['src', 'packages', 'www'], maxDebt: 1, served: o.served, frozen: o.frozen });
     const debtOk = wantDebt === null ? true : got.debt === wantDebt;
     const ok = got.state === want && debtOk;
     if (!ok) fail += 1;
-    console.log(`PASS ${name} -> ${got.state} debt=${got.debt}${ok ? '' : ` expected ${want} debt=${wantDebt}`}`);
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${name} -> ${got.state} debt=${got.debt}${ok ? '' : ` expected ${want} debt=${wantDebt}`}`);
   }
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(fail === 0 ? 'self-test: all cases behaved' : `self-test: ${fail} unexpected`);
@@ -200,12 +242,19 @@ function selfTest() {
     process.exit(2);
   }
   if (opts.help) {
-    process.stdout.write('usage: check-deploy-alignment.cjs [--url U] [--repo P] [--ref R] [--paths a,b] [--max-debt N] [--json] [--self-test]\n');
+    process.stdout.write('usage: check-deploy-alignment.cjs [--url U] [--repo P] [--ref R] [--paths a,b] [--max-debt N] [--frozen|--thawed] [--frozen-status] [--json] [--self-test]\n');
     process.exit(0);
   }
   if (opts.selfTest) process.exit(selfTest());
   const r = await run(opts);
+  if (opts.frozenStatus) {
+    // Query mode: always exit 0 and let the caller read the verdict. It is meant to
+    // be run at freeze time and again after the thaw, and diffed.
+    process.stdout.write(opts.json ? `${JSON.stringify(r)}\n` : `${statusLine(r)}\n`);
+    process.exit(0);
+  }
   if (opts.json) process.stdout.write(`${JSON.stringify(r)}\n`);
   else process.stdout.write(`${line(r)}\n`);
-  process.exit(r.state === 'ALIGNED' || r.state === 'BEHIND' ? 0 : r.state === 'DRIFT' ? 1 : 2);
+  const ok = r.state === 'ALIGNED' || r.state === 'BEHIND' || r.state === 'FROZEN_DRIFT';
+  process.exit(ok ? 0 : r.state === 'DRIFT' ? 1 : 2);
 })();
