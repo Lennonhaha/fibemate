@@ -474,6 +474,20 @@ jobs:
       - name: Markdown gate guard (must not be a no-op)
         run: node scripts/test-markdownlint-guard.cjs
 
+      # 2026-12-05: deleting docs/ www/ evidence/ from a throwaway worktree left
+      # check-bom and check-encoding printing "OK" over a tree with most of its
+      # files gone, and check-claims shrinking to README.md. A gate that skips
+      # absent input reports on a tree smaller than the one it names.
+      - name: Zero-scope guards (missing input must exit non-zero)
+        run: node scripts/test-zero-scope-guards.cjs
+
+      # A query parameter the API accepts and ignores, and a readback that reads
+      # a field where it does not exist, both produce output that looks healthy.
+      - name: False-green traps have red cases
+        run: |
+          node scripts/test-api-filter-traps.cjs
+          node scripts/test-merge-readback.cjs
+
       - name: Check dead links in docs
         run: |
           npx --yes markdown-link-check@3.12.2 README.md docs/*.md 2>/dev/null || true

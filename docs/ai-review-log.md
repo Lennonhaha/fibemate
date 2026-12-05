@@ -17,11 +17,12 @@ has only ever been observed passing is untested.
 | Machine timestamp inside a human-readable report | `evidence` generator, PR #853 | not yet | `scripts/gm-interop-gmssl.cjs` and `scripts/gm-interop-openssl.cjs` keep timestamps in JSON only, with a comment stating why; AGENTS.md Iron Rule 7 | fixed |
 | Linter exits non-zero while printing no parseable findings (crashed linter read as a clean tree) | historical | not yet | `scripts/ci-markdownlint.cjs` exits 2 when findings are empty and the linter status is non-zero, and names the three causes | fixed |
 | Documentation scope shrinking silently when a path disappears | historical | not yet | `EXPECTED_SCOPE` is a fixed list and a missing path exits 2 instead of being filtered out | fixed |
-| Reading `0 findings in 0 file(s)` as "no files were scanned" | this file, first run | not yet | the summary counts files *with findings*, not files scanned; read the exit code and the broken-run guard instead. Printing a true scan count is an open change | open |
+| Reading `0 findings in 0 file(s)` as "no files were scanned" | this file, first run | today, when the same line printed on a 277-file scope | the summary now reads `0 file(s) with findings; 277 markdown file(s) linted`, and the denominator comes from walking the scope, not from the offender list | fixed |
 | Allowlist entry that stops matching after an identifier changes | OSV exception keyed by advisory id | not yet | review the exception list whenever an id changes; an exception is only proof if the tool reports it as applied | open |
 | Binding a claim by textual similarity instead of semantic identity | verifact matched a date fragment to `metadata.timestamp` | not yet | AGENTS.md Iron Rule 7; treat `unbound` and `ambiguous` as manual review, never as pass | fixed |
 | A green gate that verified a different object than the one shipping | gate run on a nearby commit instead of the merge base | not yet | state the verified coordinates before reporting: commit, base, tree | open |
 | Absence claimed from a search narrower than the claim | `cbom-tools` source, while checking whether 1.7 output existed | not yet | state the command and its scope, and show one positive control hit; search a ref by content (`git grep <pattern> <ref>`) rather than filtering a working tree by extension, and print paths so a dependency file cannot pass for project source | fixed |
+| A guard placed behind an earlier exit, so it can never fire | today: an empty-scope exit added below the three required `.md` paths, which already fail first | not yet | when adding a guard, name the input that reaches it; if an earlier check always catches that input, the new guard is decoration. Removed rather than kept for looks | fixed |
 
 ## Backfill note
 

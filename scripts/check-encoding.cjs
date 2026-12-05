@@ -121,20 +121,35 @@ function isTextFile(p) {
   finally { if (fd !== undefined) try { fs.closeSync(fd); } catch {} }
 }
 
+const missingTracked = [];
 function listFiles(args) {
-  if (args.length > 0) return args.filter(isTextFile);
+  if (args.length > 0) {
+    const keep = [];
+    for (const a of args) {
+      if (!fs.existsSync(a)) { missingTracked.push(a); continue; }
+      if (isTextFile(a)) keep.push(a);
+    }
+    return keep;
+  }
   try {
-    // `git ls-files -s` also yields the mode, so symlinks (120000) are skipped
+    // `git ls-files -s -z` also yields the mode, so symlinks (120000) are skipped
     // consistently on Windows (where git checks a symlink out as a regular
-    // file holding the target path) and on Linux/macOS (where it is a link).
-    const out = execSync('git ls-files -s', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    // file holding the target path) and on Linux/macOS (where it is a link). -z
+    // matters: without it git C-quotes non-ASCII paths and the quoted string is
+    // not a path, so every CJK filename read as "missing" on the Linux runner.
+    const out = execSync('git ls-files -s -z', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     const files = [];
-    for (const line of out.split('\n')) {
+    for (const line of out.split('\0')) {
       const tab = line.indexOf('\t');
       if (tab < 0) continue;
       if (line.slice(0, tab).startsWith('120000')) continue;   // symlink
       const p = line.slice(tab + 1);
-      if (p && isTextFile(p)) files.push(p);
+      if (!p) continue;
+      // A tracked path with no file on disk is a broken checkout, not a binary
+      // to be skipped: isTextFile() returns false for it, and the gate would
+      // then report "no corruption" over a tree it never read.
+      if (!fs.existsSync(p)) { missingTracked.push(p); continue; }
+      if (isTextFile(p)) files.push(p);
     }
     return files;
   } catch (e) {
@@ -183,11 +198,12 @@ const DOCUMENTED_SAMPLES = new Set([
 ]);
 
 let documentedSamples = 0;
+let inspected = 0;
 
 for (const f of files) {
-  if (!fs.existsSync(f)) continue;
   if (SELF_SCRIPTS.has(f)) continue;
   if (DOCUMENTED_SAMPLES.has(f)) { documentedSamples += 1; continue; }
+  inspected += 1;
   let buf;
   try { buf = fs.readFileSync(f); } catch (e) { issues.push({ file: f, kind: `unreadable: ${e.message}` }); continue; }
 
@@ -254,6 +270,14 @@ for (const f of files) {
   }
 }
 
+if (missingTracked.length > 0) {
+  console.error(`FAIL: ${missingTracked.length} tracked file(s) are missing from the working tree, so they were not inspected:`);
+  for (const f of missingTracked.slice(0, 5)) console.error(`  ${f}`);
+  if (missingTracked.length > 5) console.error(`  ... and ${missingTracked.length - 5} more`);
+  console.error('Restore them (git checkout -- .) and rerun; "0 findings" over absent input is not a result.');
+  process.exit(2);
+}
+
 if (issues.length > 0) {
   console.error(`FAIL: encoding corruption in ${issues.length} file(s):`);
   for (const it of issues) console.error(`  ${it.file}  [${it.kind}]`);
@@ -264,6 +288,6 @@ if (issues.length > 0) {
   process.exit(1);
 }
 
-console.log(`OK: no encoding corruption in ${files.length} checked file(s)` +
+console.log(`OK: no encoding corruption in ${inspected} checked file(s)` +
   (documentedSamples > 0 ? ` (${documentedSamples} documented sample(s) exempt)` : ''));
 process.exit(0);

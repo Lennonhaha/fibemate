@@ -42,6 +42,26 @@ if (missing.length) {
 }
 const scope = EXPECTED_SCOPE.map((p) => path.join(root, p));
 
+// Count the markdown files the scope actually reaches. The linter reports only
+// files that have findings, so its summary line used to read "0 file(s)" on a
+// perfectly linted tree -- which a reader, and once this author, took to mean
+// "nothing was linted". The denominator has to come from the tree, not from the
+// list of offenders.
+function countMarkdown(p) {
+  const st = fs.statSync(p);
+  if (st.isFile()) return /\.md$/i.test(p) ? 1 : 0;
+  let n = 0;
+  for (const entry of fs.readdirSync(p, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name.startsWith('.git')) continue;
+    n += countMarkdown(path.join(p, entry.name));
+  }
+  return n;
+}
+const lintedFiles = scope.reduce((n, p) => n + countMarkdown(p), 0);
+// No empty-scope exit here: three of the four scope paths are .md files whose
+// absence already exits 2 above, so a zero count is unreachable. A guard that
+// cannot fire is decoration, not a guard.
+
 // The rule config is not optional: without it, MD024 would flag every repeated
 // section name ("Decision" under two different parents) and the fix would be to
 // rename headings, which is a content change. Keep the config, and fail loudly
@@ -116,7 +136,7 @@ for (const f of findings) {
   byFile.set(f.file, (byFile.get(f.file) || 0) + 1);
 }
 
-console.log(`markdownlint: ${findings.length} finding(s) in ${byFile.size} file(s), scope ${scope.length} path(s)`);
+console.log(`markdownlint: ${findings.length} finding(s) in ${byFile.size} file(s) with findings; ${lintedFiles} markdown file(s) linted across ${scope.length} scope path(s)`);
 if (findings.length) {
   const rules = [...byRule].sort((a, b) => b[1] - a[1]).slice(0, 12);
   console.log('  by rule: ' + rules.map(([k, n]) => `${k}(${n})`).join(' '));
