@@ -21,6 +21,7 @@ has only ever been observed passing is untested.
 | Allowlist entry that stops matching after an identifier changes | OSV exception keyed by advisory id | not yet | review the exception list whenever an id changes; an exception is only proof if the tool reports it as applied | open |
 | Binding a claim by textual similarity instead of semantic identity | verifact matched a date fragment to `metadata.timestamp` | not yet | AGENTS.md Iron Rule 7; treat `unbound` and `ambiguous` as manual review, never as pass | fixed |
 | A green gate that verified a different object than the one shipping | gate run on a nearby commit instead of the merge base | not yet | state the verified coordinates before reporting: commit, base, tree | open |
+| Absence claimed from a search narrower than the claim | `cbom-tools` source, while checking whether 1.7 output existed | not yet | state the command and its scope, and show one positive control hit; search a ref by content (`git grep <pattern> <ref>`) rather than filtering a working tree by extension, and print paths so a dependency file cannot pass for project source | fixed |
 
 ## Backfill note
 
