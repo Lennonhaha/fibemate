@@ -39,8 +39,10 @@ function sbom(version, components) {
   return {
     bomFormat: 'CycloneDX',
     specVersion: '1.4',
-    metadata: { component: { name: 'fibemate', version } },
-    components,
+    // Real SBOMs carry a purl; the drift gate validates it (#820), so fixtures
+    // that omit it would fail for a reason unrelated to what this test asserts.
+    metadata: { component: { name: 'fibemate', version, purl: `pkg:npm/fibemate@${version}` } },
+    components: components.map((c) => ({ ...c, purl: c.purl || `pkg:npm/${c.name}@${c.version}` })),
   };
 }
 
