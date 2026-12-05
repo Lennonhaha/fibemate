@@ -56,7 +56,10 @@ repository. Cross-repo conventions for the tooling repository live in
 6. **A green light is not evidence.** Before reporting a check as passing, write
    down which object was verified: which commit, which base, which endpoint,
    which tree. A gate that never fails is untested; a gate that was verified on
-   a different branch than the one being merged has verified nothing.
+   a different branch than the one being merged has verified nothing. The same
+   applies to absence: "not found" and "zero hits" are findings only when the
+   command, its scope and one positive control hit are shown — a search
+   narrower than the claim proves nothing.
 
 7. **Machine-readable fields stay out of human prose.** Generated reports keep
    timestamps and run identifiers in JSON. The human-readable companion omits
