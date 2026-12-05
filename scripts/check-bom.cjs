@@ -51,12 +51,16 @@ function listFiles(args) {
         return keep;
     }
     try {
-        // `git ls-files -s` also yields the mode, so symlinks (120000) are
+        // `git ls-files -s -z` also yields the mode, so symlinks (120000) are
         // skipped consistently on Windows (where git checks a symlink out as a
         // regular file holding the target path) and on Linux/macOS (a link).
-        const out = execSync('git ls-files -s', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+        // -z matters: without it git C-quotes non-ASCII paths (\350\260\203...) and
+        // the quoted string is not a path on disk, which read as "tracked file
+        // missing" for every CJK filename on the Linux runner while passing on
+        // Windows. The gate was red on the runner for a reason that did not exist.
+        const out = execSync('git ls-files -s -z', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
         const files = [];
-        for (const line of out.split('\n')) {
+        for (const line of out.split('\0')) {
             const tab = line.indexOf('\t');
             if (tab < 0) continue;
             if (line.slice(0, tab).startsWith('120000')) continue;   // symlink
