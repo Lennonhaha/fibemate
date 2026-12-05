@@ -29,7 +29,9 @@
  * Exit: 0 ok, 1 something did not run or did not pass, 2 bad input.
  */
 
-const MUST_RUN = new Set(['lint', 'bench', 'sbom', 'bom-check', 'docs-check', 'claim-check', 'claim-coverage']);
+// integrity-manifest 没有 path 过滤，它跳过就说明 YAML 写坏了；
+// sbom 同理。两者都在必跑集里。
+const MUST_RUN = new Set(['lint', 'bench', 'sbom', 'integrity-manifest', 'bom-check', 'docs-check', 'claim-check', 'claim-coverage']);
 const BAD = new Set(['failure', 'cancelled', 'timed_out']);
 
 function classify(results) {
