@@ -115,10 +115,9 @@ jobs:
         env:
           DRY_RUN: "true"
           MAX_DEBT: ${{ inputs.max_debt || '2' }}
-          # The classifier labels undeployed commits as FROZEN DRIFT instead of DRIFT
-          # while this is true, and keeps every number identical so the same command
-          # answers "was it the freeze?" after the thaw.
-          RELEASE_TRAIN_FROZEN: ${{ vars.RELEASE_TRAIN_FROZEN || 'false' }}
+          # Freeze state is read from the tracked file .release-train-frozen, not from
+          # a repository variable. The variable never existed, so every run read
+          # "false" and the gate called an intentional freeze a defect.
         run: |
           set -euo pipefail
           [ "$DRY_RUN" = "true" ] || { echo "::error::DRY_RUN latch not set"; exit 1; }
@@ -139,7 +138,6 @@ jobs:
         env:
           DRY_RUN: "true"
           MAX_DEBT: ${{ inputs.max_debt || '2' }}
-          RELEASE_TRAIN_FROZEN: ${{ vars.RELEASE_TRAIN_FROZEN || 'false' }}
         run: |
           set -euo pipefail
           [ "$DRY_RUN" = "true" ] || { echo "::error::DRY_RUN latch not set"; exit 1; }
@@ -164,7 +162,7 @@ jobs:
             echo "| ref | ${{ github.ref_name }} |"
             echo "| served | ${served:-not read on this event} |"
             echo "| verdict | ${verdict:-not read on this event} |"
-            echo "| release train frozen | ${{ vars.RELEASE_TRAIN_FROZEN || 'false' }} |"
+            echo "| release train frozen | $(cat .release-train-frozen 2>/dev/null || echo 'false (flag absent)') |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   pointer:

@@ -19,6 +19,15 @@
 // comparing debt, not labels. `--frozen-status` prints that comparison on one line.
 // The baseline is the served commit -- the last object actually deployed -- with a
 // tag name attached when one points at it; deployments here are commit-addressed.
+//
+// The freeze state is a tracked file, `.release-train-frozen`, not a repository
+// variable. It was a variable (`vars.RELEASE_TRAIN_FROZEN`) until 2026-12-06, and
+// that variable did not exist: every workflow read `false`, so the gate reported
+// DRIFT on a freeze that everyone believed was in force. A state that decides
+// whether a red is a defect has to live where it can be reviewed, diffed and
+// re-run -- in git, next to the code it governs. Missing file means false;
+// a file whose contents are neither `true` nor `false` is UNKNOWN (exit 2), not
+// false, because "I could not read the freeze state" is not "not frozen".
 
 'use strict';
 
@@ -35,6 +44,34 @@ const DEFAULTS = {
   maxDebt: 1,
   timeoutMs: 8000,
 };
+
+const FREEZE_FLAG = '.release-train-frozen';
+
+// The flag is the only machine-readable source of the freeze state. `--frozen` and
+// `--thawed` exist for the self-test and for a one-off question ("what would this
+// say after the thaw?"); they are not how CI decides.
+function readFreezeFlag(repo) {
+  const fs = require('fs');
+  const path = require('path');
+  const file = path.join(repo, FREEZE_FLAG);
+  let raw;
+  try {
+    raw = fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT') return { frozen: false, source: 'absent', value: null };
+    return { error: `cannot read ${FREEZE_FLAG}: ${e.code || e.message}` };
+  }
+  const value = raw.trim().toLowerCase();
+  if (value === 'true') return { frozen: true, source: 'file', value };
+  if (value === 'false') return { frozen: false, source: 'file', value };
+  const shown = raw.trim() === '' ? '<empty>' : JSON.stringify(raw.trim().slice(0, 40));
+  return { error: `${FREEZE_FLAG} holds ${shown}; expected true or false` };
+}
+
+function resolveFrozen(opts) {
+  if (opts.frozen !== undefined) return { frozen: opts.frozen, source: 'cli', value: String(opts.frozen) };
+  return readFreezeFlag(opts.repo);
+}
 
 function parseArgs(argv) {
   const out = { ...DEFAULTS };
@@ -140,9 +177,9 @@ function classify({ repo, ref, paths, maxDebt, served, frozen = false }) {
 async function run(opts) {
   let served = opts.servedOverride;
   let servedNote = 'override';
-  const frozen = opts.frozen !== undefined
-    ? opts.frozen
-    : String(process.env.RELEASE_TRAIN_FROZEN || '').toLowerCase() === 'true';
+  const freeze = resolveFrozen(opts);
+  if (freeze.error) return { state: 'UNKNOWN', reason: freeze.error, frozen: false, freezeError: true };
+  const frozen = freeze.frozen;
   if (!served) {
     const h = await fetchHealth(opts.url, opts.timeoutMs);
     if (h.error) return { state: 'UNKNOWN', reason: `health unreachable: ${h.error}`, frozen };
@@ -162,7 +199,7 @@ async function run(opts) {
   // A tag at the served commit names the baseline; without one the commit is the
   // baseline, and saying "no tag" is more honest than inventing a version string.
   const tag = tryGit(opts.repo, ['tag', '--points-at', served]).out.split('\n').filter(Boolean)[0] || null;
-  return { ...result, servedNote, tag };
+  return { ...result, servedNote, tag, freezeSource: freeze.source };
 }
 
 function line(r) {
@@ -176,11 +213,14 @@ function line(r) {
 }
 
 // One line that can be diffed across a thaw: the verdict changes, the numbers do not.
+// `flag=` names where the freeze state came from, so a run that read the file can be
+// told apart from one that was told the answer on the command line.
 function statusLine(r) {
   const frozen = r.frozen ? 'yes' : 'no';
   const baseline = r.tag ? `tag=${r.tag}` : 'tag=<none>(commit-addressed)';
+  const flag = r.freezeSource === 'absent' ? `${FREEZE_FLAG}=<absent>` : `${FREEZE_FLAG}=${r.frozen ? 'true' : 'false'}`;
   const verdict = r.state === 'FROZEN_DRIFT' ? 'FROZEN_DRIFT' : r.state;
-  return `frozen=${frozen} baseline=${r.served || '<unknown>'} ${baseline} R=${r.r || '<unknown>'} debt=${r.debt === undefined ? '<unknown>' : r.debt} budget=${r.maxDebt} verdict=${verdict}`;
+  return `frozen=${frozen} flag=${flag} baseline=${r.served || '<unknown>'} ${baseline} R=${r.r || '<unknown>'} debt=${r.debt === undefined ? '<unknown>' : r.debt} budget=${r.maxDebt} verdict=${verdict}`;
 }
 
 // Negative control: the classifier must produce DRIFT on a tree that is behind, and
@@ -228,6 +268,36 @@ function selfTest() {
     if (!ok) fail += 1;
     console.log(`${ok ? 'PASS' : 'FAIL'} ${name} -> ${got.state} debt=${got.debt}${ok ? '' : ` expected ${want} debt=${wantDebt}`}`);
   }
+
+  // The freeze state is read from a file. Its three readable states, and the one
+  // unreadable state, are asserted here: an empty or misspelled flag must not be
+  // mistaken for "not frozen", which is the same failure that made the variable
+  // useless -- a gate answering a question nobody asked.
+  const flagDir = fs.mkdtempSync(path.join(os.tmpdir(), 'd26-flag-'));
+  const flagPath = path.join(flagDir, FREEZE_FLAG);
+  const flagCase = (name, body, wantFrozen, wantError) => {
+    if (body === null) fs.rmSync(flagPath, { force: true });
+    else fs.writeFileSync(flagPath, body, 'utf8');
+    const got = readFreezeFlag(flagDir);
+    const ok = wantError ? Boolean(got.error) : got.frozen === wantFrozen && !got.error;
+    if (!ok) fail += 1;
+    console.log(`${ok ? 'PASS' : 'FAIL'} freeze flag: ${name} -> ${got.error ? `error(${got.error.slice(0, 60)})` : `frozen=${got.frozen} source=${got.source}`}`);
+  };
+  flagCase('file says true', 'true\n', true, false);
+  flagCase('file says TRUE with spaces', '  TRUE  \n', true, false);
+  flagCase('file says false', 'false\n', false, false);
+  flagCase('file absent defaults to false', null, false, false);
+  flagCase('file empty is unreadable, not false', '\n', null, true);
+  flagCase('file says yes is unreadable, not false', 'yes\n', null, true);
+
+  // CLI overrides exist for the self-test and one-off questions; they must win over
+  // the file, and the source must say so.
+  fs.writeFileSync(flagPath, 'true\n', 'utf8');
+  const cli = resolveFrozen({ repo: flagDir, frozen: false });
+  const cliOk = cli.frozen === false && cli.source === 'cli';
+  if (!cliOk) fail += 1;
+  console.log(`${cliOk ? 'PASS' : 'FAIL'} freeze flag: --thawed overrides a true file -> frozen=${cli.frozen} source=${cli.source}`);
+  fs.rmSync(flagDir, { recursive: true, force: true });
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(fail === 0 ? 'self-test: all cases behaved' : `self-test: ${fail} unexpected`);
   return fail === 0 ? 0 : 1;
@@ -247,6 +317,12 @@ function selfTest() {
   }
   if (opts.selfTest) process.exit(selfTest());
   const r = await run(opts);
+  if (r.freezeError) {
+    // An unreadable flag is a fact about the check, not about the deployment. It must
+    // not be reported as "not frozen" and it must not pass, even in query mode.
+    process.stderr.write(`${opts.json ? JSON.stringify(r) : line(r)}\n`);
+    process.exit(2);
+  }
   if (opts.frozenStatus) {
     // Query mode: always exit 0 and let the caller read the verdict. It is meant to
     // be run at freeze time and again after the thaw, and diffed.

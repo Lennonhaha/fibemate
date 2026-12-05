@@ -137,9 +137,8 @@ jobs:
       # production state is not a property of the change under review.
       - name: Served tree contains the deploy paths of main
         if: github.event_name != 'pull_request'
-        env:
-          # Same freeze semantics as deploy-dry-run: the label changes, the numbers do not.
-          RELEASE_TRAIN_FROZEN: ${{ vars.RELEASE_TRAIN_FROZEN || 'false' }}
+        # Same freeze semantics as deploy-dry-run: the label changes, the numbers do not;
+        # the state itself is read from .release-train-frozen.
         run: node scripts/check-deploy-alignment.cjs --repo . --ref origin/main --max-debt 2
 
       # The freeze verdict belongs in the log, not only in the step summary. A red
@@ -149,12 +148,12 @@ jobs:
       - name: Freeze state (single line, in the log)
         if: github.event_name != 'pull_request'
         shell: bash
-        env:
-          # This job has no dispatch inputs and no write path, so the budget is
-          # the same literal 2 the verdict above uses. Do not copy the
-          # deploy-dry-run variant here: `inputs.*` does not exist in this
-          # workflow, and actionlint is right to reject it.
-          RELEASE_TRAIN_FROZEN: ${{ vars.RELEASE_TRAIN_FROZEN || 'false' }}
+        # This job has no dispatch inputs and no write path, so the budget is the same
+        # literal 2 the verdict above uses. Do not copy the deploy-dry-run variant here:
+        # `inputs.*` does not exist in this workflow, and actionlint is right to reject it.
+        # Freeze state lives in the tracked file .release-train-frozen (read by the
+        # script), not in a repository variable: the variable never existed, so this
+        # job read "false" on every run and called a deliberate freeze a defect.
         run: |
           set -euo pipefail
           node scripts/check-deploy-alignment.cjs --frozen-status --repo . --ref origin/main --max-debt 2 | tee frozen-status.out
