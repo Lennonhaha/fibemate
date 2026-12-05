@@ -110,9 +110,9 @@ SM3 打完整性哈希（可选）
 ## 参考
 
 - NIST FIPS 203 (ML-KEM)
-- GM/T 0002-2012 (SM2)
-- GM/T 0003-2012 (SM3)
-- GM/T 0004-2012 (SM4)
+- GM/T 0003-2012 (SM2)
+- GM/T 0004-2012 (SM3)
+- GM/T 0002-2012 (SM4)
 - RFC 8998 (SM2/SM3/SM4 TLS 1.3 Ciphersuites)
 - IANA 4590 (curveSM2MLKEM768, draft-yang reference)
 - FIBEMATE 安全验证页: <https://fibemate.net/security.html>
