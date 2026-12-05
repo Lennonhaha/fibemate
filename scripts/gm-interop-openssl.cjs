@@ -173,8 +173,11 @@ function writeEvidence(version) {
   const lines = [
     '# OpenSSL interoperation run (SM3 / SM4 core)',
     '',
-    `Generated: ${payload.generatedAt}`,
-    `Node: ${payload.node}  |  ${version}`,
+    // Timestamp kept in the JSON only: verifact binds the day/month inside an
+    // ISO timestamp to unrelated artifact fields, which produces a false
+    // drift finding that says nothing about these results.
+    `${version}`,
+    `Node: ${payload.node}`,
     '',
     '| algorithm | case | result |',
     '|---|---|---|',

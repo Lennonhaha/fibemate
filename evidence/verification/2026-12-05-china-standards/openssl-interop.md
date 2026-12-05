@@ -1,7 +1,7 @@
 # OpenSSL interoperation run (SM3 / SM4 core)
 
-Generated: 2026-12-05T04:47:47.610Z
-Node: v22.22.3  |  OpenSSL 3.2.3 3 Sep 2024 (Library: OpenSSL 3.2.3 3 Sep 2024)
+OpenSSL 3.2.3 3 Sep 2024 (Library: OpenSSL 3.2.3 3 Sep 2024)
+Node: v22.22.3
 
 | algorithm | case | result |
 |---|---|---|
