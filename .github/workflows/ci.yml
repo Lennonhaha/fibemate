@@ -492,6 +492,16 @@ jobs:
         run: |
           npx --yes markdown-link-check@3.12.2 README.md docs/*.md 2>/dev/null || true
 
+      # Adding one token touches metrics.json, the manifest and its two served
+      # copies, the issuers table, and the prose. Each of those has drifted at
+      # least once. The verifier names the artifact that is stale; the test proves
+      # the verifier can be red, by adding a token to a detached worktree and
+      # refreshing nothing.
+      - name: Derived registries agree with the tree
+        run: |
+          node scripts/add-token.cjs --verify
+          node scripts/test-add-token.cjs
+
       - name: Check version consistency (VERSION.json is the single source)
         run: node scripts/check-version-consistency.cjs
 
