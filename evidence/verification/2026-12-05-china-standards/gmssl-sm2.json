@@ -49,5 +49,6 @@
       "result": "pass"
     }
   ],
-  "failures": 0
+  "failures": 0,
+  "reproducibility": "keypair, plaintext and ciphertext are generated per run; this record describes one run and is not byte-reproducible from the repository alone"
 }

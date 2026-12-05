@@ -13,3 +13,5 @@ Node: v22.22.3
 | SM4-GCM | tampered ciphertext + tag | rejected |
 
 Scope limits: - SM2 (reference implementation here is python-gmssl, which generated the KATs; needs GmSSL C / Tongsuo / BouncyCastle) - SM4-GCM vs third party (no OpenSSL CLI AEAD path; pending GmSSL C) - any statement of GB/T conformance - passing means identical bytes on tested inputs only
+
+Reproducibility: the SM3 inputs and SM4 blocks are drawn fresh on every run, so this page records one run rather than a byte-reproducible baseline. The GB/T television vectors are fixed; the random cases are not.
