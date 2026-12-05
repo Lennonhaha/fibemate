@@ -1054,3 +1054,10 @@ PR 里必须写清三件事：这次改了什么语义、**没有**证明什么�
 
 新增条目请保持四段：**怎么发生的 / 当时的误判 / 判据 / 正解**。
 只写「结论」而不写「当时看到什么」的条目，过半年就没人信它，也没人知道它防的是哪种错。
+
+## 46. 状态判定的一行必须进日志，不能只进 step summary
+
+- **事故形态**：冻结感知的对齐门禁把 `frozen=yes ... verdict=FROZEN_DRIFT` 写进 step summary 就收工，日志里只有上游那条 `DRIFT ... debt=3 budget=2` 和 `exit 1`。同一个红有两种成因，而能区分它们的那一行不在 run 输出里，`grep` 不到、下载日志也看不到。
+- **判据**：退出码为 0 的「标注型」输出同样要 `tee` 到 stdout；summary 是给人扫的，日志是给机器和事后取证用的，两者不能互相替代。冻结与解冻的两次日志要能直接 diff：数字相同，只变 verdict。
+- **口径**：复制别的 workflow 的步骤之前，先确认它引用的上下文在这个 workflow 里存在。`inputs.*` 只存在于有 `workflow_dispatch` 输入的 workflow；`nginx-drift.yml` 没有那些输入，照抄 `${{ inputs.max_debt }}` 会被 actionlint 判为 `property "max_debt" is not defined` —— 门禁红得对，是我抄错了对象。
+- **同族**：§40（回读字段路径）与 §43（引用必须带参数）—— 结论和产生结论的那一行，必须一起留在能被复核的地方。
