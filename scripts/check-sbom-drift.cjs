@@ -6,20 +6,26 @@
  * 语义：CI 现场用 gen-sbom.js 重新生成 SBOM，与仓库 committed 的 SBOM 比对。
  * gen-sbom.js 是确定性的（相同 lockfile -> 相同 SBOM），两者必须完全一致。
  *
- * 检查两层，缺一不可：
+ * 检查三层，缺一不可：
  *   1) 组件集合：name@version 集合必须相等（依赖漂移）。
  *   2) metadata 版本：metadata.component.version 必须等于 package.json 的
  *      version（自身版本漂移）。
+ *   3) purl 合法性：每个组件的 purl 必须能被下游解析（#820）。
  *
  * 为什么第 2 层必须单独查：第 1 层只比 components，而根组件不在
  * components 里（它在 metadata.component）。历史事故：committed SBOM 写
  * fibemate@3.3.0 而 package.json 已是 3.3.2，组件集合完全一致，门禁长期
  * 静默通过。**判据本身也要被核**——门禁不仅要拦依赖变化，也要拦自身版本漂移。
  *
+ * 为什么第 3 层必须存在：#820。scoped 包的 scope 分隔符被写成 %2F，73 个组件
+ * 的 purl 全部非法，osv-scanner 逐个跳过（扫描 246 / 组件 319）。而第 1、2 层
+ * 全绿——因为生成器和 committed 文件用了同一个错误编码，比对两份都错的副本
+ * 永远相等。这类门禁看着在跑，其实看不见自己的对象。
+ *
  * 用法:
  *   node scripts/check-sbom-drift.cjs <generated> <committed> [--package-json <path>]
  *
- * 退出码: 0 = 一致; 1 = 漂移（打印差异明细）; 2 = 用法错误/输入不可读
+ * 退出码: 0 = 一致; 1 = 漂移或 purl 非法（打印差异明细）; 2 = 用法错误/输入不可读
  */
 'use strict';
 
@@ -70,6 +76,70 @@ function rootVersionOf(sbom) {
     name: root.name,
     bomRef: root['bom-ref'],
   };
+}
+
+/**
+ * 第 3 层：purl 必须符合 npm 类型的 purl 规范。
+ *
+ * 规则（purl-spec types-doc/npm-definition.md）：
+ *   - 前缀 pkg:npm/
+ *   - scope 的 @ 百分号编码为 %40，scope 与 name 之间的 / 保持字面
+ *   - 任何位置都不出现百分号编码的分隔符（%2F）
+ *   - 路径段解码后应等于组件 name；版本段应等于组件 version
+ */
+function purlProblems(sbom, label, file) {
+  const problems = [];
+  const components = Array.isArray(sbom.components) ? sbom.components : [];
+  const root = sbom.metadata && sbom.metadata.component;
+  const targets = root ? [root, ...components] : components;
+
+  for (const c of targets) {
+    if (!c || typeof c !== 'object') continue;
+    const name = typeof c.name === 'string' ? c.name : null;
+    const version = typeof c.version === 'string' ? c.version : null;
+    const where = `${label} SBOM (${file}) ${name || '(unnamed)'}`;
+    const purl = c.purl;
+
+    // 既无 purl 也无 cpe 的组件，下游扫描器会报 "Neither CPE nor PURL found"
+    // 并直接跳过 —— 与非法 purl 是同一个失效模式（组件被静默排除），所以同样致命。
+    // 带 cpe 的组件由 cpe 识别，不因缺 purl 报错。
+    if ((typeof purl !== 'string' || purl === '') && typeof c.cpe !== 'string') {
+      problems.push(`${where} 缺 purl（也没有 cpe，扫描器会跳过它）`);
+      continue;
+    }
+    if (typeof purl !== 'string' || purl === '') {
+      continue;
+    }
+    if (!purl.startsWith('pkg:npm/')) {
+      problems.push(`${where} purl 不是 npm 类型: ${purl}`);
+      continue;
+    }
+    if (/%2f/i.test(purl)) {
+      problems.push(`${where} purl 把路径分隔符编码成了 %2F（必须写字面 /）: ${purl}`);
+    }
+
+    const rest = purl.slice('pkg:npm/'.length);
+    const at = rest.lastIndexOf('@');
+    const pathPart = at > 0 ? rest.slice(0, at) : rest;
+    let decoded;
+    try {
+      decoded = pathPart.split('/').map(decodeURIComponent).join('/');
+    } catch {
+      problems.push(`${where} purl 含非法百分号编码: ${purl}`);
+      continue;
+    }
+    if (name !== null && decoded !== name) {
+      problems.push(`${where} purl 解码后是 ${decoded}，与 name 不一致: ${purl}`);
+    }
+    if (name !== null && name.startsWith('@') && !pathPart.startsWith('%40')) {
+      problems.push(`${where} scoped 包的首字符 @ 必须编码为 %40: ${purl}`);
+    }
+    if (version !== null && !purl.endsWith('@' + encodeURIComponent(version))) {
+      problems.push(`${where} purl 版本段与 version=${version} 不一致: ${purl}`);
+    }
+  }
+
+  return { problems, checked: targets.length };
 }
 
 function parseArgs(argv) {
@@ -173,10 +243,18 @@ function main() {
     }
   }
 
+  // ── 第 3 层：purl 合法性（#820）────────────────────────────────────────
+  const genPurl = purlProblems(genSbom, '现场生成', genFile);
+  const committedPurl = purlProblems(committedSbom, 'committed', committedFile);
+  const purlIssues = [...genPurl.problems, ...committedPurl.problems];
+
   const componentDrift = onlyInGenerated.length > 0 || onlyInCommitted.length > 0;
 
-  if (!componentDrift && metaProblems.length === 0) {
-    console.log(`SBOM up-to-date: ${genSet.size} components, root version ${pkgVersion}`);
+  if (!componentDrift && metaProblems.length === 0 && purlIssues.length === 0) {
+    console.log(
+      `SBOM up-to-date: ${genSet.size} components, root version ${pkgVersion}, ` +
+        `purl checked ${genPurl.checked + committedPurl.checked}`,
+    );
     process.exit(0);
   }
 
@@ -196,6 +274,15 @@ function main() {
     console.error(`\nSBOM metadata drift detected（组件集合${componentDrift ? '同时' : '未'}漂移）：`);
     for (const p of metaProblems) console.error(`    ! ${p}`);
     console.error(`\n  根组件不在 components 数组里，组件集合比对看不到它 —— 这是本条检查存在的原因。`);
+  }
+
+  if (purlIssues.length) {
+    const uniq = [...new Set(purlIssues)];
+    console.error(`\nSBOM purl invalid: ${uniq.length} 处（下游扫描器会跳过这些组件）`);
+    for (const p of uniq.slice(0, 20)) console.error(`    ! ${p}`);
+    if (uniq.length > 20) console.error(`    … 另有 ${uniq.length - 20} 处`);
+    console.error('\n  purl 是下游读取的契约。生成器与 committed 文件用同一个错编码时，');
+    console.error('  前两层比对仍然全绿 —— 这就是本层不能省的原因（#820）。');
   }
 
   console.error('\n请运行 `node scripts/gen-sbom.js` 重新生成并提交 sbom.cdx.json。');
