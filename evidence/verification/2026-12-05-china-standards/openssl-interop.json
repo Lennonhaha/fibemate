@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-12-05T04:47:47.610Z",
+  "node": "v22.22.3",
+  "openssl": "OpenSSL 3.2.3 3 Sep 2024 (Library: OpenSSL 3.2.3 3 Sep 2024)",
+  "counterparty": "OpenSSL (independent implementation; FIBEMATE SM3/SM4 are pure JavaScript)",
+  "scope": [
+    "SM3 digest",
+    "SM4 block cipher (ECB single block)",
+    "SM4-GCM tamper rejection"
+  ],
+  "outOfScope": [
+    "SM2 (reference implementation here is python-gmssl, which generated the KATs; needs GmSSL C / Tongsuo / BouncyCastle)",
+    "SM4-GCM vs third party (no OpenSSL CLI AEAD path; pending GmSSL C)",
+    "any statement of GB/T conformance - passing means identical bytes on tested inputs only"
+  ],
+  "rounds": {
+    "sm3": 200,
+    "sm4": 100
+  },
+  "rows": [
+    {
+      "algorithm": "SM3",
+      "case": "GB/T 32905 TV0+TV1",
+      "result": "match"
+    },
+    {
+      "algorithm": "SM3",
+      "case": "200 random inputs vs openssl",
+      "result": "200/200"
+    },
+    {
+      "algorithm": "SM4",
+      "case": "GB/T 32907 A.1 single block",
+      "result": "match"
+    },
+    {
+      "algorithm": "SM4",
+      "case": "100 random blocks vs openssl ecb",
+      "result": "100/100"
+    },
+    {
+      "algorithm": "SM3",
+      "case": "one-bit flip changes digest",
+      "result": "rejected"
+    },
+    {
+      "algorithm": "SM4-GCM",
+      "case": "tampered ciphertext + tag",
+      "result": "rejected"
+    }
+  ],
+  "failures": 0
+}
