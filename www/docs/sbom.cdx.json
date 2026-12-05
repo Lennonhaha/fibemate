@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:301b5f45-1a2a-504a-011f-3fbd1cab7bf4",
+  "serialNumber": "urn:uuid:227e4fc3-0556-58e8-33aa-e59f3d94e5d5",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -3502,10 +3502,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "playwright@1.65.1",
+      "bom-ref": "playwright@1.65.2",
       "name": "playwright",
-      "version": "1.65.1",
-      "purl": "pkg:npm/playwright@1.65.1",
+      "version": "1.65.2",
+      "purl": "pkg:npm/playwright@1.65.2",
       "licenses": [
         {
           "license": {
@@ -3516,10 +3516,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "playwright-core@1.65.1",
+      "bom-ref": "playwright-core@1.65.2",
       "name": "playwright-core",
-      "version": "1.65.1",
-      "purl": "pkg:npm/playwright-core@1.65.1",
+      "version": "1.65.2",
+      "purl": "pkg:npm/playwright-core@1.65.2",
       "licenses": [
         {
           "license": {
