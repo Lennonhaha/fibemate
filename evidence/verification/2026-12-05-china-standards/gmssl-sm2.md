@@ -16,4 +16,6 @@ Node: v22.22.3
 
 Build note: Built from guanzhi/GmSSL with MinGW gcc. The default build segfaults on SM2 arithmetic under MinGW on this host (0xC0000005), so the portable path was used with -DENABLE_SM2_AMD64=OFF. SM3 and RNG were unaffected. This is a build-environment finding, not an SM2 semantics difference.
 
+Reproducibility: the keypair, plaintext and ciphertext are generated fresh on every run, so this page records one run rather than a byte-reproducible baseline. Repeating the script produces the same pass set on different values; citing these bytes as fixed vectors would be wrong.
+
 Scope limits: - any claim of GB/T 32918 conformance or certification - SM4-GCM as a standards mode

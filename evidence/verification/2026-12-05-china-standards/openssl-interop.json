@@ -49,5 +49,6 @@
       "result": "rejected"
     }
   ],
-  "failures": 0
+  "failures": 0,
+  "reproducibility": "the random SM3 inputs and SM4 blocks differ per run; the GB/T television vectors are fixed, the random cases are not"
 }
