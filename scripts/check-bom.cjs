@@ -40,8 +40,16 @@ function isTextFile(p) {
     finally { if (fd !== undefined) try { fs.closeSync(fd); } catch {} }
 }
 
+const missingTracked = [];
 function listFiles(args) {
-    if (args.length > 0) return args.filter(isTextFile);
+    if (args.length > 0) {
+        const keep = [];
+        for (const a of args) {
+            if (!fs.existsSync(a)) { missingTracked.push(a); continue; }
+            if (isTextFile(a)) keep.push(a);
+        }
+        return keep;
+    }
     try {
         // `git ls-files -s` also yields the mode, so symlinks (120000) are
         // skipped consistently on Windows (where git checks a symlink out as a
@@ -53,7 +61,12 @@ function listFiles(args) {
             if (tab < 0) continue;
             if (line.slice(0, tab).startsWith('120000')) continue;   // symlink
             const p = line.slice(tab + 1);
-            if (p && isTextFile(p)) files.push(p);
+            if (!p) continue;
+            // A tracked path with no file on disk is a broken checkout, not a
+            // binary to be skipped: isTextFile() would return false for it and
+            // the gate would report success over a smaller tree than it names.
+            if (!fs.existsSync(p)) { missingTracked.push(p); continue; }
+            if (isTextFile(p)) files.push(p);
         }
         return files;
     } catch (e) {
@@ -79,11 +92,22 @@ function checkBom(file) {
 
 const files = listFiles(process.argv.slice(2));
 const bad = [];
+const missing = [];
 let checked = 0;
 for (const f of files) {
-    if (!fs.existsSync(f)) continue;
+    if (!fs.existsSync(f)) { missing.push(f); continue; }
     checked++;
     if (checkBom(f)) bad.push(f);
+}
+
+// A tracked file that is absent from the working tree cannot be judged. Skipping it
+// silently let a checkout with 1,550 files missing report "OK, no BOM".
+if (missingTracked.length > 0) {
+    console.error(`FAIL: ${missingTracked.length} tracked file(s) are missing from the working tree, so they were not checked:`);
+    for (const f of missingTracked.slice(0, 5)) console.error(`  ${f}`);
+    if (missingTracked.length > 5) console.error(`  ... and ${missingTracked.length - 5} more`);
+    console.error('Restore them (git checkout -- .) and rerun; a scan that skips absent input is not a scan.');
+    process.exit(2);
 }
 
 if (bad.length > 0) {

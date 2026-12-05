@@ -64,7 +64,13 @@ function isText(buf) {
 function main() {
   const targets = [path.join(ROOT, 'README.md')];
   const www = path.join(ROOT, 'www');
-  if (fs.existsSync(www)) targets.push(...walk(www));
+  // A missing scope root used to shrink the scan to README.md and still print OK.
+  if (!fs.existsSync(www)) {
+    console.error(`[claims] scope root missing: ${rel(www)} — refusing to pass a scan that never reached the pages`);
+    process.exitCode = 2;
+    return;
+  }
+  targets.push(...walk(www));
 
   let scanned = 0;
   let skippedBig = 0;
@@ -100,6 +106,11 @@ function main() {
   }
 
   console.log(`[claims] scanned ${scanned} text files under www/ + README.md`);
+  if (scanned === 0) {
+    console.error('[claims] zero files were read — an empty scan is not a clean scan');
+    process.exitCode = 2;
+    return;
+  }
   if (skippedBig || skippedBin) {
     console.log(`[claims] skipped ${skippedBig} oversized, ${skippedBin} binary`);
   }
