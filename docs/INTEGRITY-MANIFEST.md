@@ -11,8 +11,8 @@ file and it is **never overwritten by tests**.
 
 ```json
 {
-  "www/crypto/ml-kem-768.js": "a6d4e8d8d143d787fe8e3dd467c17073623c76c4512cd8d501b7b6bbdb532b43",
-  "timestamp": "2026-09-05T01:21:24.870Z",
+  "www/crypto/ml-kem-768.js": "a0a042b6b442e529b4e558910cdfba7b79af895cb0ddeb78c7dbd9828daa9999",
+  "timestamp": "2026-12-05T11:50:48.890Z",
   "algorithm": "SHA-256",
   "standard": "FIPS 140-3 Section 11.9"
 }
@@ -87,7 +87,7 @@ Expected output (relevant lines):
 
 ```text
 [INTEGRITY] Module hash:
-  www/crypto/ml-kem-768.js SHA-256: a6d4e8d8d143d787...
+  www/crypto/ml-kem-768.js SHA-256: a0a042b6b442e529...
 完整性基线匹配: 模块未被篡改
 Software/Firmware Integrity: ✓
 ```
