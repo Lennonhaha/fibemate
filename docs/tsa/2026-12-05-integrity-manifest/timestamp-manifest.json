@@ -1,0 +1,57 @@
+{
+  "package": "§11.9 integrity baseline re-anchor, 2026-12-05",
+  "issue": "#860",
+  "refs": [
+    "#858"
+  ],
+  "supersedes": null,
+  "old_token": {
+    "file": "docs/tsa/2026-06-08/test_INTEGRITY-MANIFEST.json.tsr",
+    "status": "historical only",
+    "reason": "Its imprint (72db0116cf15ee0187ad6b58753aca0931827d16b13adc9fc62f672aad91225b) matches no committed version of test/INTEGRITY-MANIFEST.json. The tracked versions are 835fa421 (2026-07-06), 9944506e (2026-09-05..2026-10-28) and f65aa6ae (2026-12-05, current). It was not modified or reused.",
+    "imprint": "72db0116cf15ee0187ad6b58753aca0931827d16b13adc9fc62f672aad91225b",
+    "imprint_matches_any_tracked_version": false
+  },
+  "object": {
+    "file": "test/INTEGRITY-MANIFEST.json",
+    "bytes": 211,
+    "sha256": "f65aa6aeaa082e902995932a9c9313c3b19e26d7588f050575e7abaeff5f9f68",
+    "git_commit": "aa7d60d837d15a9aa88fd6af3fa885c42560ee48"
+  },
+  "bound_module": {
+    "file": "www/crypto/ml-kem-768.js",
+    "bytes": 51562,
+    "sha256": "a0a042b6b442e529b4e558910cdfba7b79af895cb0ddeb78c7dbd9828daa9999",
+    "note": "The manifest asserts this hash for the shipped module; the token covers the manifest, and the manifest covers this value."
+  },
+  "index": {
+    "file": "SHA256SUMS",
+    "bytes": 186,
+    "sha256": "d23628a89d8f9bbb25ccb0201dffb4726e0f4ada7f4c0f2b118d5ccf1049595c",
+    "covered_by_token": false,
+    "note": "Convenience index of the two objects. It is deliberately not timestamped by this token, so nothing in this package claims otherwise."
+  },
+  "token": {
+    "id": "lg-118",
+    "tsq": "lg-118-integrity-manifest.tsq",
+    "tsq_bytes": 70,
+    "tsq_sha256": "63a23ef02f9bb7d98be71fb0230d9d2cf06c9486b9bebe74c56fea8977438455",
+    "tsr": "lg-118-integrity-manifest.tsr",
+    "tsr_bytes": 4644,
+    "tsr_sha256": "08c7786f16cef4f19d0a1fb623013ae620924c24f8a598805a0012f8e3e5276a",
+    "tsa": "FreeTSA",
+    "tsa_url": "http://freetsa.org/tsr",
+    "serial": "0x0B1547EE",
+    "timestamp": "Dec  5 13:58:43 2026 GMT",
+    "status": "Granted",
+    "signature_verified_against": "docs/tsa/2026-09-06-vwz-rank2/freetsa-root-ca.pem",
+    "openssl_verify": "OK",
+    "imprint_matches_object": true
+  },
+  "negative_control": {
+    "command": "openssl ts -verify -in docs/tsa/2026-06-08/test_INTEGRITY-MANIFEST.json.tsr -data test/INTEGRITY-MANIFEST.json -CAfile docs/tsa/2026-09-06-vwz-rank2/freetsa-root-ca.pem",
+    "result": "Verification: FAILED — ts_check_imprints: message imprint mismatch (exit 1)",
+    "meaning": "The old token still verifies as a token (tsq vs tsr: OK), but it does not match the current bytes. That is the distinction this package records: not a broken signature, a moved object."
+  },
+  "claim_boundary": "The token proves the manifest file existed in this exact form at 2026-12-05T13:58:43Z. It does not prove the module hash inside the manifest was correct at any earlier time, and it does not re-sign the 2026-06-08 token."
+}
