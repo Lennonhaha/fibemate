@@ -40,13 +40,19 @@ Positive control on the same old token, against its own request:
 
 ## Transfer note (why the token is over the object, not over SHA256SUMS)
 
-Two requests were sent to `http://freetsa.org/tsr` for `SHA256SUMS`. The first returned HTTP 200 with a body truncated at
-1,098 B; the second stalled and returned 0 B. A truncated token verifies as `FAILED`, which is indistinguishable from a
-real mismatch unless the body length is checked — `openssl ts -reply` on a 1,098-byte file parses nothing.
+Two requests were sent to `http://freetsa.org/tsr` for `SHA256SUMS`. The first returned HTTP 200 with a 1,098 B body
+that does not parse as a `TimeStampResp`: `openssl ts -reply` printed nothing and exited non-zero. Cutting the 4,644 B
+token below at 1,098 B reproduces that failure with `asn1_d2i_read_bio: not enough data`, which means the DER
+declares more bytes than the body carries. The second request returned 0 B and the connection reset.
+
+Length is not the test. 219 of the 367 tokens in this tree are smaller than 1,100 B (the smallest is 941 B) and every
+one of them parses; a cut body and a short complete one can have the same size. Parsing separates "not a token" from
+"a token", and verification against the covered bytes is what turns a parse into a verdict.
 
 The token kept here is the earlier, complete one (4,644 B) over the manifest file itself, which verifies `OK`. The
-house convention stamps `SHA256SUMS`; this package departs from it for that reason, and says so here instead of
-pretending the two shapes are equivalent.
+house convention stamps `SHA256SUMS`; this package departs from it because both lines of `SHA256SUMS` are determined by
+the manifest — one is the manifest's own hash, the other is the module hash the manifest records — so stamping the
+manifest binds the same bytes with one hop fewer, not with less evidence.
 
 ## Discarded requests (deleted, recorded here)
 
@@ -56,10 +62,10 @@ package; both were removed from the tree, and these are their hashes:
 | file | bytes | sha256 | why discarded |
 |---|---:|---|---|
 | `lg-118-integrity-manifest-SHA256SUMS.tsq` | 70 | `d4a5ea0815606833234bace6675bf22c0dd9e2c71d8033859c68b9904850ad3a` | request whose reply never arrived intact |
-| `lg-118-integrity-manifest-SHA256SUMS.tsr` | 1098 | `40b456fe03d3713b280d85024a26dcd67908ebcdaa7ee588d364cf648e138502` | truncated reply (HTTP 200, body cut at 1,098 B); `openssl ts -verify` reports FAILED on it |
+| `lg-118-integrity-manifest-SHA256SUMS.tsr` | 1098 | `40b456fe03d3713b280d85024a26dcd67908ebcdaa7ee588d364cf648e138502` | reply that does not parse as a `TimeStampResp` (HTTP 200, 1,098 B); `openssl ts -verify` reports FAILED on it |
 
-A truncated token fails verification the same way a forged one would, so the byte count has to be checked before the
-result is believed.
+A body that does not parse is not a token, and a failing verification cannot by itself say whether the bytes are wrong
+or the object is; that is why the parse comes first here and the hash comparison second.
 
 ## Claim boundary
 

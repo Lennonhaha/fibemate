@@ -23,6 +23,7 @@ has only ever been observed passing is untested.
 | A green gate that verified a different object than the one shipping | gate run on a nearby commit instead of the merge base | not yet | state the verified coordinates before reporting: commit, base, tree | open |
 | Absence claimed from a search narrower than the claim | `cbom-tools` source, while checking whether 1.7 output existed | not yet | state the command and its scope, and show one positive control hit; search a ref by content (`git grep <pattern> <ref>`) rather than filtering a working tree by extension, and print paths so a dependency file cannot pass for project source | fixed |
 | A guard placed behind an earlier exit, so it can never fire | today: an empty-scope exit added below the three required `.md` paths, which already fail first | not yet | when adding a guard, name the input that reaches it; if an earlier check always catches that input, the new guard is decoration. Removed rather than kept for looks | fixed |
+| A sentence saying it does not close an issue, which closed the issue | PR #864 body: "this does not close #860" — GitHub read `close #860` and closed it on merge, one second after `merged_at` | not yet | write `Refs #N` in a PR body; a closing keyword is only written when closing is intended, because "not" is not a negation to that parser. Candidate mechanism: a check that rejects a closing keyword outside a line starting with it | open |
 
 ## Backfill note
 
