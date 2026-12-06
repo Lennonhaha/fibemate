@@ -66,6 +66,62 @@ repository. Cross-repo conventions for the tooling repository live in
    them: verifact binds numbers found in markdown to unrelated artifact fields,
    and an ISO timestamp becomes a false drift finding rather than a real one.
 
+## Gate budgets
+
+A gate that cannot finish is not green. Each gate declares two budgets in its
+workflow or README:
+
+| Budget | Declared as | On exhaustion |
+|---|---|---|
+| wall clock | `timeout-minutes` plus an in-script deadline | exit non-zero, print `BUDGET_EXHAUSTED actual=<s> limit=<s>` |
+| output volume | max bytes captured, max findings printed | truncate the printed list, keep the count exact, and exit 0 only if the verdict is unaffected |
+
+- Exhaustion is `UNKNOWN` (exit non-zero). It is never "no findings".
+- A partial scan may not report a total. Print the denominator actually read
+  and name the scope that was skipped.
+- Changing a budget is changing a gate: positive control, fail-loud behaviour,
+  and the limit disclosed in the PR.
+
+## Authorization tiers
+
+| Tier | Scope | Standing grant |
+|---|---|---|
+| L0 | read, search, diff, status, API GET | always |
+| L1 | local reversible: branch, edit, commit, test | in batches, no ask |
+| L2 | remote write: push a branch, open or update a PR | per repository and per commit |
+| L3 | public irreversible: merge, push `main`, delete a remote branch, publish, release; any public writing — issue or PR comment/reply, review, email, social post | one action at a time, never blanket; each individual message needs its own authorization |
+
+An instruction names an object, not a verb. "Push the docs PR" authorizes that
+PR's commits; it does not authorize a different branch, a merge, or a release.
+When the object differs from the instruction, stop and ask.
+
+## Failure modes added in December 2026
+
+| Mode | Wrong reading | Check that catches it |
+|---|---|---|
+| Truncated timestamp reply | body length distinguishes a cut token from a short valid one | parse the DER (`asn1_d2i_read_bio: not enough data`), then verify against the covered bytes; 219 of 367 tokens are under 1,100 B and all parse (PR #868) |
+| Negated closing keyword | "this does not close #N" leaves the issue open | GitHub's parser does not read negation; write `Refs #N` unless closing is intended (ai-review-log, PR #864) |
+| Toolchain false failure | the algorithm is broken | rebuild without the AMD64 assembly path and retry; a build-environment finding is not a semantics finding (engineering-notes §48) |
+
+## Worked example: a gate that names its finding
+
+The readers in `scripts/audit/` are the model for a gate that reports
+coordinates instead of a verdict:
+
+```bash
+node scripts/audit/cbom-diff.cjs <baseline.json> <current.json> --fail-on-diff
+node scripts/audit/cbom-sm4.cjs <current.json> SM4-ECB
+node scripts/audit/cbom-inspect.cjs <current.json>
+```
+
+A count moving by one is a clue, not a finding. `cbom-diff` names the
+newcomer (`ONLY_IN_CURRENT SM4-ECB`) and the unchanged majority
+(`SHARED 54 ATTRIBUTE_DIFFS 0`); `cbom-sm4` gives it one origin
+(`scripts/gm-interop-openssl.cjs`); `cbom-inspect` shows `HAS_NQSL 0` and
+`NQSL_ZERO 0`, so an omitted quantum level is not read as 0. The gate exits 1
+on a diff, 0 without `--fail-on-diff`, and 2 on a missing component name --
+no substring fallback.
+
 ## Gates you are expected to run
 
 | Change | Command |
