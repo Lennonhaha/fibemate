@@ -63,7 +63,24 @@ Neither result has been run against this repository. They matter here for one
 reason: they separate "no leak detected at first order" from "no leak exists".
 Our own documentation used to blur that line.
 
-## 4. Next steps, in dependency order
+## 4. Artifacts worth reading
+
+None of these has been read in full here, and none has been run against this
+repository. They are listed because each ships an open artifact, not because
+their results have been reproduced. All of them concern ML-KEM; the internal
+label used in some review notes for our own implementation does not appear in
+the external literature and is not used here.
+
+| Artifact | What it provides | Where it would touch this project | Status |
+|---|---|---|---|
+| RIC (Randomize Invalid Coefficients) | A light countermeasure aimed at the decapsulation re-encryption step, that is, at SCA-CCA rather than at first-order timing | The ML-KEM decapsulation path; recorded as identified, not implemented | Pointer, original not read here |
+| HOPE-MLKEM | A configurable open full-hardware ML-KEM with higher-order side-channel protections, including RTL and evaluation tooling | The FPGA line, which today has functional vectors only; a candidate comparison architecture before any physical measurement | Pointer, original not read here |
+| PERSEUS | Verification of masked circuits under the random probing model (SNI gadgets) | A future hardware masking design only. It does not verify software blinding of the kind used in the JS path, so it is not an upgrade path for the current masking | Pointer; the model does not transfer to the current masking |
+| PQMZ | A Falcon variant with a ROM reduction to standard Falcon under EUF-CMA | A methodology template: a construction introduced during migration needs its own proof, not the parent scheme's | Pointer, original not read here |
+| BF-CBOM | Orchestration of several CBOM generators, with discrepancies reported between them | The same shape as the cbom-tools work and the ShorList adapter: cross-tool diffing is more informative than trusting one generator | Pointer, original not read here |
+| Hidden Ciphers | A rule base plus a scanner for cryptographic asset discovery | A comparison point for the cbom-tools detection rules. Its coverage figure is relative to the authors' own reference list, which they describe as incomplete, and the scan targets Ruby, Go and configuration files | Pointer, original not read here |
+
+## 5. Next steps, in dependency order
 
 | Step | Depends on | Done when |
 |---|---|---|
@@ -76,7 +93,7 @@ Our own documentation used to blur that line.
 Step 1 is what this change implements. Everything after it needs its own
 evidence; none of it is claimed today.
 
-## 5. Reporting
+## 6. Reporting
 
 If you find a side-channel issue in this repository, open a security advisory
 rather than a public issue. What helps most is the shape of the experiment:
