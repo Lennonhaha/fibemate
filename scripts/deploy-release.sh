@@ -402,4 +402,17 @@ fi
 echo
 echo "DEPLOY OK: $FULL_SHA is current, mlkem.backend=$SEEN, $ALIGN"
 log "previous: ${CURRENT_BEFORE:-<none>}"
+
+# Retention is part of a successful deploy, not a chore for later. On 2026-12-06 the
+# host held 63 release trees (7.4 GB) and the root filesystem was at 99% while the
+# site stayed healthy; nothing in the deploy path had ever pruned. Keep current + 3
+# (override with PRUNE_KEEP). A pruning failure must not fail a deploy that is
+# already serving, so it warns and leaves the trees in place.
+PRUNE_KEEP="${PRUNE_KEEP:-3}"
+if bash "$(dirname "$0")/prune-releases.sh" --keep "$PRUNE_KEEP" --root "$ROOT" --apply; then
+  log "retention: kept current + $PRUNE_KEEP"
+else
+  printf 'WARNING: release pruning failed; old trees are still on disk\n' >&2
+fi
+
 log "roll back with: bash scripts/rollback-release.sh --to ${CURRENT_BEFORE:-<sha>} --apply"

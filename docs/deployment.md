@@ -171,6 +171,28 @@ echo "脏工作区文件:  $(cd /opt/fibemate-repo && git status --porcelain | w
 证据是字节，不是文本；少了这条，镜像里的 Python 见证脚本被规范化成 LF，
 线上字节就和 `SHA256SUMS` 里封的摘要对不上（2026-10-30 由本门禁首次抓出）。
 
+### R8 — release 保留 current + 3（P1，2026-12-06 新增）
+
+每次部署会写一棵完整树（约 116 MB）。到 2026-12-06 时 `/opt/fibemate/releases/`
+积了 **63 棵（7.4 GB）**，根分区到 **99%（剩 477 MB）**，而站点、`/health`、pm2 全绿——
+没有任何门禁会发现“健康但快满了”。
+
+规则：`scripts/deploy-release.sh` 在 `DEPLOY OK`（健康 + 对齐都通过）之后调用
+`scripts/prune-releases.sh --keep 3 --apply`，只保留 `current` 指向的树与最近 3 棵。
+
+判据与边界：
+
+- 保留数按 **mtime 排序**，不按提交拓扑——“最近部署的”才是可能要回滚的。
+- `current` 永不进删除列表；只删名字是 40 位十六进制 commit id 的**普通目录**；
+  symlink 与其他命名一律跳过并告警。
+- `current` 缺失或解析到 `releases/` 之外 → 直接中止，零改动。
+- 默认 dry-run 打印清单，`--apply` 才删；删除失败**不**让一次已经上线的部署变成失败，只告警。
+- journald 同步设了 `SystemMaxUse=500M`（`/etc/systemd/journald.conf`，2026-12-06），
+  否则日志会以同样方式再涨回来。
+
+人工复核口径：`df -h /` + `ls -1 /opt/fibemate/releases | wc -l`，两个数一起看；
+只看 `df` 会因为别的目录变动而误判，只看数量会漏掉单棵树变大。
+
 ---
 
 ## 三、部署流程（deploy-fibemate.sh）
