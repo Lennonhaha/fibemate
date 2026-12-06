@@ -1,0 +1,85 @@
+# Side-channel risk register
+
+Status: documentation only. Nothing in this file changes a runtime path, and no
+number here is a certification.
+
+The point of the page is to answer three questions per component: what backend
+actually runs, how far it has been measured, and what this project does **not**
+claim. A green test is evidence about one measurement, at one sample size, on
+one machine; it is not a property of the algorithm.
+
+## 1. Components
+
+| Component | Backend in production | What has been measured | What we do not claim |
+|---|---|---|---|
+| ML-KEM-768 | native (`/health` reports `mlkem.backend=native`) | TVLA v2 Enhanced, N=10,000, on the native path | No claim for the pure-JS copy; no claim against physical (power/EM) attackers; no claim of resistance to second-order analysis |
+| SM2 | JS in `www/`, native in the service path | TVLA on the JS reference path: first-order 5/5, higher-order 20/20, N=5,000; `verify` \|t\| = 0.10, `decrypt` \|t\| = 0.16 | First-order TVLA passing does not bound second-order or chosen-input attacks; the JS path is not constant-time against a JIT adversary |
+| SM4 | JS (`www/crypto/sm4-browser.js`), declared `backend: 'js-reference'` | KAT vectors (GB/T 32907-2016) and GCM tamper detection only | No timing claim at all: the 8-bit S-box is a table lookup, so cache-line effects are expected. Not evaluated for DPA/CPA |
+| SM3 | JS | KAT | No timing claim |
+| FPGA NTT | RTL, logic simulation | Functional vectors | No physical measurement: no power trace, no EM trace, no TVLA on hardware |
+
+Two consequences follow directly from the table.
+
+- "Native" describes which code ran, not how strong it is. The native ML-KEM
+  path has timing evidence; it has no power analysis evidence.
+- The JS components exist to make the algorithms inspectable and testable in a
+  browser. They are reference implementations, and the pages that host them now
+  say so.
+
+## 2. Capability boundaries (claims corrected on 2026-12-07)
+
+These four statements circulated in review notes and are wrong in ways that
+would mislead an implementer. They are kept here because the correction is more
+useful than the original claim.
+
+| Claim | Why it is wrong | What is true |
+|---|---|---|
+| "WASM has no JIT, so it gives constant-time execution" | V8 tier-compiles Wasm (Liftoff, then TurboFan for hot code); scheduling, inlining and register allocation change with the workload | Wasm narrows the optimization surface (no GC pauses, no hidden prototype lookups) but provides no timing guarantee. Type-level enforcement (for example `ct-wasm`) is a different mechanism: it rejects secret-dependent control flow at compile time |
+| "AES-NI or ARMv8 Crypto Extensions accelerate SM4" | AES-NI implements AES round functions only. SM4 instructions arrive with ARMv8.4 `FEAT_SM4` (`SM4E`, `SM4EKEY`) | Hardware SM4 requires CPU support, kernel awareness and a compiler that emits the instructions. None of that is a property of "having AES-NI" |
+| "Bitslicing is impossible in JavaScript, it must move to Rust/WASM" | 32-bit bitwise operators give 32 lanes natively; the SM4 S-box has published composite-field Boolean circuits | Bitslicing in JS is possible and slow, roughly an order of magnitude or worse. The correct conclusion is "performance is unacceptable for production", not "the language cannot express it" |
+| "Refuse to start when the native backend is absent: call `process.exit(1)` in the library" | Browsers have no `process`; the KAT pages run this code in a browser, so the guard would white-screen the pages that exist to test it | A library declares capability (`backend`, `constantTime`); the service entry point decides whether a reference backend is fatal for that deployment |
+
+The last row is the one with operational consequences: capability declaration
+belongs to the library, the decision to refuse belongs to the application.
+
+## 3. Where the evidence stops
+
+TVLA answers a narrow question: with this sample size, on this device, is there
+a statistically detectable difference between the two input classes. It does not
+answer what a stronger attack model would find.
+
+External work worth reading. Both items reached this repository as review notes;
+neither paper has been read here, and neither experiment has been run against this
+code. They are pointers, not citations.
+
+- A 2026 report on second-order DPA against first-order Boolean masking of HQC,
+  described in those notes as recovering a key from thousands of traces (tens in
+  the non-profiled setting). The claim that matters is narrower than the numbers:
+  first-order masking did not hold under a second-order attack.
+- A EUROCRYPT 2025 result on masking under the random probing model, described as
+  achieving `2^k`-level security at `O(|C| * k^2.8)`.
+
+Neither result has been run against this repository. They matter here for one
+reason: they separate "no leak detected at first order" from "no leak exists".
+Our own documentation used to blur that line.
+
+## 4. Next steps, in dependency order
+
+| Step | Depends on | Done when |
+|---|---|---|
+| Record the backend on every crypto entry point (`backend`, `constantTime`) | nothing | every entry point returns the fields; pages render the reference banner |
+| Add a second-order moment check to the TVLA harness as a non-blocking channel | step 1 | the harness prints second-order \|t\| alongside first-order for the same traces |
+| Stabilise the nightly TVLA verdict (rerun once on failure, or raise N) before enforcing | step 2 | five consecutive green nights, or every red attributed to a specific commit |
+| Move the ruler from shadow mode to a blocking gate | nightly stability | the shadow flag is gone and the gate documentation states the verdict semantics |
+| Evaluate a masking scheme under a stated leakage model | steps 2-4 | a written model, a claimed bound, and a reproduction command |
+
+Step 1 is what this change implements. Everything after it needs its own
+evidence; none of it is claimed today.
+
+## 5. Reporting
+
+If you find a side-channel issue in this repository, open a security advisory
+rather than a public issue. What helps most is the shape of the experiment:
+device, sample count, input classes, statistic, and the traces or a hash of them.
+A claim without a reproduction command is treated as a hypothesis, including
+claims made by this document.

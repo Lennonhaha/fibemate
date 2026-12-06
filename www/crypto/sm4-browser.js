@@ -14,6 +14,19 @@
  * API:
  *   SM4GCM.encrypt(plaintext: string, key: hex, opts?: { iv?: hex }) → { ciphertext: hex, iv: hex, authTag: hex }
  *   SM4GCM.decrypt(ciphertext: hex, key: hex, iv: hex, authTag: hex) → string | null
+ *
+ * SIDE CHANNELS -- read this before using the output anywhere that matters:
+ *   This is a reference implementation, not a constant-time one. The 8-bit
+ *   S-box is a table lookup (SBOX[byte]), so which cache line is touched
+ *   depends on the data being processed, and therefore on the key schedule.
+ *   Measured: KAT vectors and GCM tamper detection only. Not measured: DPA,
+ *   CPA, cache-timing. No timing claim is made by this file.
+ *
+ *   The object below declares `backend` and `constantTime` so that a caller can
+ *   tell what it is holding. It deliberately does not throw and does not call
+ *   process.exit(): this file also runs in a browser (the KAT page), where
+ *   `process` does not exist. The decision that a reference backend is
+ *   unacceptable belongs to the service entry point, not to the library.
  */
 (function () {
   'use strict';
@@ -276,6 +289,11 @@
   //  Public API
   // ================================================================
   const SM4GCM = {
+    // Capability declaration, not a refusal. `constantTime: false` is the part
+    // that matters: a green KAT says the bytes are right, not that the timing
+    // is flat.
+    backend: 'js-reference',
+    constantTime: false,
     /**
      * Encrypt with SM4-GCM
      * @param {string|Uint8Array} plaintext
