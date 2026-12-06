@@ -1071,3 +1071,19 @@ PR 里必须写清三件事：这次改了什么语义、**没有**证明什么�
 - **判据**：退出码为 0 的「标注型」输出同样要 `tee` 到 stdout；summary 是给人扫的，日志是给机器和事后取证用的，两者不能互相替代。冻结与解冻的两次日志要能直接 diff：数字相同，只变 verdict。
 - **口径**：复制别的 workflow 的步骤之前，先确认它引用的上下文在这个 workflow 里存在。`inputs.*` 只存在于有 `workflow_dispatch` 输入的 workflow；`nginx-drift.yml` 没有那些输入，照抄 `${{ inputs.max_debt }}` 会被 actionlint 判为 `property "max_debt" is not defined` —— 门禁红得对，是我抄错了对象。
 - **同族**：§40（回读字段路径）与 §43（引用必须带参数）—— 结论和产生结论的那一行，必须一起留在能被复核的地方。
+
+---
+
+## 48. 在 Windows/MinGW 上编 GmSSL：先关掉 AMD64 汇编路径，再谈对拍
+
+**怎么发生的**：要用 GmSSL C 做 SM2 的独立对拍（OpenSSL 那条只覆盖 SM3/SM4）。用 `cmake -G Ninja` + scoop 自带的 MinGW 编 GmSSL，几百个目标全部链接成功，CLI 也能跑 `sm3`、`rand`。但一碰 SM2 就是退出码 `0xC0000005`（访问冲突）：`sm2keygen` 直接崩，写出的 PEM 是 0 字节；换成不经过 CLI 的纯 C 探针，同一处照崩。
+
+**当时的误判**：把「CLI 崩了」当成「GmSSL 的 SM2 不能用」，进而怀疑整条对拍结论；也差点把 0 字节 PEM 当成密钥生成的业务错误去查。真相是默认构建在 x86-64 上启用 SM2 的 AMD64 汇编实现，而这份 MinGW 产物在那个路径上崩——与 SM2 语义无关。用 `-DENABLE_SM2_AMD64=OFF` 重建后，同一批探针全部通过。
+
+**判据**：崩溃点必须定位到被怀疑的调用的前/后。崩在 `sm2_key_set_private_key` **之前**，就排除「密钥格式不对」；崩在**不经过 CLI 解析**的纯 C 探针里，就排除「命令行参数不对」。两条都排除之后，剩下的只有「编译进去的实现」。同时必须验一条反向：关掉汇编后，SM3 与随机源仍与 OpenSSL 逐字节一致，否则说明不了「坏的只是 SM2 的 asm 路径」。
+
+**正解**：① Windows/MinGW 上单独建一份 `-DENABLE_SM2_AMD64=OFF`，与默认构建并存、不覆盖；② 不跟 CLI 怪癖较劲——`gmssl.exe` 在 Windows 上不认 `-in -`（把 `-` 当文件名），`sm2decrypt` 还要求口令加密的 PKCS#8，于是写一个只做 hex 与文件 I/O 的薄 C harness（`scripts/gmssl-sm2tool.c`）直接调 `libgmssl`，密码学逻辑全部留在库里；③ 运行时把 `libgmssl.dll` 所在目录放进 `PATH`，否则 harness 只报 `sm2tool pub failed:` 后面空无一物——看起来像「库不会用」，其实是 DLL 没找到。
+
+对拍产物分两处，别混：`evidence/verification/2026-12-05-china-standards/openssl-interop.md` 是 SM3/SM4（对手方 OpenSSL），同目录的 `gmssl-sm2.md` 是 SM2（对手方 GmSSL C）。两条脚本每次运行都会重写这些文件（内含随机密钥），所以它们记录的是「某一次运行」，不是可逐字节复现的基线；跑完用 `git checkout --` 还原，别把随机值当新证据提交。
+
+**同族**：§45（在别人的平台上跑之前，先确认那条路径在那边也是路径）、§47（状态只存在于配置里）。这一条是第三种：**工具链假故障——把本机构的构建问题，读成被测对象的问题**。
