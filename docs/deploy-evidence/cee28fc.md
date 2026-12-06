@@ -38,3 +38,11 @@ git log cee28fc..HEAD --oneline -- src packages www
 ```
 
 Reproduce: `node scripts/deploy-evidence.cjs`
+
+## 2026-12-06 freeze lift
+
+The release train resumed on 2026-12-06 to publish the accumulated gate and
+documentation commits. This build already contains the TOTP encryption fix:
+cee28fc contains 99c256f2 (#776), and encryptSecret is present in
+src/index.js at this commit. The lift is therefore not a response to a
+plaintext-secret defect; the version string is what lagged, not the code.
