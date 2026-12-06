@@ -471,6 +471,9 @@ jobs:
         # if the linter receives no files, so this can never quietly check nothing.
         run: node scripts/ci-markdownlint.cjs --enforce --json "$RUNNER_TEMP/markdownlint.json"
 
+      - name: Markdown copies stay in sync
+        run: node scripts/check-doc-copies.cjs
+
       - name: Markdown gate guard (must not be a no-op)
         run: node scripts/test-markdownlint-guard.cjs
 
