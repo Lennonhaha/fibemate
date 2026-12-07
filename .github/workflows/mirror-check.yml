@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: mirror-check
+
+# docs/tsa/ is the canonical evidence tree; www/docs/tsa/ is its published
+# superset. Every canonical file must be mirrored byte-for-byte, except for the
+# historical entries pinned in docs/MIRROR-PINS.json. The gate found seven
+# differences, not five: the two .sh files are denied by nginx with 403, so
+# check-live never compared their bytes and the drift stayed invisible.
+#
+# The test runs first. A gate that has only been seen green proves nothing.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/tsa/**'
+      - 'www/docs/tsa/**'
+      - 'docs/MIRROR-PINS.json'
+      - 'docs/EVIDENCE-MIRROR.md'
+      - 'scripts/sync-www-tsa.cjs'
+      - 'scripts/test-mirror-gate.cjs'
+      - 'scripts/check-live.cjs'
+      - '.github/workflows/mirror-check.yml'
+  pull_request:
+    paths:
+      - 'docs/tsa/**'
+      - 'www/docs/tsa/**'
+      - 'docs/MIRROR-PINS.json'
+      - 'docs/EVIDENCE-MIRROR.md'
+      - 'scripts/sync-www-tsa.cjs'
+      - 'scripts/test-mirror-gate.cjs'
+      - 'scripts/check-live.cjs'
+      - '.github/workflows/mirror-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: docs/tsa mirror ledger
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: negative tests - changed byte, missing file, zeroed pin
+        run: node scripts/test-mirror-gate.cjs
+      - name: canonical files are mirrored or explicitly pinned
+        run: node scripts/sync-www-tsa.cjs --check

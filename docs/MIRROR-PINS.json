@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "note": "Historical byte differences between the canonical evidence tree (docs/tsa) and the published superset (www/docs/tsa). The gate pins both sides by sha256; it never rewrites sealed bytes. delivery=denied means nginx refuses the extension (403), so the published bytes are never served and only existence is registered.",
+  "pins": [
+    {
+      "path": "2026-06-25/hardware/ntt-pipeline-v1.3-report.md",
+      "delivery": "served",
+      "canonicalSha256": "9c211b21c523e9f25bdaf7592ae1c734cf327ef3f77b504fcc41cc232383b898",
+      "publishedSha256": "ddd390a009a435bb1a350291e4ad46911632b3b62ddb3bdae7fe3e6358177539",
+      "reason": "canonical gained a ```text language hint after the browsable copy was published",
+      "recorded": "2026-12-07"
+    },
+    {
+      "path": "2026-07-22/lg-095-demo-verify.md",
+      "delivery": "served",
+      "canonicalSha256": "d01bb2f698b43cd26ce16aeef1eb083dc2c7eae52b0ab2859507df6763c5a394",
+      "publishedSha256": "f9f68c14e677bf6a573f2c8705bf9e8ec67110d1add0e5e91d37b63ef8ae8f98",
+      "reason": "canonical gained a ```text language hint after the browsable copy was published",
+      "recorded": "2026-12-07"
+    },
+    {
+      "path": "2026-10/cyclonedx-data-loss-proof-202610.md",
+      "delivery": "served",
+      "canonicalSha256": "39e73857892460dfe436696f3d9ce99a549080151b68afcfc9dc38fe89717040",
+      "publishedSha256": "26bf88cdf173db631e248597a32a5f485ca4c14ea69272f263b517123acd1bec",
+      "reason": "canonical gained a ```text language hint after the browsable copy was published",
+      "recorded": "2026-12-07"
+    },
+    {
+      "path": "2026-10/paper-story.md",
+      "delivery": "served",
+      "canonicalSha256": "0d51c383c6a268d410dfe2b2d858d7f6f3999266ed2ef2d6280d16239b549b9a",
+      "publishedSha256": "55512568afae82cde6381688bb90162879b41cd17d869e4d7f65dbe22b074a43",
+      "reason": "canonical gained a ```text language hint after the browsable copy was published",
+      "recorded": "2026-12-07"
+    },
+    {
+      "path": "DRIFT-20261029.md",
+      "delivery": "served",
+      "canonicalSha256": "4033ef959499e2579e3b22e1a6297ed30669fcec236e48b427c2c60ba8a6d20e",
+      "publishedSha256": "74d603e7af0efdf564d81164259bad270e6a17cb23655f05827f656ce64807c9",
+      "reason": "canonical gained a ```text language hint after the browsable copy was published",
+      "recorded": "2026-12-07"
+    },
+    {
+      "path": "tsa_stamp.sh",
+      "delivery": "denied",
+      "canonicalSha256": "493c1f846f26270b964f960f6041d9d753800f9170d9195a75684981b3127993",
+      "publishedSha256": "1875ac6434c948251802148e415d14bc9a5707f6efb9c3b01f6700a211965095",
+      "reason": "canonical script evolved after the published copy; nginx denies .sh with 403, so these bytes are never served",
+      "recorded": "2026-12-07"
+    },
+    {
+      "path": "tsa_stamp_lg_v24.sh",
+      "delivery": "denied",
+      "canonicalSha256": "4a56ae0a583af07bf08eb81fda4ddcba8e61e4f5f82ff1185721e725df377980",
+      "publishedSha256": "eb1870aa0634b2eb49dd530770748a509777d04c3050b63b105ee5397adde295",
+      "reason": "canonical script evolved after the published copy; nginx denies .sh with 403, so these bytes are never served",
+      "recorded": "2026-12-07"
+    }
+  ]
+}
