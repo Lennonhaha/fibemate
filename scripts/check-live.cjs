@@ -155,6 +155,28 @@ const POLICY_DENIED_EXT = [
   'db',
 ];
 
+// Known, pinned mirror divergences between the canonical evidence copy (docs/tsa/)
+// and the browsable copy (www/docs/tsa/). In each case the canonical file gained a
+// language hint on a code fence (`` ```text `` -> `` ``` ``) after the browsable copy
+// was published. The canonical bytes are the ones the TSA tokens anchor, so rewriting
+// the published copy would change bytes that are already timestamped.
+//
+// Each entry pins the full sha256 of the published copy. If those bytes ever change,
+// the check fails again rather than accepting whatever the server returns: this is an
+// exception for one exact historical artifact, not a licence to let the mirror drift.
+const KNOWN_MIRROR_DIFF = {
+  'docs/tsa/2026-06-25/hardware/ntt-pipeline-v1.3-report.md':
+    'ddd390a009a435bb1a350291e4ad46911632b3b62ddb3bdae7fe3e6358177539',
+  'docs/tsa/2026-07-22/lg-095-demo-verify.md':
+    'f9f68c14e677bf6a573f2c8705bf9e8ec67110d1add0e5e91d37b63ef8ae8f98',
+  'docs/tsa/2026-10/cyclonedx-data-loss-proof-202610.md':
+    '26bf88cdf173db631e248597a32a5f485ca4c14ea69272f263b517123acd1bec',
+  'docs/tsa/2026-10/paper-story.md':
+    '55512568afae82cde6381688bb90162879b41cd17d869e4d7f65dbe22b074a43',
+  'docs/tsa/DRIFT-20261029.md':
+    '74d603e7af0efdf564d81164259bad270e6a17cb23655f05827f656ce64807c9',
+};
+
 const USAGE = `Usage: node scripts/check-live.cjs [options]
 
   --base <url>        site root to probe (default: https://fibemate.net)
@@ -421,18 +443,23 @@ async function checkArchive(opts) {
     }
     if (remote.status !== 200) return { rel, status: 'http-' + remote.status, detail: 'expected 200' };
     if (sha256(want.bytes) !== sha256(remote.buf)) {
+      const live = sha256(remote.buf);
+      if (KNOWN_MIRROR_DIFF[rel] === live) {
+        return { rel, status: 'known-diff', detail: 'published copy pinned at ' + live.slice(0, 16) };
+      }
       return {
         rel,
         status: 'mismatch',
-        detail: sha256(remote.buf).slice(0, 16) + ' != ' + sha256(want.bytes).slice(0, 16),
+        detail: live.slice(0, 16) + ' != ' + sha256(want.bytes).slice(0, 16),
       };
     }
     return { rel, status: 'ok', detail: '' };
   });
 
-  const bad = perFile.filter((r) => r.status !== 'ok' && r.status !== 'denied');
+  const bad = perFile.filter((r) => r.status !== 'ok' && r.status !== 'denied' && r.status !== 'known-diff');
   const served = perFile.filter((r) => r.status === 'ok').length;
   const denied = perFile.filter((r) => r.status === 'denied').length;
+  const knownDiff = perFile.filter((r) => r.status === 'known-diff').length;
   const ok = indexStatus === 200 && bad.length === 0;
   const detail = bad
     .slice(0, 12)
@@ -441,6 +468,7 @@ async function checkArchive(opts) {
   const tally =
     served + '/' + perFile.length + ' identical' +
     (denied ? ', ' + denied + ' denied by policy' : '') +
+    (knownDiff ? ', ' + knownDiff + ' known mirror diff (pinned)' : '') +
     (bad.length ? ', ' + bad.length + ' not delivered' : '');
   let reason = '';
   if (!ok) {
@@ -455,6 +483,7 @@ async function checkArchive(opts) {
     checked: perFile.length,
     served,
     denied,
+    knownDiff,
     missingOrWrong: bad.length,
     tally,
     indexStatus,
