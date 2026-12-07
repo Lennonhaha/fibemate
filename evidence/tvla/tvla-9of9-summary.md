@@ -1,5 +1,13 @@
 # TVLA 9/9 最终总结 - ML-KEM-768 侧信道评估
 
+> **[DEPRECATED — interpretive summary, kept for history]**
+>
+> This file describes the ML-KEM-768 **time-domain JavaScript module that was retired in #367**
+> (2026-10-28). Its |t| values come from an earlier run than
+> `tvla-mlkem-9ops-3pass-6fail.json` (2026-06-25, **3 of 9 operations pass**), and the "9/9" in the
+> title is an exploitability argument, **not a pass count**. Do not cite this file as a current
+> measurement. Cite the JSON and `README-rename-20261116.md` instead.
+
 **日期**: 2026-06-04  
 **评估对象**: FIBEMATE ML-KEM-768 JavaScript 实现  
 **评估标准**: TVLA (Test Vector Leakage Analysis), NIST SP 800-90B, |t| > 4.5 → FAIL  
