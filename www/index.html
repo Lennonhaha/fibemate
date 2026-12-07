@@ -956,7 +956,7 @@
                 <div class="hero-badge" style="margin-top:8px;background:rgba(255,165,0,0.06);border:1px solid rgba(255,165,0,0.15);">⚡ FPGA 合成通过 · ILA+L4 确认闭环 · UART 调试已打通 ✅ · Artix-7 35T 时序收敛 · <a href="/docs/fpga-report.html" style="color:#10b981;text-decoration:underline;font-weight:600;">查看硬件文档 ↓</a></div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(168,85,247,0.06);border:1px solid rgba(168,85,247,0.15);">🌀 离散挂谷集合 3D 可视化 · 维度 2–256 可调 · 与 LWE 安全性的几何直觉 · <a href="/docs/kakeya-visualizer.html" style="color:#a855f7;text-decoration:underline;font-weight:600;">打开交互演示 →</a></div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(0,229,195,0.06);border:1px solid rgba(0,229,195,0.15);">⚡ 2026-06-15 · SM2 全栈重构完成，与 sm-crypto 双向互操作验证通过，性能提升 7.3-8.6x · <a href="/docs/sm2-optimization.html" style="color:#00E5C3;text-decoration:underline;font-weight:600;">详情 →</a></div>
-                <div class="hero-badge" style="margin-top:8px;background:rgba(0,210,100,0.08);border:2px solid rgba(0,210,100,0.3);">🛡️ SM2 TVLA N=5,000 · 20/20 全绿（1-4 阶矩）✅ · Montgomery Ladder v1.3 三重防护 · verify |t|=0.10 · decrypt |t|=0.16 · <a href="/docs/sm2-tvla-analysis.html" style="color:#00d4aa;text-decoration:underline;font-weight:600;">查看 TVLA 分析报告 →</a></div>
+                <div class="hero-badge" style="margin-top:8px;background:rgba(0,210,100,0.08);border:2px solid rgba(0,210,100,0.3);">🛡️ SM2 TVLA · v1.2 masked N=5,000 一阶 5/5（verify |t|=1.19 · decrypt |t|=2.06）· v1.3 Ladder N=10,000 高阶 20/20（max |t|=1.8151 · 归档实现）· <a href="/docs/sm2-tvla-analysis.html" style="color:#00d4aa;text-decoration:underline;font-weight:600;">查看 TVLA 分析报告 →</a></div>
                 <div class="hero-performance" style="margin-top:16px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
                     <span style="background:rgba(0,229,195,0.12);border:1px solid rgba(0,229,195,0.25);border-radius:8px;padding:6px 14px;font-size:0.85rem;color:#00E5C3;">⚡ keygen 48µs</span>
                     <span style="background:rgba(0,229,195,0.12);border:1px solid rgba(0,229,195,0.25);border-radius:8px;padding:6px 14px;font-size:0.85rem;color:#00E5C3;">🔒 encaps 51µs</span>
@@ -1320,7 +1320,7 @@
                             <tr><td style="padding:2px 6px;">解密</td><td style="text-align:right;padding:2px 6px;color:#00d4aa;"><strong>2.06</strong></td><td style="text-align:right;padding:2px 6px;color:#f87171;"><strong>8.22 &#x274C;</strong></td><td style="text-align:center;padding:2px 6px;color:#00d4aa;">&#x2705; PASS</td></tr>
                         </tbody>
                     </table>
-                    <p style="font-size:0.7rem;margin-top:0.25rem;color:#8b949e;">&#x1F4CC; 三重防护: Scalar Masking + Projective Randomization + Montgomery Ladder<br>&#x1F517; N=5,000 · 5/5 一阶全 PASS + 20/20 高阶全 PASS · verify |t|=0.10 · decrypt |t|=0.16 · 恒时点乘<br>&#x1F4C5; 2026-06-21 · FreeTSA 时间戳存证 · 571.7s (高阶)</p>
+                    <p style="font-size:0.7rem;margin-top:0.25rem;color:#8b949e;">&#x1F4CC; 三重防护: Scalar Masking + Projective Randomization + Montgomery Ladder<br>&#x1F517; v1.2 masked N=5,000 一阶 5/5（verify 1.19 · decrypt 2.06）· v1.3 Ladder N=10,000 高阶 20/20（max 1.8151，归档实现）· 恒时点乘<br>&#x1F4C5; 报告：tvla-sm2-masked-report.json / tvla-sm2-high-order-report.json</p>
                     非商密认证产品，仅供技术研究。
                 </div>
             </div>
@@ -1487,7 +1487,7 @@
         </div>
 
         <p class="section-subtitle" style="max-width:760px;margin:1.25rem auto 0;font-size:0.85rem;color:#8b949e;">
-            按 OpenSSF 最佳实践标准自评达 Silver 银牌（自认证，非第三方认证）· Scorecard 各仓分数与检查明细以 <a href="https://securityscorecards.dev/viewer/?uri=github.com/Lennonhaha/fibemate" style="color:#58a6ff;">Scorecard 页面</a>为准· 时间戳存证（TSR）链路持续运行
+            按 OpenSSF 最佳实践标准自评达 Silver 银牌（自认证，非第三方认证）· Scorecard 各仓分数与检查明细以 <a href="https://securityscorecards.dev/viewer/?uri=github.com/Lennonhaha/fibemate" style="color:#58a6ff;">Scorecard 页面</a>为准（fibemate 8.1，截至 2026-12-07）· 时间戳存证（TSR）链路持续运行
         </p>
     </section>
 
@@ -2629,7 +2629,7 @@
           <h2 class="section-title">归档与<span class="gradient-text">引用</span></h2>
         </div>
         <p style="text-align:center;color:#888;font-size:1rem;line-height:1.8;max-width:760px;margin:0 auto 18px;">
-          形式化代码库、技术说明、方法学分析、一份负面结果报告、两篇英文预印本，以及三篇用于防御性公开（Prior Art）的工程方法论已归档到 Zenodo（由 CERN 运营），各自带独立 DOI，可长期引用。
+          形式化代码库、技术说明、方法学分析、一份负面结果报告、两篇英文预印本，以及三篇用于防御性公开（Prior Art）的工程方法论已归档到 Zenodo（由 CERN 运营）：9 个条目、10 个 DOI（含 1 个 concept DOI），各自可长期引用。
         </p>
         <ul style="max-width:860px;margin:0 auto;color:#a9b4c0;font-size:0.95rem;line-height:2;">
           <li><strong style="color:#e6edf3;">Preprint (English, CC BY 4.0)</strong> —
@@ -2708,8 +2708,8 @@
             <p style="margin:0 0 6px;font-size:0.85rem;color:#10b981;"><strong>🎉 已开源 (2026-08-31)</strong></p>
             <p style="margin:0;font-size:0.82rem;color:#94a3b8;line-height:1.6;">
                 <strong>四个公开仓库已上线（GPL-3.0）</strong>：
-                <a href="https://github.com/Lennonhaha/fibemate" style="color:#00d4aa;">Lennonhaha/fibemate</a>（主仓 · 1722 文件 · CI 26/26 全绿）·
-                <a href="https://github.com/Lennonhaha/fibemate-tauri" style="color:#00d4aa;">fibemate-tauri</a>（Tauri 桌面 · Rust + WebView2 · 三平台 CI 50/50）·
+                <a href="https://github.com/Lennonhaha/fibemate" style="color:#00d4aa;">Lennonhaha/fibemate</a>（主仓 · 2517 个 tracked 文件 · CI 56 通过 / 1 跳过 / 0 失败 @ da825773）·
+                <a href="https://github.com/Lennonhaha/fibemate-tauri" style="color:#00d4aa;">fibemate-tauri</a>（Tauri 桌面 · Rust + WebView2 · CI 18 通过 / 1 跳过 / 0 失败 @ 80973c53）·
                 <a href="https://github.com/Lennonhaha/fibemate/tree/experimental/vwz-lg" style="color:#00d4aa;">experimental/vwz-lg</a>（实验研究分支）·
 <a href="https://github.com/Lennonhaha/vwz-formalization" style="color:#00d4aa;">vwz-formalization</a>（VWZ 形式化验证 · Isabelle/HOL · 56 条义务 / 4 未闭合，2026-11-10）。<br>
                 所有核心代码对应 RFC 3161 时间戳存证，逐条清单与计数见 <code>docs/tsa/timestamp-manifest.json</code>，签发者归属见 <code>docs/TIMESTAMP-ISSUERS.md</code>。存证只证明某时刻该字节存在，不证明归属；其中一部分无法做 imprint 复核，原因写在那两份清单里。<br>
@@ -2723,14 +2723,14 @@
 </p>
 <div class="footer-timestamp sm2-tvla-footer" style="text-align:center;margin-top:6px;font-size:0.78rem;color:#8b949e;padding:6px 0;border-top:1px solid rgba(255,255,255,0.04);">
  <div style="margin-bottom:4px;">
-  <span>&#x1F4DC; SM2 TVLA N=5,000 · 5/5 + 20/20 ✓ · 1-4 阶矩</span>
+  <span>&#x1F4DC; SM2 TVLA · v1.2 masked N=5,000 · 一阶 5/5 ✓</span>
   <span>&nbsp;|&nbsp;</span>
-  <span style="color:#00d4aa;">verify 0.10 · decrypt 0.16</span>
+  <span style="color:#00d4aa;">verify 1.19 · decrypt 2.06</span>
  </div>
  <div style="margin-bottom:2px;">
-  <span>&#x1F4DC; SM2 TVLA N=5,000 · 20/20 ✓ · 1-4 阶矩</span>
+  <span>&#x1F4DC; SM2 TVLA · v1.3 Ladder N=10,000 · 1-4 阶 20/20 ✓（归档实现）</span>
   <span>&nbsp;|&nbsp;</span>
-  <span style="color:#00d4aa;">max |t|=1.24</span>
+  <span style="color:#00d4aa;">max |t|=1.8151</span>
  </div>
  <div>
   <span style="color:#00d4aa;">FreeTSA · 2026-07-08</span>&nbsp;<span style="color:#8b949e;">| FPGA v5 256/256 + LG v2.4.0 36 passed, 2 ignored + lg-001~lg-117</span>
@@ -2880,7 +2880,7 @@
         <p style="max-width:900px;margin:0 auto 0.5rem;padding:0 1rem;font-size:0.85rem;color:#c9d1d9;">⚡ 2026-06-16 · SM2 加解密性能再提升 9%，wNAF 标量乘优化上线 · <a href="/docs/sm2-optimization.html" style="color:#00E5C3;">文章 →</a> · <a href="/security.html#sec-9-8" style="color:#00E5C3;">数据 →</a></p>
         <p style="max-width:900px;margin:0 auto 0.5rem;padding:0 1rem;font-size:0.85rem;color:#c9d1d9;">🛡️ 2026-06-16 · SM2 TVLA v2 10/10 全部通过 (N=2,000)，jsbn + BigInt 双路径无泄漏 · <a href="/docs/sm2-tvla-analysis.html" style="color:#00E5C3;">分析报告 →</a></p>
         <p style="max-width:900px;margin:0 auto 0.5rem;padding:0 1rem;font-size:0.85rem;color:#c9d1d9;">🔒 2026-07-08 · React Native 硬件侧信道防护合成通过 (ntt_fault_protect + ntt_masked_wrapper + hw_monitor + lfsr256_prng) · VWZ Rust/WASM 公钥压缩 (全量表 2.8KB, rank-1 理论值 468B, 7/7) · 浏览器 WASM 基准测速完成 · TSR 时间戳存证达 57 份 | 🔬 <a href="/docs/pqc-readiness.html#7" style="color:#00E5C3;">PQC 就绪状态 →</a> &nbsp;|&nbsp; <a href="/docs/pqc-benchmark.html" class="badge-link" style="background:#1a2332;color:#f9e2af;border:1px solid #f9e2af33;">📊 性能基准</a></a> &nbsp;|&nbsp; 🏆 <a href="/vwz-challenge/" style="color:#f9e2af;text-decoration:underline;">VWZ 密码分析挑战赛 →</a></p>
-        <p style="max-width:900px;margin:0 auto 0.5rem;padding:0 1rem;font-size:0.85rem;color:#c9d1d9;">🟢 2026-06-18 · SM2 TVLA v1.3 Montgomery Ladder N=5,000 5/5 全绿 · verify |t|=0.10 · decrypt |t|=0.16 · 三重防护锁定 · FreeTSA 存证 · <a href="/docs/sm2-tvla-analysis.html" style="color:#00d4aa;">完整分析 →</a> · <a href="/docs/TECHNICAL-VERIFICATION.md" style="color:#8b949e;">证据地图 →</a></p>
+        <p style="max-width:900px;margin:0 auto 0.5rem;padding:0 1rem;font-size:0.85rem;color:#c9d1d9;">🟢 2026-06-20 · SM2 TVLA v1.3 Montgomery Ladder（归档实现）N=10,000 · 1–4 阶 20/20 全绿 · max |t|=1.8151 · 三重防护 · FreeTSA 存证 · <a href="/docs/sm2-tvla-analysis.html" style="color:#00d4aa;">完整分析 →</a> · <a href="/docs/TECHNICAL-VERIFICATION.md" style="color:#8b949e;">证据地图 →</a></p>
 
         <p class="footer-tech" style="margin-top: 0.5rem; font-size: 0.8rem;">
             <a href="/docs/pqc-readiness.html" style="color:#00E5C3;text-decoration:none;">Post-Quantum Ready</a> &middot; Double Ratchet · Sphinx · fml-dsa · FPGA v5
@@ -2979,11 +2979,11 @@
         </div>
         
         <div>
-        <h5 style="color:#e8f0f8;font-size:0.8rem;margin:0 0 0.4rem;border-bottom:1px solid rgba(0,210,100,0.25);padding-bottom:0.3rem;">&#x1F6E1;&#xFE0F; SM2 TVLA 侧信道验证 &#x1F4C5; 2026-06-18 (6) <span style="font-size:0.6rem;color:#00d4aa;">FreeTSA + DigiCert · v1.3 最终版</span></h5>
+        <h5 style="color:#e8f0f8;font-size:0.8rem;margin:0 0 0.4rem;border-bottom:1px solid rgba(0,210,100,0.25);padding-bottom:0.3rem;">&#x1F6E1;&#xFE0F; SM2 TVLA 侧信道验证 · 可复算报告 (2) <span style="font-size:0.6rem;color:#00d4aa;">FreeTSA · 归档实现</span></h5>
         <ul style="list-style:none;padding:0;margin:0;font-size:0.7rem;color:#8b949e;line-height:1.7;">
-        <li><span style="color:#c9d1d9;">sm2-bigint-ec.js v1.3</span> <span style="font-size:0.55rem;color:#00d4aa;">TSA&#x2714;</span> &mdash; BigInt + Jacobian + wNAF + Montgomery Ladder<br><span style="font-size:0.6rem;color:#646c78;">TVLA N=5,000 5/5 PASS (|t|&#x2264;0.38) · Scalar Mask + Proj Rand + Ladder · 恒时点乘</span></li>
-        <li><span style="color:#c9d1d9;">tvla_sm2_v13_final.js</span> <span style="font-size:0.55rem;color:#00d4aa;">TSA&#x2714;</span> &mdash; SM2 TVLA v1.3 测试框架 (Welch's t-test, N=5,000)<br><span style="font-size:0.6rem;color:#646c78;">预生成密钥池 + Fixed-vs-Random + Montgomery Ladder 实验设计</span></li>
-        <li><span style="color:#c9d1d9;">tvla-sm2-v13-report.json</span> <span style="font-size:0.55rem;color:#00d4aa;">TSA&#x2714;</span> &mdash; N=5,000 5/5 全绿报告（最终版）<br><span style="font-size:0.6rem;color:#646c78;">verify 0.10 · decrypt 0.16 · 三重防护 · 528s (2026-06-18)</span></li>
+        <li><span style="color:#c9d1d9;">archives/sm2-versions/sm2-bigint-ec-v1.3.js</span> &mdash; 归档的 Montgomery Ladder 实现<br><span style="font-size:0.6rem;color:#646c78;">非当前真源（当前为 v1.4 wNAF + verify blinding）· 归档日期 2026-06-18</span></li>
+        <li><span style="color:#c9d1d9;">tvla-sm2-masked-report.json</span> &mdash; v1.2 masked 报告 (Welch's t-test, N=5,000)<br><span style="font-size:0.6rem;color:#646c78;">5/5 PASS · verify 1.19 · decrypt 2.06</span></li>
+        <li><span style="color:#c9d1d9;">tvla-sm2-high-order-report.json</span> <span style="font-size:0.55rem;color:#00d4aa;">TSA&#x2714;</span> &mdash; v1.3 Ladder 高阶矩报告 (N=10,000)<br><span style="font-size:0.6rem;color:#646c78;">5 操作 × 1–4 阶 = 20/20 · max |t|=1.8151 (2026-06-20)</span></li>
         <li><span style="color:#c9d1d9;">TECHNICAL-VERIFICATION.md</span> <span style="font-size:0.55rem;color:#00d4aa;" title="FreeTSA 2026-06-18">TSA&#x2714;</span> &mdash; 技术验证证据地图 v2<br><span style="font-size:0.6rem;color:#646c78;">SHA256 + TSR · Status: Granted (Jun 18 2026)</span></li>
         </ul>
         </div>
