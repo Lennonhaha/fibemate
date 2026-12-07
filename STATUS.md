@@ -1,6 +1,6 @@
 # FIBEMATE Project Status
 
-> Last updated: 2026-08-31
+> Last updated: 2026-12-07 (previous: 2026-08-31)
 
 ## Overview
 
@@ -8,45 +8,43 @@ FIBEMATE is a post-quantum cryptography full-stack engineering demonstration and
 
 **License:** GPL-3.0
 **Repository:** [github.com/Lennonhaha/fibemate](https://github.com/Lennonhaha/fibemate)
-**Current version:** v3.3.3
+**Current release:** v3.3.5 (tag `v3.3.5`, `CITATION.cff` 3.3.5)
 
-## Security Posture
+The served build still reports 3.3.4 until the next deploy: `package.json` and `VERSION.json` were left at 3.3.4 when the tag was cut, so `/health` and the release disagree. The version-alignment change and the deploy that follows it close that gap; until then, treat v3.3.5 as the release identifier and 3.3.4 as the served build.
 
-| Area | Status | Evidence |
+## Verified state
+
+Measured 2026-12-07 against `main` at `74f94370`:
+
+| Area | Value | How |
 |:---|:---|:---|
-| npm dependencies | 0 vulnerabilities | `npm audit` clean |
-| SM2 100k endurance | PASS | 100,000 rounds / 0 failures / 41.5 min |
-| ML-KEM-768 KAT | PASS | noble + liboqs 10,000-round cross-validation |
-| SM3/SM4-GCM KAT | PASS | 3-platform CI (Ubuntu/macOS/Windows) |
-| TLA+ protocol verification | PASS | C2: 7 invariants + 1 liveness (`L_Reach`) / 26,115 distinct (133,891 generated) / EXIT 0; OPK: exploratory, not gated |
-| TVLA side-channel (software) | ⚠️ 3/9 PASS | N=5,000, \|t\|<4.5: keygen/encapsulate/decapsulate PASS; 6 non-core ops FAIL, argued non-exploitable — `evidence/tvla/tvla-mlkem-9ops-3pass-6fail.json` |
-| CodeQL | 0 errors | SSRF fixed with explicit URL protocol whitelist (commit 4785b92c); 182 open alerts being triaged |
-| Dependabot | 0 open | 40 historical alerts dismissed (all fixed/upgraded) |
-| ESLint (CI scope) | 0 errors | `packages/pqc-kem/src/ + test/ --max-warnings 0` green |
-| ESLint (full scripts/) | 0 errors, 106 warnings | Down from 112 errors + 239 warnings |
+| CI on `main` | 52/52 checks success | `commits/74f94370/check-runs` |
+| CodeQL | 0 open alerts | `code-scanning/alerts?state=open` |
+| Dependabot | 0 open alerts | `dependabot/alerts?state=open` |
+| Tracked `.tsr` files | 367 | `git ls-files "*.tsr"` |
+| Markdown under `docs/` | 278 | `git ls-files docs \| grep '\.md$'` |
+| Open issues | 26 | repository metadata |
+
+## Side-channel evidence
+
+The only timing TVLA run retained in the repository is `evidence/tvla/tvla-mlkem-9ops-3pass-6fail.json`: N=5,000, 2026-06-25, **3 of 9 operations below |t| = 4.5**, highest |t| = 64.17 (`decompress`). It measures the **ML-KEM-768 time-domain JavaScript module that was retired in #367** (2026-10-28); it is not a measurement of the shipped native backend, and it is not a claim that the platform is side-channel resistant.
+
+`evidence/tvla/tvla-9of9-summary.md` is an earlier interpretive summary (2026-06-04, different run and different |t| values) whose title reads as "9 of 9 passed"; the file now carries a deprecation banner. See also `evidence/tvla/README-rename-20261116.md` for why the JSON was renamed away from `9of9`.
+
+Production ML-KEM runs on the native backend (`/health` reports `mlkem.backend = native`); `docs/SIDE-CHANNEL-RISK.md` lists what is measured, what is not, and which countermeasures are absent.
 
 ## Known Limitations
 
-1. ~~Experimental component isolation~~ — ✅ **Resolved 2026-08-25**: compile-time isolation via `flags.VWZ = false` in `www/config.json`; VWZ/LookingGlass modules gated by runtime flags, no compile-time paths.
-2. **No third-party security audit** — All testing is self-performed. Highest-leverage improvement item.
-3. **FPGA physical side-channel** — Logic-only verification; no power/EM leakage testing. Planned Q4 2026.
-4. **JS BigInt non-constant-time** — SM2/ML-KEM use BigInt with timing side-channel risk. k-masking mitigates SPA but not fully.
+1. **No third-party security audit** — all testing is self-performed. Highest-leverage improvement item.
+2. **FPGA physical side-channel** — logic-only verification; no power or EM leakage measurement. The public-dataset probe in `research/tvla-public-baseline-20261207/` (outside this repository) only exercises the statistics, not this implementation.
+3. **JS BigInt non-constant-time** — SM2/ML-KEM reference paths use BigInt; k-masking mitigates SPA but is not a constant-time guarantee.
 
 See [docs/security-limitations.md](docs/security-limitations.md) for full disclosure.
-
-## CI Pipeline
-
-All jobs green on `main`:
-- `gm-crossval` — SM2/SM3/SM4-GCM KAT (3 platforms × Node 18/22)
-- `mlkem-kat` — ML-KEM-768 roundtrip + KAT (3 platforms)
-- `node-test` — keccak + fibemate unit tests (3 platforms)
-- `lint` — ESLint (pqc-kem/src + test, --max-warnings 0)
-- `docs-check` — markdownlint + link check
-- `bom-check` — BOM + encoding corruption check
 
 ## Documentation
 
 - [Security Limitations](docs/security-limitations.md)
+- [Side-Channel Risk Register](docs/SIDE-CHANNEL-RISK.md)
 - [Threat Model](docs/THREAT_MODEL.md)
 - [Risk Rectification](docs/risk-rectification.md)
 - [Design Decisions](docs/design-decisions.md)
