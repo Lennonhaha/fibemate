@@ -10,7 +10,7 @@ FIBEMATE is a post-quantum cryptography full-stack engineering demonstration and
 **Repository:** [github.com/Lennonhaha/fibemate](https://github.com/Lennonhaha/fibemate)
 **Current release:** v3.3.5 (tag `v3.3.5`, `CITATION.cff` 3.3.5)
 
-The served build still reports 3.3.4 until the next deploy: `package.json` and `VERSION.json` were left at 3.3.4 when the tag was cut, so `/health` and the release disagree. The version-alignment change and the deploy that follows it close that gap; until then, treat v3.3.5 as the release identifier and 3.3.4 as the served build.
+Version fields are aligned on 3.3.5 (`package.json`, `package-lock.json`, `VERSION.json`, SBOM and the site). The tag `v3.3.5` was cut before those fields were updated, so the tagged tree still says 3.3.4; the next deploy is what makes `/health` report 3.3.5.
 
 ## Verified state
 

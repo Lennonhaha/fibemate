@@ -43,6 +43,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the mtime-keyed cache served the previous manifest — which is exactly what the
   case asserts against. It now uses a monotonic counter. (#789)
 
+## [3.3.5] - 2026-12-03
+
+### Changed
+
+- **Version fields aligned with the tag.** The tag was cut on 2026-12-03 while
+  `package.json`, `package-lock.json`, `VERSION.json`, the SBOM and the site still
+  said 3.3.4; those fields now say 3.3.5, so `/health` can match the release on the
+  next deploy.
+
+### See also
+
+- `git log --oneline v3.3.4..v3.3.5` (60 commits: patrol digest binding, `tar`/`ws`
+  dependency overrides, IANA 4590 attribution correction, and the markdownlint
+  backlog burn-down). This entry is a pointer, not a curated summary: the tag
+  predates the version alignment recorded here.
 ## [3.3.4] - 2026-11-29
 
 > **Release cut, not yet deployed (2026-11-29).** This section was `Unreleased`

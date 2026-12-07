@@ -92,7 +92,7 @@ footer a:hover { text-decoration: underline; }
   <div class="badges" style="justify-content:center;margin-top:.5rem">
     <span class="badge green">FIPS 203</span>
     <span class="badge">NIST Post-Quantum</span>
-    <span class="badge green">v3.3.3</span>
+    <span class="badge green">v3.3.5</span>
   </div>
 </header>
 
@@ -216,7 +216,7 @@ async function init() {
     await import('./ml-kem-768.js?v=a0a042b6b442');
     MLKEM = window.MLKEM768;
     if (!MLKEM) throw new Error('bundle loaded but did not set window.MLKEM768');
-    st.textContent = `✅ Loaded · v3.3.3 · Q=${MLKEM.PUBLIC_KEY_BYTES ? 'OK' : 'PARTIAL'}`;
+    st.textContent = `✅ Loaded · v3.3.5 · Q=${MLKEM.PUBLIC_KEY_BYTES ? 'OK' : 'PARTIAL'}`;
     st.className = '';
 
     if (MLKEM.encapsulate && MLKEM.decapsulate) {
