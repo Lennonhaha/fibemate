@@ -47,6 +47,11 @@ jobs:
 
   # === TVLA summary validation ===
   tvla-summary:
+    # The retry step below calls the rerun API, which needs actions: write. Every
+    # other job keeps the workflow-level read-all.
+    permissions:
+      contents: read
+      actions: write
     # Opt-in only: TVLA_PROTOCOL=paired switches the harness to the paired design.
     # Unset (schedule, plain dispatch) keeps the interleaved v4.1 protocol.
     env:
@@ -161,6 +166,22 @@ jobs:
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # A host that reports a control group at |t| = 47.19 has told us nothing about
+      # the primitive, only about itself (run 48258659376, 2026-12-09: modMul control
+      # 47.19 while NTT read 13.39 in the same job). One automatic retry on a fresh VM
+      # separates "this machine was unusable" from "the measurement changed".
+      # A second red still fails the job, and the attempt number stays visible in the
+      # UI, so a green attempt 2 is never mistaken for a first-pass green.
+      - name: Retry the TVLA job once on failure
+        if: failure() && github.run_attempt == 1
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/rerun-failed-jobs" \
+            && echo 're-run queued as attempt 2' \
+            || echo 're-run request failed; leaving the job red'
 
   # === Performance regression ===
   perf-gate:
