@@ -273,6 +273,8 @@ function main() {
               t_max: r.tMax,
               control_max: r.controlMax,
               breaches: src.breaches === undefined ? null : src.breaches,
+              // Per-run diagnostics (#779) ride inside `runs`; nothing here is
+              // read by classify(): the verdict above already happened.
               runs: src.runs || null,
               status: r.status,
             };

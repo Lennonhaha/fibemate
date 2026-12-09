@@ -67,6 +67,7 @@ import {
   sampleInterleaved,
   samplePaired,
   trimmedPaired,
+  sampleDiagnostics,
 } from '../../../scripts/lib/tvla-stats.cjs';
 
 // Paired protocol (v5, opt-in while it is being validated on the runner): the
@@ -84,10 +85,12 @@ function measure(test) {
       const a = test.makeA();
       const b = test.makeB();
       samplePaired(a, b, Math.min(2000, SAMPLES), { offset: r }); // discarded warm pass
-      const signal = trimmedPaired(samplePaired(a, b, SAMPLES, { offset: r }).diffs);
+      const signalPairs = samplePaired(a, b, SAMPLES, { offset: r });
+      const signal = trimmedPaired(signalPairs.diffs);
       const c1 = test.makeA();
       const c2 = test.makeA();
-      const control = trimmedPaired(samplePaired(c1, c2, SAMPLES, { offset: r }).diffs);
+      const controlPairs = samplePaired(c1, c2, SAMPLES, { offset: r });
+      const control = trimmedPaired(controlPairs.diffs);
       runs.push({
         t: Number(signal.t.toFixed(4)),
         t_welch: Number(signal.t.toFixed(4)),
@@ -96,6 +99,11 @@ function measure(test) {
         delta_mean_ns: Number(Math.abs(signal.mean).toFixed(1)),
         mean_a_ns: null,
         mean_b_ns: null,
+        // Diagnostics only - classify() never reads these. See #779.
+        diag: {
+          signal_diffs: sampleDiagnostics(signalPairs.diffs),
+          control_diffs: sampleDiagnostics(controlPairs.diffs),
+        },
       });
       continue;
     }
@@ -116,6 +124,14 @@ function measure(test) {
       delta_mean_ns: Number(Math.abs(mean(groups.A) - mean(groups.B)).toFixed(1)),
       mean_a_ns: Number(mean(groups.A).toFixed(1)),
       mean_b_ns: Number(mean(groups.B).toFixed(1)),
+      // Diagnostics only - classify() never reads these. A red run keeps no raw
+      // samples, so this is what lets the next reader separate a burst from a
+      // location shift. See #779.
+      diag: {
+        a: sampleDiagnostics(groups.A),
+        b: sampleDiagnostics(groups.B),
+        ap: sampleDiagnostics(groups.Ap),
+      },
     });
   }
 

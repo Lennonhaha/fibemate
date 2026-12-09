@@ -198,6 +198,78 @@ function pairedT(diffs) {
   return { t: Math.abs(m) / (sd / Math.sqrt(n)), mean: m, sd, n };
 }
 
+/** Nearest-rank quantile. Sorts a copy, so the caller's order is untouched. */
+function quantile(s, p) {
+  if (!s.length) return NaN;
+  const sorted = [...s].sort((a, b) => a - b);
+  const rank = Math.ceil(Math.min(1, Math.max(0, p)) * sorted.length);
+  return sorted[Math.min(sorted.length - 1, Math.max(0, rank - 1))];
+}
+
+/**
+ * Lag-1 autocorrelation of a timing series.
+ *
+ * Non-zero means consecutive calls are not independent: a burst (GC pause,
+ * scheduler preemption, frequency change) spans several samples. Welch's t
+ * assumes independence, so this value is the evidence that n overstates the
+ * amount of information a run actually carries.
+ */
+function lag1Autocorr(x) {
+  if (x.length < 3) return 0;
+  const m = mean(x);
+  let num = 0;
+  let den = 0;
+  for (let i = 0; i < x.length; i += 1) {
+    den += (x[i] - m) ** 2;
+    if (i > 0) num += (x[i] - m) * (x[i - 1] - m);
+  }
+  return den === 0 ? 0 : num / den;
+}
+
+/**
+ * Effective sample size under an AR(1) assumption: n(1-r)/(1+r).
+ *
+ * FIRST-ORDER APPROXIMATION ONLY. Heavy-tailed or bursty samples violate the
+ * AR(1) model, and in that case this value OVERSTATES the usable sample count
+ * (it understates the uncertainty). Report it for comparison across runs; do
+ * not feed it into a verdict.
+ *
+ * Capped at n: under AR(1), negative correlation would report more effective
+ * samples than were measured, which is not a quantity a reader can use.
+ */
+function effectiveNAr1(n, rho) {
+  if (!Number.isFinite(rho) || n <= 0) return n;
+  const r = Math.min(0.999, Math.max(-0.999, rho));
+  return Math.min(n, Math.max(1, Math.round((n * (1 - r)) / (1 + r))));
+}
+
+/**
+ * Describe one sample: location, spread, tail shape and dependence.
+ *
+ * Why: a red gate report used to carry only t / t_max / control_max, so a
+ * later reader could not tell a burst (a few microsecond outliers) from a
+ * location shift. Issue #779 stayed open for exactly that reason - not for
+ * lack of analysis, but for lack of analysable input.
+ */
+function sampleDiagnostics(x) {
+  const m = median(x);
+  const round = (v, d = 2) => Number(v.toFixed(d));
+  const rho = lag1Autocorr(x);
+  return {
+    n: x.length,
+    median_ns: round(m),
+    mean_ns: round(mean(x)),
+    sd_ns: round(x.length > 1 ? Math.sqrt(variance(x)) : 0),
+    p95_ns: round(quantile(x, 0.95)),
+    p99_ns: round(quantile(x, 0.99)),
+    max_ns: round(Math.max(...x)),
+    count_gt_5x_median: x.filter((v) => v > 5 * m).length,
+    count_gt_1us: x.filter((v) => v > 1000).length,
+    lag1: round(rho, 3),
+    effective_n_ar1_estimate: effectiveNAr1(x.length, rho),
+  };
+}
+
 // ---------------------------------------------------------------- p-values
 // Two-sided p from Student's t, via the regularized incomplete beta function.
 // BH-FDR needs p-values, and "|t| looks big" is not a p-value.
@@ -317,6 +389,10 @@ module.exports = {
   welchT,
   trimBoth,
   trimmedWelch,
+  quantile,
+  lag1Autocorr,
+  effectiveNAr1,
+  sampleDiagnostics,
   ORDERS,
   CHUNK,
   sampleInterleaved,
