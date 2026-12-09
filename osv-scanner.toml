@@ -19,16 +19,46 @@ version = "7.5.24"
 vulnerability.ignore = true
 effectiveUntil = 2027-03-01
 reason = """
-tar 8 fixes these, and tar 8 cannot be used here. Same root cause as the
-GHSA-25mm-r35j-6hgm entry below, which stays as the record of the first day.
+Retained as history: nothing in this tree resolves tar 7.5.24 any more, so this
+entry cannot match and the scanner reports it as `unused overrides` (a warning,
+exit code 0 - not a failure).
+
+What changed after the text below was written: #835 (2026-12-02) hoisted tar to
+8.0.5 through a scoped override, `overrides["cmake-js"].tar = ^8.0.2`, and the
+nested 7.5.24 copy disappeared with it. package-lock.json and
+www/docs/sbom.cdx.json both resolve 8.0.5, which carries no advisories.
+
+Two sentences in the original note are false as of that change, and are
+corrected here rather than deleted, so the record shows what was believed:
+
+  - "tar 8 cannot be used here" - tar 8.0.5 is what this repository installs.
+  - "The override was reverted, not shipped" - the global override was
+    reverted; a scoped one shipped in #835.
+
+The measurement itself still holds, and still bites if that code path runs:
+tar 8.0.5 declares `extract` as `async (options, files) => ...`
+(dist/commonjs/extract.js, re-read 2026-12-09), so it returns a Promise, while
+cmake-js 8.0.0 does `const extractor = tar.extract(options)` followed by
+`gunzip.pipe(extractor)` (lib/downloader.js:86). Piping into a Promise throws
+`TypeError: dest.on is not a function`. That is `downloadTgz`, used when
+cmake-js fetches a runtime or headers. CI installs cmake from apt instead,
+@jazzer.js resolves prebuilt binaries, and nothing else calls cmake-js, which
+is why the tree stays green with the path broken.
+
+Open question, deliberately not decided here: keep 8.0.5 (no advisories, one
+dormant path broken) or restore 7.5.24 under cmake-js (working downloader, 22
+advisories that need this exception again).
+
+Original reasoning follows.
 
   * tar arrives through devDependency @jazzer.js/core -> @jazzer.js/fuzzer ->
     cmake-js 8.0.0, which declares tar ^7.5.6.
   * cmake-js uses the stream API: `const extractor = tar.extract(options)` then
     `gunzip.pipe(extractor)`. In tar 8, extract() returns a Promise, so the pipe
     throws `TypeError: dest.on is not a function`.
-  * Measured on 2026-12-02 with tar 8.0.5 through an npm override: the exact
-    cmake-js call shape fails. The override was reverted, not shipped.
+  * Measured on 2026-12-02 with tar 8.0.5 through a global npm override: the
+    exact cmake-js call shape fails. (The global override was reverted; the
+    scoped one that shipped in #835 is discussed above.)
 
 Disclosure timing, because it is the reason this entry exists in this form:
 a live OSV query on 2026-12-02 returned 17 advisories for tar 7.5.24, all fixed
@@ -65,16 +95,18 @@ Kept so the 2026-12-01 decision and its evidence do not disappear from the file
 when the mechanism changed.
 
 node-tar's UnpackSync can hang after a failing entry (CVE-2026-140252). The
-only fixed release is tar 8.0.0, and tar cannot be upgraded here:
+only fixed release is tar 8.0.0. This entry records the 2026-12-01 decision;
+the repository has since moved to tar 8.0.5 by way of #835, so the "cannot be
+upgraded" premise below is no longer true - see the override note above.
 
   * tar arrives through devDependency @jazzer.js/core -> @jazzer.js/fuzzer ->
     cmake-js 8.0.0, which declares tar ^7.5.6.
   * cmake-js uses the stream API: `const extractor = tar.extract(options)` then
     `gunzip.pipe(extractor)`. In tar 8, extract() returns a Promise, not a
     stream, so the pipe throws `TypeError: dest.on is not a function`.
-  * Measured on 2026-12-02 with tar 8.0.5 installed through an npm override: the
-    exact cmake-js call shape fails with that TypeError. The override was
-    reverted, not shipped.
+  * Measured on 2026-12-02 with tar 8.0.5 installed through a global npm
+    override: the exact cmake-js call shape fails with that TypeError. The
+    global override was reverted; a scoped one shipped later the same day.
   * 7.5.24 is the newest 7.x and is still inside the affected range.
 
 Impact while the exception lasts: a hostile tarball could hang a local or CI
