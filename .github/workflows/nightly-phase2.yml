@@ -59,11 +59,14 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - run: npm ci
       # Runs the timing test against this checkout with the #547 plan A protocol:
-      # three independent runs, a control group (same inputs twice) per run, and
-      # a single 4.5 threshold. The allowlist is empty since 2026-11-30: NTT,
-      # invNTT and modMul were rewritten branchless and now measure well under the
-      # threshold (docs/security-limitations.md 3.5). Any primitive above 4.5 in a
-      # majority of runs fails. A control group
+      # five independent runs at 20,000 samples per group, a control group (same
+      # inputs twice) per run, and a single 4.5 threshold. 5x20k replaces the old
+      # 3x5k budget because a single-run median moved from 0.25 to 4.61 on an
+      # unchanged commit (runs 48125438649/47897162262); the larger budget buys a
+      # steadier estimate, it does not assume the primitive leaks. The allowlist
+      # is empty since 2026-11-30: NTT, invNTT and modMul were rewritten branchless
+      # and measure well under the threshold (docs/security-limitations.md 3.5).
+      # Any primitive above 4.5 in a majority of runs fails. A control group
       # above 4.5 makes the gate exit 3 (INCONCLUSIVE) - deliberately red, because
       # an unmeasurable machine must not look like a pass.
       - name: TVLA live gate (current code)
@@ -71,7 +74,7 @@ jobs:
         run: |
           set -o pipefail
           node scripts/tvla-live-gate.cjs \
-            --runs=3 --samples=5000 \
+            --runs=5 --samples=20000 \
             --json-out="$RUNNER_TEMP/live-tvla.json" 2>&1 | tee "$RUNNER_TEMP/tvla-live.log"
 
       - name: TVLA summary check
