@@ -1,0 +1,54 @@
+# Retry the TVLA gate once on a fresh runner.
+#
+# The in-job version (#902) could never fire: rerun-failed-jobs rejects a run
+# that still has jobs in progress, and tvla-summary is never the last job to
+# finish (liboqs-cross / perf-gate / stm32-build run longer). The request came
+# back 403 "This workflow is already running" and attempt stayed 1
+# (run 48270391260, 2026-12-09).
+#
+# A workflow_run listener fires only after the whole Nightly-Full run is
+# completed, so the same API call is accepted. It fires at most once per run:
+# the condition requires run_attempt == 1, and the retry itself completes as
+# attempt 2.
+#
+# Known limitation: rerun-failed-jobs re-runs every failed job of that run, not
+# just tvla-summary. The step therefore only queues a retry when tvla-summary is
+# among the failed jobs; if another job also failed that night, it gets the same
+# second attempt. A green attempt 2 is still never a first-pass green.
+
+name: Nightly TVLA retry
+
+on:
+  workflow_run:
+    workflows: ["Nightly-Full"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Re-run failed jobs only when tvla-summary failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.conclusion == "failure") | .name] | join(",")')"
+          echo "failed jobs: ${failed:-<none>}"
+          case ",${failed}," in
+            *,tvla-summary,*) ;;
+            *) echo "tvla-summary did not fail; not retrying"; exit 0 ;;
+          esac
+          gh api -X POST "repos/${REPO}/actions/runs/${RUN_ID}/rerun-failed-jobs"
+          echo "re-run queued as attempt 2"
