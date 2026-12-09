@@ -623,3 +623,7 @@ evidence-report.json
 
 # Prebuilt FPGA bitstreams live in the fpga-bitstreams-v4 release, not the tree.
 fpga/releases/**/*.bit
+
+# Locally generated TVLA ruler fixtures (negative-test rulers for
+# scripts/lib/tvla-ruler.cjs). Regenerate them when the ruler contract changes.
+scripts/tvla/fixtures/
