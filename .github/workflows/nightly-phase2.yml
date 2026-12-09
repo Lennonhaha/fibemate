@@ -124,6 +124,22 @@ jobs:
             ${{ runner.temp }}/tvla-ruler-verdict.json
           if-no-files-found: warn
 
+      # The gate report carries the per-run diagnostics added in #900 (median_ns,
+      # sd_ns, lag1, effective_n_ar1_estimate, outlier counts). Until now only the
+      # ruler files were uploaded, so the diagnostics were computed and then thrown
+      # away with the runner: a red run could be seen but not read. Upload the
+      # report together with the gate log so the next red run is explained by its
+      # own numbers instead of by the runner's reputation.
+      - name: Upload gate evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tvla-gate
+          path: |
+            ${{ runner.temp }}/live-tvla.json
+            ${{ runner.temp }}/tvla-live.log
+          if-no-files-found: warn
+
       - name: Attribute - TVLA digest
         if: always()
         shell: bash
