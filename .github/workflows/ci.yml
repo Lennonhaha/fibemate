@@ -277,6 +277,7 @@ jobs:
         run: |
           node --test scripts/test-gen-sbom-purl.cjs
           node --test scripts/test-check-sbom-drift.cjs
+          node --test scripts/test-osv-scan-coverage.cjs
 
       - name: Generate SBOM
         run: node scripts/gen-sbom.js /tmp/sbom.cdx.json
