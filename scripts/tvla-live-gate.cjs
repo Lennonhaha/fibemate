@@ -122,9 +122,11 @@ function classify(report, opts) {
     const allowed = allow.has(test.name);
     let verdict;
 
-    if (status === 'inconclusive' || (controlMax !== null && controlMax > threshold)) {
+    if (status === 'inconclusive' || test.verdict_conflict === true || (controlMax !== null && controlMax > threshold)) {
       // An unmeasurable run is not a verdict, even for a documented leak: the
-      // report would be claiming evidence it does not have.
+      // report would be claiming evidence it does not have. `verdict_conflict`
+      // (#909) covers a harness that says pass/fail while its two statistics
+      // disagree - the gate must not resolve that in either direction.
       verdict = 'inconclusive';
       inconclusive.push(test.name);
     } else if (allowed) {
@@ -139,8 +141,11 @@ function classify(report, opts) {
     rows.push({
       name: test.name,
       t,
+      tWelch: Number.isFinite(Number(test.t_welch_median)) ? Number(test.t_welch_median) : null,
       tMax: Number.isFinite(Number(test.t_max)) ? Number(test.t_max) : null,
       controlMax,
+      conflict: test.verdict_conflict === true,
+      reason: typeof test.verdict_reason === 'string' ? test.verdict_reason : null,
       status: verdict,
     });
   }
@@ -203,7 +208,6 @@ function main() {
   console.log(`  protocol:  ${opts.runs} run(s), ${opts.samples} samples/group, control group A vs A'`);
   console.log(`  threshold: |t| > ${opts.threshold} fails in the majority of runs; a control above it is INCONCLUSIVE`);
   console.log(`  allowlist: ${opts.allow.length ? opts.allow.join(', ') : '(none)'}\n`);
-
   const run = runHarness(opts);
   if (!run.ok) {
     console.error(`  HARNESS FAILURE: ${run.reason}`);
@@ -215,6 +219,13 @@ function main() {
 
   const report = run.report;
   const verdict = classify(report, opts);
+
+  if (report.decision_statistic) {
+    const ref = (report.statistics && report.statistics.t_welch) || 'untrimmed Welch |t|';
+    console.log(
+      `  statistic: decision=${report.decision_statistic.field} (${report.decision_statistic.label}); reference=t_welch (${ref})\n`,
+    );
+  }
 
   for (const row of verdict.rows) {
     const text =
@@ -229,7 +240,9 @@ function main() {
               : 'OK';
     const max = row.tMax === null ? '' : `  max=${row.tMax.toFixed(2)}`;
     const ctrl = row.controlMax === null ? '' : `  ctrl=${row.controlMax.toFixed(2)}`;
-    console.log(`  ${text.padEnd(12)} ${row.name.padEnd(20)} median |t|= ${row.t.toFixed(2).padStart(7)}${max}${ctrl}`);
+    const welch = row.tWelch === null ? '' : `  welch=${row.tWelch.toFixed(2)}`;
+    console.log(`  ${text.padEnd(12)} ${row.name.padEnd(20)} median |t|= ${row.t.toFixed(2).padStart(7)}${welch}${max}${ctrl}`);
+    if (row.conflict && row.reason) console.log(`               reason: ${row.reason}`);
   }
 
   console.log(`\n  runs:      ${report.runs || opts.runs} (threshold ${report.threshold || opts.threshold})`);
@@ -259,6 +272,9 @@ function main() {
           // 4.5 threshold alone decided it; a ruler-gated verdict is a different
           // source and must not be confused with this one downstream.
           verdict_source: 'summary',
+          // #909: never leave the report ambiguous about which statistic decided.
+          decision_statistic: report.decision_statistic || null,
+          statistics: report.statistics || null,
           threshold: opts.threshold,
           runs: opts.runs,
           samples_per_group: opts.samples,
@@ -271,6 +287,11 @@ function main() {
               t: r.t,
               t_median: r.t,
               t_max: r.tMax,
+              t_welch_median: r.tWelch,
+              t_welch_breaches: src.t_welch_breaches === undefined ? null : src.t_welch_breaches,
+              verdict_conflict: r.conflict,
+              verdict_reason: r.reason,
+              statistic_disagreements: src.statistic_disagreements === undefined ? null : src.statistic_disagreements,
               control_max: r.controlMax,
               breaches: src.breaches === undefined ? null : src.breaches,
               // Per-run diagnostics (#779) ride inside `runs`; nothing here is

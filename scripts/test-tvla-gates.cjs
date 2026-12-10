@@ -192,6 +192,94 @@ const opts = { threshold: 4.5, allow: ['NTT'] };
   report('gate rejects the retired --fail-t=10 flag', r.code === 2 && /retired/.test(r.out), `exit=${r.code}`);
 }
 
+// --- verdict rule: two statistics, one verdict (#909) ----------------------
+// `t` is the trimmed Welch statistic and decides; `t_welch` is the untrimmed
+// reference. When their majority verdicts disagree the result must be
+// INCONCLUSIVE, because neither number can then be read as evidence.
+const { classifyRuns } = require('./lib/tvla-verdict.cjs');
+
+{
+  const v = classifyRuns({ tValues: [9.6, 16.6, 9.5], welchValues: [0.13, 1.72, 0.4], controlValues: [0.5, 0.4, 0.6], threshold: 4.5 });
+  report(
+    'verdict: trimmed fail + untrimmed pass is INCONCLUSIVE, not FAIL',
+    v.status === 'inconclusive' && v.verdict_conflict === true,
+    `status=${v.status} conflict=${v.verdict_conflict}`,
+  );
+  report(
+    'verdict: the conflict reason names both statistics',
+    typeof v.reason === 'string' && /t_welch/.test(v.reason) && /disagree/.test(v.reason),
+    `reason=${v.reason}`,
+  );
+}
+{
+  const v = classifyRuns({ tValues: [1, 1, 1], welchValues: [9, 9, 9], controlValues: [0.5, 0.5, 0.5], threshold: 4.5 });
+  report(
+    'verdict: untrimmed fail + trimmed pass is also INCONCLUSIVE',
+    v.status === 'inconclusive' && v.verdict_conflict === true,
+    `status=${v.status}`,
+  );
+}
+{
+  const v = classifyRuns({ tValues: [6, 6, 1], welchValues: [6, 6, 1], controlValues: [0.2, 0.3, 0.1], threshold: 4.5 });
+  report('verdict: both statistics agree on fail', v.status === 'fail' && v.verdict_conflict === false, `status=${v.status}`);
+}
+{
+  const v = classifyRuns({ tValues: [1, 2, 1], welchValues: [1, 2, 1], controlValues: [0.2, 0.2, 0.2], threshold: 4.5 });
+  report('verdict: both statistics agree on pass', v.status === 'pass' && v.verdict_conflict === false, `status=${v.status}`);
+}
+{
+  const v = classifyRuns({ tValues: [9, 9, 9], welchValues: [9, 9, 9], controlValues: [5.1, 0.2, 0.2], threshold: 4.5 });
+  report(
+    'verdict: a noisy control is INCONCLUSIVE even when both statistics fail',
+    v.status === 'inconclusive' && /control/.test(v.reason || ''),
+    `status=${v.status}`,
+  );
+}
+{
+  const v = classifyRuns({ tValues: [4.5, 4.5, 4.5], welchValues: [4.5, 4.5, 4.5], controlValues: [0.1], threshold: 4.5 });
+  report('verdict: exactly at the threshold is not a breach', v.status === 'pass' && v.breaches === 0, `status=${v.status}`);
+}
+
+// --- live gate: honor a conflict even if the harness marked fail -----------
+{
+  const v = classify(
+    { tests: [{ name: 'modMul (Barrett)', t: 9.6, status: 'fail', verdict_conflict: true, verdict_reason: 't=fail, t_welch=pass' }] },
+    { threshold: 4.5, allow: [] },
+  );
+  report('gate turns a reported statistic conflict into INCONCLUSIVE', v.exitCode === 3, `exit=${v.exitCode}`);
+}
+
+// --- harness report: labels and conflict flag are part of the schema --------
+{
+  const out = path.join(TMP, 'shape.json');
+  const res = spawnSync(
+    process.execPath,
+    [path.join(ROOT, 'packages', 'fml-dsa', 'test', 'tvla-timing.test.js'), '--runs=1', '--samples=100', `--json=${out}`],
+    { cwd: ROOT, encoding: 'utf8', timeout: 120_000 },
+  );
+  let j = null;
+  try {
+    j = JSON.parse(fs.readFileSync(out, 'utf8'));
+  } catch {
+    j = null;
+  }
+  report(
+    'harness report declares the decision statistic',
+    j !== null && j.decision_statistic && j.decision_statistic.field === 't' && /trimmed/.test(j.decision_statistic.label),
+    j === null ? `no report (exit ${res.status})` : `field=${j.decision_statistic && j.decision_statistic.field}`,
+  );
+  report(
+    'harness report labels trimmed and untrimmed statistics',
+    j !== null && /trimmed/.test(j.statistics.t) && /untrimmed/.test(j.statistics.t_welch),
+    j === null ? 'no report' : 'missing labels',
+  );
+  report(
+    'harness report carries a per-test conflict flag',
+    j !== null && j.tests.every((t) => typeof t.verdict_conflict === 'boolean'),
+    j === null ? 'no report' : 'flag missing',
+  );
+}
+
 // --- workflow: one sample budget for the target and its ruler -------------
 // #903: the gate asked for 20,000 samples/group while the ruler probe was a
 // literal 3,000. tvla-ruler-check.cjs requires the ruler to carry at least
