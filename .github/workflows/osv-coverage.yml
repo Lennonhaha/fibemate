@@ -12,8 +12,9 @@
 # workflow because a job cannot read its own run's log while the run is still in
 # progress; workflow_run fires after OSV-Scan has finished, when the log exists.
 #
-# workflow_dispatch exists so the gate can be pointed at a past run and shown to
-# bite, instead of waiting for the next push.
+# The scanned commit is untrusted (it can be a fork's head), so it is never
+# checked out. The SBOM is fetched as data through the contents API and parsed
+# as JSON; the only code that runs is from the default branch.
 
 name: OSV-Coverage
 
@@ -40,22 +41,43 @@ jobs:
       OSV_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
       OSV_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
+      # Trusted tree only: default branch, no ref override.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          # Audit the tree the scan actually saw, not whatever main is now.
-          ref: ${{ env.OSV_HEAD_SHA || github.sha }}
+
+      - name: Resolve the scanned commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -n "$OSV_RUN_ID"
+          if [ -z "${OSV_HEAD_SHA:-}" ]; then
+            OSV_HEAD_SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$OSV_RUN_ID" --jq .head_sha)
+            echo "OSV_HEAD_SHA=$OSV_HEAD_SHA" >> "$GITHUB_ENV"
+          fi
+          echo "run=$OSV_RUN_ID head=$OSV_HEAD_SHA"
 
       - name: Fetch the OSV-Scan log
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test -n "$OSV_RUN_ID"
           gh run view "$OSV_RUN_ID" --repo "$GITHUB_REPOSITORY" --log > "$RUNNER_TEMP/osv.log"
           echo "log lines: $(wc -l < "$RUNNER_TEMP/osv.log")"
 
+      # Data only. The scanned tree is untrusted, so nothing from it is executed.
+      - name: Fetch the SBOM that was scanned
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tree/www/docs"
+          gh api "repos/$GITHUB_REPOSITORY/contents/www/docs/sbom.cdx.json?ref=$OSV_HEAD_SHA" \
+            -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/tree/www/docs/sbom.cdx.json"
+          node -e "const j=require(process.env.RUNNER_TEMP+'/tree/www/docs/sbom.cdx.json');console.log('components='+j.components.length)"
+
       - name: Assert every component was scanned
-        run: node scripts/check-osv-scan-coverage.cjs "$RUNNER_TEMP/osv.log" www/docs/sbom.cdx.json
+        working-directory: ${{ runner.temp }}/tree
+        run: node "$GITHUB_WORKSPACE/scripts/check-osv-scan-coverage.cjs" "$RUNNER_TEMP/osv.log" www/docs/sbom.cdx.json
 
       - name: Attribute - OSV coverage
         if: always()
@@ -64,6 +86,6 @@ jobs:
             echo "### OSV - coverage"
             echo '```'
             echo "OSV-Scan run: $OSV_RUN_ID"
-            echo "tree: ${OSV_HEAD_SHA:-$GITHUB_SHA}"
+            echo "tree: ${OSV_HEAD_SHA:-unknown}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
