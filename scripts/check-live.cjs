@@ -87,6 +87,13 @@ const CITATIONS = [
     anchor: 'Engineering Verification of PQC: A Case Study',
   },
   {
+    id: 'preprint-gate-cannot-see',
+    url: 'https://doi.org/10.5281/zenodo.25044207',
+    token: '10.5281/zenodo.25044207',
+    identity: 'body',
+    anchor: 'Measuring What the Gate Cannot See',
+  },
+  {
     id: 'formalization-codebase',
     url: 'https://doi.org/10.5281/zenodo.23622795',
     token: '10.5281/zenodo.23622795',
