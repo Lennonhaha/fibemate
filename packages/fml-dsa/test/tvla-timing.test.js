@@ -30,6 +30,13 @@
 // magnitude-shifted. The v3 finding (both groups must be random enough that V8
 // cannot constant-fold) still applies.
 //
+// Why v4.2 (#909): the report carries two Welch statistics - `t` (trimmed,
+// decides) and `t_welch` (untrimmed, reference). They share the numerator and
+// differ only in the denominator, so at 20,000 samples a 0.2 ns shift can give
+// a large trimmed t while the untrimmed value sees nothing. Each is judged by
+// the same majority rule; if the two verdicts disagree the test is
+// INCONCLUSIVE, never FAIL.
+//
 // Usage:
 //   node packages/fml-dsa/test/tvla-timing.test.js
 //   node packages/fml-dsa/test/tvla-timing.test.js --json=report.json --runs=3 --samples=5000
@@ -69,6 +76,13 @@ import {
   trimmedPaired,
   sampleDiagnostics,
 } from '../../../scripts/lib/tvla-stats.cjs';
+
+// The verdict rule lives in scripts/lib/tvla-verdict.cjs (#909). `t` is the
+// trimmed statistic and decides; `t_welch` is the untrimmed reference. When the
+// two disagree on the verdict the result is INCONCLUSIVE, never FAIL: a gate
+// must not call a leak while its own two estimators point in opposite
+// directions.
+import { DECISION_STATISTIC, STATISTIC_LABELS, TRIM_FRACTION, classifyRuns } from '../../../scripts/lib/tvla-verdict.cjs';
 
 // Paired protocol (v5, opt-in while it is being validated on the runner): the
 // interleaved design removes block drift, but it still compares two independent
@@ -136,26 +150,25 @@ function measure(test) {
   }
 
   const tValues = runs.map((r) => r.t);
+  const welchValues = runs.map((r) => r.t_welch);
   const controlValues = runs.map((r) => r.control);
-  const breaches = tValues.filter((t) => t > THRESHOLD).length;
-  const needed = Math.floor(RUNS / 2) + 1;
-  const controlMax = Math.max(...controlValues);
-
-  let status;
-  if (controlMax > THRESHOLD) status = 'inconclusive';
-  else if (breaches >= needed) status = 'fail';
-  else status = 'pass';
+  const verdict = classifyRuns({ tValues, welchValues, controlValues, threshold: THRESHOLD });
 
   return {
     name: test.name,
     samples: SAMPLES * RUNS,
-    status,
+    status: verdict.status,
     t: Number(median(tValues).toFixed(4)),
     t_median: Number(median(tValues).toFixed(4)),
     t_max: Number(Math.max(...tValues).toFixed(4)),
-    t_welch_median: Number(median(runs.map((r) => r.t_welch)).toFixed(4)),
-    control_max: Number(controlMax.toFixed(4)),
-    breaches,
+    t_welch_median: Number(median(welchValues).toFixed(4)),
+    t_welch_max: Number(Math.max(...welchValues).toFixed(4)),
+    control_max: Number(verdict.control_max.toFixed(4)),
+    breaches: verdict.breaches,
+    t_welch_breaches: verdict.welch_breaches,
+    verdict_conflict: verdict.verdict_conflict,
+    verdict_reason: verdict.reason,
+    statistic_disagreements: verdict.disagreements,
     runs,
   };
 }
@@ -285,6 +298,8 @@ function label(status) {
 
 async function main() {
   console.log(`fml-dsa TVLA ${PAIRED ? 'v5 paired' : 'v4.1 interleaved'} - threshold |t| > ${THRESHOLD}, ${RUNS} run(s), ${SAMPLES} ${PAIRED ? 'pairs' : 'samples'}/group`);
+  console.log(`statistic: decision=${DECISION_STATISTIC} (${STATISTIC_LABELS.t}); reference=t_welch (${STATISTIC_LABELS.t_welch})`);
+  console.log('rule: if the two verdicts disagree the test is INCONCLUSIVE, never FAIL (#909)');
   console.log(`Node ${process.version} | platform=${process.platform} | Q=${Q} N=${N}\n`);
 
   const results = [nttTest(), modMulTest(), ctOpsTest(), invNttTest()].map(measure);
@@ -294,18 +309,21 @@ async function main() {
     for (let i = 0; i < r.runs.length; i++) {
       const run = r.runs[i];
       console.log(
-        `  run ${i + 1}: |t|=${String(run.t).padStart(7)}  welch=${String(run.t_welch).padStart(7)}  control|t|=${String(run.control).padStart(6)}  dmean=${run.delta_mean_ns}ns  trimmed=${run.dropped}`,
+        `  run ${i + 1}: |t|(trim)=${String(run.t).padStart(7)}  welch(raw)=${String(run.t_welch).padStart(7)}  control|t|=${String(run.control).padStart(6)}  dmean=${run.delta_mean_ns}ns  trimmed=${run.dropped}`,
       );
     }
     console.log(
-      `  => ${label(r.status)}  median=${r.t_median}  max=${r.t_max}  control_max=${r.control_max}  breaches=${r.breaches}/${r.runs.length}\n`,
+      `  => ${label(r.status)}  median=${r.t_median}  welch_median=${r.t_welch_median}  max=${r.t_max}  control_max=${r.control_max}  breaches=${r.breaches}/${r.runs.length}  welch_breaches=${r.t_welch_breaches}/${r.runs.length}`,
     );
+    if (r.verdict_conflict) console.log(`     CONFLICT: ${r.verdict_reason}`);
+    console.log('');
   }
 
   console.log(`${'='.repeat(64)}`);
   console.log('SUMMARY');
   for (const r of results) {
-    console.log(`  ${label(r.status)}  ${r.name.padEnd(20)} median |t|= ${String(r.t_median).padStart(7)}  max=${r.t_max}`);
+    const conflict = r.verdict_conflict ? '  CONFLICT(t vs t_welch)' : '';
+    console.log(`  ${label(r.status)}  ${r.name.padEnd(20)} median |t|= ${String(r.t_median).padStart(7)}  welch=${String(r.t_welch_median).padStart(7)}  max=${r.t_max}${conflict}`);
   }
 
   const failed = results.filter((r) => r.status === 'fail');
@@ -328,6 +346,15 @@ async function main() {
       threshold: THRESHOLD,
       runs: RUNS,
       samples_per_group: SAMPLES,
+      // Which number decides, and what each column actually is (#909). Consumer
+      // scripts must not treat `t_welch` as a synonym for `t`.
+      decision_statistic: {
+        field: DECISION_STATISTIC,
+        kind: 'trimmed-welch',
+        trim_fraction: TRIM_FRACTION,
+        label: STATISTIC_LABELS.t,
+      },
+      statistics: { t: STATISTIC_LABELS.t, t_welch: STATISTIC_LABELS.t_welch },
       tests: results.map((r) => ({
         name: r.name,
         samples: r.samples,
@@ -335,8 +362,13 @@ async function main() {
         t_median: r.t_median,
         t_max: r.t_max,
         t_welch_median: r.t_welch_median,
+        t_welch_max: r.t_welch_max,
         control_max: r.control_max,
         breaches: r.breaches,
+        t_welch_breaches: r.t_welch_breaches,
+        verdict_conflict: r.verdict_conflict,
+        verdict_reason: r.verdict_reason,
+        statistic_disagreements: r.statistic_disagreements,
         status: r.status,
         leak: r.status === 'fail',
         runs: r.runs,
