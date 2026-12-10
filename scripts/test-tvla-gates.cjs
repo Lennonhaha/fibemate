@@ -192,6 +192,50 @@ const opts = { threshold: 4.5, allow: ['NTT'] };
   report('gate rejects the retired --fail-t=10 flag', r.code === 2 && /retired/.test(r.out), `exit=${r.code}`);
 }
 
+// --- workflow: one sample budget for the target and its ruler -------------
+// #903: the gate asked for 20,000 samples/group while the ruler probe was a
+// literal 3,000. tvla-ruler-check.cjs requires the ruler to carry at least
+// half the target (max(500, ceil(0.5 * target))), so every ruler was rejected
+// as `ruler-samples(3000 < 10000)` and the verdict could never leave
+// INCONCLUSIVE. These assertions keep the two budgets derived from one value.
+{
+  const wfPath = path.join(ROOT, '.github', 'workflows', 'nightly-phase2.yml');
+  const wf = fs.readFileSync(wfPath, 'utf8');
+  const declaredMatch = wf.match(/^\s*TVLA_TARGET_SAMPLES:\s*'(\d+)'\s*$/m);
+  const declared = declaredMatch ? Number(declaredMatch[1]) : null;
+
+  report(
+    'workflow declares one TVLA_TARGET_SAMPLES budget',
+    declared !== null && declared > 0,
+    `declared=${declared}`,
+  );
+  report(
+    'workflow has no hardcoded probe sample budget (the #903 literal 3000)',
+    !/--samples\s*=\s*["']?3000\b/.test(wf),
+    'a fixed 3000 undercuts needSamples = ceil(0.5 * target)',
+  );
+  report(
+    'gate samples derive from TVLA_TARGET_SAMPLES',
+    /--samples\s*=\s*"\$\{TVLA_TARGET_SAMPLES\}"/.test(wf),
+    'expected --samples="${TVLA_TARGET_SAMPLES}"',
+  );
+  report(
+    'probe samples derive from TVLA_TARGET_SAMPLES (half, rounded up)',
+    /--samples\s*=\s*"\$\(\(\s*\(\s*TVLA_TARGET_SAMPLES\s*\+\s*1\s*\)\s*\/\s*2\s*\)\)"/.test(wf),
+    'expected --samples="$(( (TVLA_TARGET_SAMPLES + 1) / 2 ))"',
+  );
+  if (declared !== null) {
+    // Bash integer arithmetic: (n + 1) / 2 is ceil(n / 2) for positive n.
+    const probe = Math.floor((declared + 1) / 2);
+    const need = Math.max(500, Math.ceil(declared * 0.5));
+    report(
+      `derived probe budget (${probe}) satisfies the ruler floor (${need})`,
+      probe >= need,
+      `probe=${probe} need=${need}`,
+    );
+  }
+}
+
 try {
   fs.rmSync(TMP, { recursive: true, force: true });
 } catch {
