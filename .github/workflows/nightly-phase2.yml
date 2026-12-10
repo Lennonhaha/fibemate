@@ -57,6 +57,13 @@ jobs:
     # Unset (schedule, plain dispatch) keeps the interleaved v4.1 protocol.
     env:
       TVLA_PROTOCOL: ${{ inputs.paired && 'paired' || '' }}
+      # Single source of truth for the TVLA sample budget. The target and its
+      # ruler must derive from the same number: tvla-ruler-check.cjs marks a
+      # ruler invalid unless it carries at least half the target's per-group
+      # samples (needSamples = max(500, ceil(0.5 * target))). When the gate moved
+      # from 5k to 20k and the probe kept a literal 3000, every ruler failed
+      # `ruler-samples(3000 < 10000)` and could never leave INCONCLUSIVE (#903).
+      TVLA_TARGET_SAMPLES: '20000'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -80,7 +87,7 @@ jobs:
         run: |
           set -o pipefail
           node scripts/tvla-live-gate.cjs \
-            --runs=5 --samples=20000 \
+            --runs=5 --samples="${TVLA_TARGET_SAMPLES}" \
             --json-out="$RUNNER_TEMP/live-tvla.json" 2>&1 | tee "$RUNNER_TEMP/tvla-live.log"
 
       - name: TVLA summary check
@@ -101,7 +108,9 @@ jobs:
           set -o pipefail
           mode=interleaved
           if [ "${TVLA_PROTOCOL:-}" = "paired" ]; then mode=paired; fi
-          node scripts/tvla-probe.cjs --runs=2 --samples=3000 --mode="$mode" \
+          # The ruler must carry at least half of the target's per-group samples,
+          # rounded up. Deriving it here keeps the two from drifting apart again.
+          node scripts/tvla-probe.cjs --runs=2 --samples="$(( (TVLA_TARGET_SAMPLES + 1) / 2 ))" --mode="$mode" \
             --json-out="$RUNNER_TEMP/tvla-ruler.json" 2>&1 | tee "$RUNNER_TEMP/tvla-ruler.log"
 
       # Shadow phase: record what the ruler gate would say, do not act on it. The 4.5
