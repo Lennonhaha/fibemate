@@ -99,4 +99,14 @@ If you find a side-channel issue in this repository, open a security advisory
 rather than a public issue. What helps most is the shape of the experiment:
 device, sample count, input classes, statistic, and the traces or a hash of them.
 A claim without a reproduction command is treated as a hypothesis, including
-claims made by this document.
+claims made by this document
+
+ risk: public metadata carries private state
+
+| Field | Value |
+|---|---|
+| Source | ePrint 2026/3228, *On the (In)Security of Zero-Knowledge Quantized Inference* (Jiayi Xu et al.; title and authors checked at the ePrint page on 2026-12-11) |
+| Author-reported effect | Publishing quantization parameters (per-tensor scales and zero points) as public metadata raises transferred adversarial-example success from 48.5% to 70.2% against an image classifier, and jailbreak success from 11.5% to 44.6% against an LLM |
+| Status here | author claim, **not reproduced** in this repository; says nothing about any FIBEMATE component |
+| Why it is registered | same shape as our range-check argument: a value that is public *for verification* is also an input to the adversary's model of private state. Any future proof-of-inference or attestation path must state which values are public and what they reveal |
+| Numbering | requested as `T17`, but the T-series lives in `docs/research/falcon-sidechannel-threat-model.md` and currently ends at `T13`; no T number is claimed here, so that no dangling reference is created |
