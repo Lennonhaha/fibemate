@@ -525,6 +525,21 @@ jobs:
       - name: "Gate self-test - TVLA summary and live gate"
         run: node scripts/test-tvla-gates.cjs
 
+      # 2026-12-11: the v1.1 whitepaper was built with xelatex + monofont=Consolas.
+      # Every ASCII hyphen in a code span came out of the PDF as U+2010 (41 of them),
+      # so §9's commands became `‐‐fibemate` when pasted. The rendered page looked
+      # correct and every other check was green; only the extracted text showed it.
+      # The gate prints its shape check first and refuses to conclude on a PDF it
+      # cannot read.
+      - name: Ensure pdftotext
+        run: command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)
+
+      - name: Whitepaper PDF stays copyable
+        run: node scripts/check-pdf-copyable.cjs www/docs/fibemate-whitepaper-20261211.pdf
+
+      - name: "Gate self-test - copyable PDF (must be able to fail)"
+        run: node scripts/test-check-pdf-copyable.cjs
+
   # ─── UTF-8 BOM check (single platform) ──────────────
   # 注意：这个 job 叫 bom-check，但它查的是 BOM（字节序标记）、编码损坏与实验代码隔离，
   # 与 CycloneDX CBOM 无关。CBOM 的漂移与 schema 校验在下面的 `cbom` job 里。
