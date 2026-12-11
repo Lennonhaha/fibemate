@@ -127,7 +127,7 @@ console.log('TVLA gate self-test\n');
 }
 
 // --- live gate: classifier, #547 plan A protocol ---------------------------
-const { classify } = require('./tvla-live-gate.cjs');
+const { classify, explainInconclusive, formatInconclusive } = require('./tvla-live-gate.cjs');
 const opts = { threshold: 4.5, allow: ['NTT'] };
 
 {
@@ -247,6 +247,42 @@ const { classifyRuns } = require('./lib/tvla-verdict.cjs');
     { threshold: 4.5, allow: [] },
   );
   report('gate turns a reported statistic conflict into INCONCLUSIVE', v.exitCode === 3, `exit=${v.exitCode}`);
+}
+
+// --- the summary line must name the cause, not a generic one ---------------
+// The 2026-12-11 nightly reported modMul as "control group crossed 4.5" while
+// its control_max was 3.08; the real cause was t vs t_welch disagreement.
+{
+  const conflictRow = {
+    name: 'modMul (Barrett)',
+    conflict: true,
+    controlMax: 3.0841,
+    reason: 'decision statistics disagree: t=fail (5/5), t_welch=pass (0/5)',
+    status: 'inconclusive',
+  };
+  const line = explainInconclusive(conflictRow, 4.5);
+  report('conflict row names the statistics, not the control group',
+    /statistics disagree/.test(line) && !/control group crossed/.test(line), line);
+
+  const controlRow = { name: 'ctAdd+ctSub', conflict: false, controlMax: 94.0745, reason: null, status: 'inconclusive' };
+  const controlLine = explainInconclusive(controlRow, 4.5);
+  report('control row still says the control group crossed the threshold',
+    /control group crossed 4\.5/.test(controlLine), controlLine);
+
+  const rulerRow = { name: 'NTT', conflict: false, controlMax: 0.5, reason: 'k-unset', status: 'inconclusive' };
+  report('author-supplied reason is shown when nothing else applies',
+    /k-unset/.test(explainInconclusive(rulerRow, 4.5)), explainInconclusive(rulerRow, 4.5));
+
+  const bareRow = { name: 'invNTT', conflict: false, controlMax: null, reason: null, status: 'inconclusive' };
+  report('a bare inconclusive says so instead of inventing a cause',
+    /without a stated reason/.test(explainInconclusive(bareRow, 4.5)), explainInconclusive(bareRow, 4.5));
+
+  const report2 = formatInconclusive([conflictRow, controlRow, { name: 'NTT', status: 'ok', conflict: false, controlMax: 0.2, reason: null }], 4.5);
+  report('summary lists only inconclusive rows',
+    report2.length === 3 && !report2.join('\n').includes('invNTT'), report2.join(' | '));
+  report('summary keeps both causes distinct in one report',
+    /modMul \(Barrett\): statistics disagree/.test(report2.join('\n')) && /ctAdd\+ctSub: control group crossed/.test(report2.join('\n')),
+    report2.join(' | '));
 }
 
 // --- harness report: labels and conflict flag are part of the schema --------

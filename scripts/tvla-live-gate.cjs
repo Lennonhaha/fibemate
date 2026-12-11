@@ -163,6 +163,36 @@ function classify(report, opts) {
   return { exitCode, rows, unexpected, inconclusive, missing };
 }
 
+/**
+ * Name the actual cause of an INCONCLUSIVE row.
+ *
+ * The gate used to print "control group crossed 4.5" for every inconclusive
+ * primitive. After #909 that is wrong twice over: a statistic conflict
+ * (trimmed t fails, untrimmed t_welch passes) has a perfectly stable control,
+ * and a shadow ruler that cannot calibrate itself (reason "k-unset") is not
+ * host noise either. The verdict was right; the sentence sent the reader to
+ * the wrong subsystem.
+ */
+function explainInconclusive(row, threshold) {
+  const parts = [];
+  if (row.conflict) {
+    parts.push(`statistics disagree (t and t_welch fall on opposite sides of ${threshold})`);
+  }
+  if (row.controlMax !== null && row.controlMax > threshold) {
+    parts.push(`control group crossed ${threshold} (${row.controlMax})`);
+  }
+  if (parts.length === 0 && row.reason) parts.push(row.reason);
+  if (parts.length === 0) parts.push('reported inconclusive without a stated reason');
+  return `${row.name}: ${parts.join('; ')}`;
+}
+
+function formatInconclusive(rows, threshold) {
+  return [
+    '\nTVLA LIVE GATE: INCONCLUSIVE',
+    ...rows.filter((r) => r.status === 'inconclusive').map((r) => `  ${explainInconclusive(r, threshold)}`),
+  ];
+}
+
 function runHarness(opts) {
   const tmpReport = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tvla-live-')), 'report.json');
   const res = spawnSync(
@@ -319,8 +349,8 @@ function main() {
   }
 
   if (verdict.inconclusive.length > 0) {
-    console.error(`\nTVLA LIVE GATE: INCONCLUSIVE - control group crossed ${opts.threshold} for ${verdict.inconclusive.join(', ')}`);
-    console.error('  The machine was too noisy to judge. Re-run on a quieter host; do not treat this as a pass.');
+    for (const line of formatInconclusive(verdict.rows, opts.threshold)) console.error(line);
+    console.error('  INCONCLUSIVE is not a pass: fix the cause named above, then re-run.');
     return 3;
   }
 
@@ -328,6 +358,6 @@ function main() {
   return 0;
 }
 
-module.exports = { classify, parseArgs, DEFAULTS };
+module.exports = { classify, explainInconclusive, formatInconclusive, parseArgs, DEFAULTS };
 
 if (require.main === module) process.exit(main());
