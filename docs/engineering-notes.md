@@ -1104,3 +1104,35 @@ PR 里必须写清三件事：这次改了什么语义、**没有**证明什么�
 **正解**：这两页按 `reported (one run)` 表述；页面已经写了 “records one run rather than a byte-reproducible baseline”，§48 的构建结论按同一等级引用。要升级成 `verified`，另开一次独立环境复跑，把环境、版本、命令和结果一起落盘，再改文案。
 
 **同族**：§39（看不见对象却报通过）、§43（引用必须带参数）、§48（工具链假故障）。
+
+## 50. 门禁检查的对象，可能不是门禁以为的对象
+
+**怎么发生的（2026-12-11）**：PR #917 合并后立刻回读 merge commit，`Signed-off-by` 行数 = **0**。分支上每个 commit 都带 trailer，DCO 工作流是绿的，合并过程没有任何红色。原因是我用 `gh pr merge --subject … --body "…"` 传了一段新写的 body：squash 会整段重写 message，body 里没写 trailer，分支上的 trailer 就不被继承。main 受 ruleset 保护（禁 force-push），无法回改，只能记账。
+
+**同类三例**：
+
+1. DCO 工作流校验的是 `pull_request` 的 head commits；合并后落到 main 的是一个新的 squash commit。门禁检查的是「进门前的那份对象」。
+2. `vars.RELEASE_TRAIN_FROZEN` 从未设置：表达式恒 false，门禁一直在回答一个没人问的问题（见 §47）。
+3. `lintedFiles===0` 守卫写在脚本早退之后，永远不可达——守卫本身成了装饰。
+
+三条都是同一个结构：**门禁检查的对象，不是它以为的对象**。
+
+**判据**：
+
+- 任何门禁必须能说出三件事：① 它读哪个对象（哪个 ref、哪个 SHA、哪个字段）；② 该对象如何变成被检查的状态（谁写它、什么时候写）；③ 一次「必然触发」的注入运行记录（exit code / attempt / artifact 名），而不是「读 YAML 觉得对」。
+- 交付前回读**产物**，不是步骤状态：merge commit 读 `%B` 里的 trailer 行；deploy 读 `/health` 的 `served.commit`；artifact 读 `gh api .../artifacts` 的名字与可下载内容。
+- 由门禁保护的动作，其提交信息必须由机器生成：squash 的 body 取 `git log -1 --format=%B <head>`，不手写。手写 body 等于把「trailer 在不在」交给记性。
+
+**同族**：§39（看不见对象却报通过）、§46（判定只进 summary）、§47（冻结只是配置里的一个 false）、§49（reported ≠ verified）。
+
+## 51. FAIL 要分成「通道性失败」与「证据性失败」
+
+**怎么发生的（2026-12-11）**：部署 157003cd 后跑 `check-live.cjs`：4 PASS / 1 FAIL。唯一 FAIL 是 `live:citations` 里两条 github.com URL `UND_ERR_CONNECT_TIMEOUT`（`vwz-formalization`、`fibemate-core`），而同一台机器上 `gh api` 正常。被测对象没变，是取它的那条路断了。
+
+**判据**：
+
+- 对同一结论对象，换第二条独立通道再问一次（这里是 `gh api` vs 直连 HTTPS）。两条通道结论不同 → 记为**通道性失败**，不改结论、不重跑碰运气、不把 FAIL 洗成 PASS。
+- 日志里写清「哪条通道、测的哪个对象」，别只写 `FAIL`：`FAIL` 单独出现时，读的人无法区分「东西坏了」与「我看不见」。
+- 通道性失败可以带着进入下一次巡检，但必须出现在交接里；证据性失败必须当次处理。
+
+**同族**：§48（工具链假故障）、§50（门禁对象错位）。
