@@ -97,13 +97,16 @@ so they are labelled:
 | null | Label shuffle (r) | 6 permutations at n = 10,000 | `max abs(r) <= 0.0599` | `cpa-10k-20261212.json` |
 | noise fixture | Known-noise coordinate | the n = 2,000 top ten, re-measured at n = 10,000 | collapse to `abs(r) <= 0.04`, one sign flip | `cpa-persistence-20261212.json` |
 | drift | Static census | one reclassified or new hit | exit 1 naming the rule id | `scripts/audit-ct-paths.cjs` |
-| **missing** | **Positive control** | a fixture with a known real leak that the engine must detect | must fire | not built; required by #912 and by the `jit-sc` work |
+| control (built) | JIT positive control | `jit-sc/positive-control.cjs` in `fibemate-tools`: a deliberate secret-dependent loop count, next to a bit-independent instruction stream and an idle arm | leaky arm fires (`abs(t)` 26-28), both quiet arms stay inside the null (`abs(t) <= 0.87`) at n = 2,000 over three seeds | `fibemate-tools/jit-sc/README.md` |
 
-The first six only prove that the engine rejects things it should reject. **None
-of them proves that it can see a leak that is really there.** That is the open
-item, and it is the first thing the `jit-sc` positive control is meant to close.
-A negative result produced by an engine that has never been shown to detect a
-positive one is a weaker claim than it looks, and this file says so on purpose.
+The first six only prove that the engine rejects things it should reject. The
+JIT arm is the first control that proves it can **see** a leak that is really
+there, and it exists because the six were not enough. Two limits are recorded on
+purpose: it qualifies the harness for effects of roughly 4 us and larger at
+n = 2,000 (the detection floor below that has not been characterised), and it is
+a JavaScript branch, not a cache line, so it says nothing about Wasm, ML-KEM or
+hardware. It also does not supply the fixture #912 needs, which is a known leak
+that sits above a proposed effect floor and still fails the gate.
 
 ## 4. Non-claims
 
@@ -214,3 +217,4 @@ in §2; nothing here exceeds §4.
 |---|---|
 | 2026-12-12 | File created. C1-C4, C6-C8, C10-C12 recorded from existing evidence; C5 recorded as design-only; C9 opened as pending; §6 added after finding that `tvla-limitation.md` is outside version control |
 | 2026-12-12 | C9 completed: 10,000-trace sweep peaks at 0.0594, below the permutation null; every n=2,000 top coordinate collapses or flips sign. §2.1 added |
+| 2026-12-12 | §3 relabelled by control kind (artifact / null / noise fixture / drift / positive). The JIT positive control in `fibemate-tools/jit-sc` moves the last row from "missing" to "built", with its limits stated |
