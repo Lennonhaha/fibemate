@@ -104,7 +104,7 @@ that the gate reads it correctly.
 the timing harness itself, in nanoseconds, and run the gate against it at two
 magnitudes:
 
-- `3 x floor_p(n)` -> the gate must return `fail`. This is the control that
+- `3 x floor_p(n)` -> the gate must return `fail`. This is the control that issue
   #912 asks for: known to be above the floor, and it must still fail.
 - `0.5 x floor_p(n)` -> the gate must return `inconclusive (below effect floor)`.
 
@@ -131,10 +131,124 @@ the floor; pairing a trimmed t with an untrimmed floor moves both sides of the
 comparison silently. The gate should carry an identifier for the estimator and
 refuse to combine a floor computed under a different one.
 
-## 6. What this note does not do
+## 6. What this note does not do (as of the first commit)
 
 - It does not change any threshold, and it does not close #912.
-- It does not produce the harness-side delay injection; that is the next commit.
 - The worked numbers are from an EM/amplitude dataset, not from the CI runner.
   The formula transfers because it is unit-agnostic; the constants do not, and
   must not be copied into the runner gate.
+
+Sections 7 to 10 were added with the fixture. The delay injection that this
+section said was "the next commit" now exists and is described there.
+
+## 7. Finding: a floor derived from the same run makes the middle tier unreachable
+
+This is the part worth more than the fixture.
+
+If the floor is computed from the same sample as the verdict,
+
+    floor = z * se        and        t = delta / se
+
+so
+
+    |t| > z   <=>   delta > z * se   <=>   delta > floor
+
+The second tier ("significant, but the interval sits below the floor") is then
+empty: no sample can satisfy both conditions at once. A gate written that way
+looks correct, passes review, and has a branch that can never execute - the same
+pathology as #903 (a ruler whose required sample count can never be reached) and
+as #904 (a retry that can never fire).
+
+Two ways out, and only one of them is honest:
+
+1. Lower `z` for the magnitude test than for the significance test. This creates
+   the tier arithmetically but has no physical meaning: the two constants would
+   have to be tuned against each other.
+2. **Separate the sample sizes.** Calibrate the floor from a campaign at `n_cal`,
+   then judge at `n_run > n_cal`. The run resolves differences finer than the
+   floor it is compared against (`se_run = se_cal * sqrt(n_cal / n_run)`), so
+   "statistically detectable, physically below the floor" becomes a real,
+   reachable state.
+
+The fixture implements option 2 with `n_cal = 400` and `n_run = 4000`, a factor
+of 10 in variance or about 3.2 in standard error. The consequence for #912 is
+that the floor is **pinned per primitive per campaign**, not recomputed inside
+the run that it judges; a gate that recomputes it from the run it is judging has
+the middle tier permanently switched off.
+
+## 8. `delta_min`: the floor needs a physical lower bound
+
+`z * se_cal` is a statement about the measurement, and a quiet host can make it
+absurdly small. If the calibration run is quiet enough, `0.5 x floor` falls below
+the clock's own resolution, the injection cannot be delivered, and the middle tier
+becomes untestable in a way that looks like a shape failure.
+
+So the floor is
+
+    F_p = max(z * se_cal, delta_min)
+    delta_min = max(delta_min_declared, 2 * timer_granularity)
+
+with `delta_min_declared` defaulting to 25 ns and `timer_granularity` **measured**
+at startup rather than assumed. On the Windows development host the clock steps
+in 100 ns, so `delta_min` becomes 200 ns and the fixture reports the soft arm as
+`floor-below-resolvable` instead of pretending to measure a 100 ns difference.
+That is a conclusion about the host, printed as such, not a failure.
+
+## 9. The fixture, and why its two halves are graded differently
+
+`scripts/tvla-effect-floor-fixture.cjs` measures three arms as matched pairs,
+reusing `scripts/lib/tvla-stats.cjs` for `timeNS`, `pairedT` and `quantile` so the
+fixture and the gate cannot disagree about what `t` means. The injection is gated
+on a bit, so the measurement is genuinely key dependent and the third verdict is
+earned rather than asserted. Because the bits alternate, `diff_i` is in
+`{0, inj}`: the series is **bimodal**, its mean is `inj/2`, and its standard
+deviation is about `inj/2`, not the jitter. Every tolerance uses the measured sd
+of those differences; a tolerance derived from a calm-run standard error is
+smaller by more than an order of magnitude and would reject correct runs.
+
+The two halves are graded differently on purpose:
+
+- **Verdict and shape logic** (`--self-test`) is deterministic and keeps real
+exit codes (0 as expected, 1 verdict mismatch, 2 shape failure). Its cases include
+the negative control that matters: "above the floor, significant, no coherent
+model" must return `inconclusive`, not `fail`.
+- **Measurement arms** depend on the runner. They exit 0, write a JSON artifact,
+  and emit `::warning::` annotations. Nothing is silenced with
+  `continue-on-error`; the job simply is not in the required set, so a bad run is
+  visible without blocking an unrelated pull request.
+
+Splitting them this way is the point. Making the measurement exit non-zero buys
+nothing except a red X that reviewers learn to ignore; making the logic exit zero
+would be a gate that cannot fail. Only the deterministic half is allowed to
+enforce.
+
+One finding from building it: **open-loop injection under-delivers by roughly an
+order of magnitude.** The per-iteration cost measured on a 20,000-iteration block
+(17-29 ns) is the interpreted cost; the same loop in a warmed, optimized closure
+runs at about 1.3 ns per iteration. A calibration computed from the first number
+produced 42 ns of measured difference for a nominal 600 ns. The fixture therefore
+calibrates closed-loop: guess, measure the delivered mean, correct, repeat up to
+six times. This is also the cheapest possible demonstration of the rule that a
+constant which describes a JIT is not a constant.
+
+## 10. Why this runs as an observation, and what would promote it
+
+A new gate that is required before its own false-positive rate is known is how
+a project ends up with a permanent red check nobody reads. So:
+
+- `.github/workflows/tvla-effect-floor.yml` runs on `pull_request` and
+  `workflow_dispatch`, keeps the report for 90 days, and is **not** in the
+  required checks.
+- Promotion to required should be argued from the artifact, not from the design:
+  a few weeks of reports with the null arm passing, the hard arm failing, and the
+  soft arm either qualifying or explicitly reporting `floor-below-resolvable` on
+  every runner class in use.
+- If the null arm crosses `z` on a shared runner, that is information about the
+  runner, not a reason to widen the floor. The floor is calibrated, so the report
+  will already say which side of `delta_min` it landed on.
+
+Still not claimed: that the floor detects real leaks in this repository's
+primitives. The fixture proves the gate can be driven to all three verdicts by an
+injected delay. It does not prove that any primitive actually leaks, and the
+fourth column of §4 remains the only honest answer for the artifact measured so
+far.
