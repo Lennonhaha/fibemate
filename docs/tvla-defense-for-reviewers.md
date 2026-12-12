@@ -3,7 +3,10 @@
 ## For Peer Review Response (ML-KEM-768 Implementation)
 
 **Date**: 2026-06-04  
-**Status**: Draft (ready for peer review response)  
+**Status**: **Superseded on 2026-12-12.** The numbers below predate the paired
+protocol and cite `/opt/fibemate-full/tvla-experiment-*.json`, a tree that no
+longer serves traffic. Kept for the review thread it was written for, not as
+evidence. Current claims: `docs/research/sca-claims.md` (C1, C2, C3).
 **Related Paper**: [Paper Title]  
 **Experimental Data**: `/opt/fibemate-full/tvla-experiment-*.json`
 

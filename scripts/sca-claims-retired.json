@@ -1,0 +1,14 @@
+{
+  "_note": "Retired side-channel sentences. This file is the only place these strings may live, together with docs/research/sca-claims.md, where they appear as corrections. scripts/check-sca-claims.cjs excludes both files from its own scan; excluding anything else would weaken the check.",
+  "_why": "Each entry was true at some point and is now false, or was never true. They are matched literally and case-insensitively.",
+  "phrases": [
+    "不覆盖物理",
+    "未做 CPA",
+    "未做 DPA",
+    "未做侧信道",
+    "dpa/cpa has not been attempted",
+    "no cpa has been run",
+    "no cpa has been attempted",
+    "the dataset is a trained model"
+  ]
+}

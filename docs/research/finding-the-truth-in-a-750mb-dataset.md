@@ -2,6 +2,8 @@
 
 ## A case study on false positives and tampering in ML-KEM side-channel data
 
+Scope and limits: claims C6-C8 in `docs/research/sca-claims.md`.
+
 > Draft — for internal review. All numbers below were re-measured on the official Zenodo artifact; no key-recovery claim is made.
 
 ## Abstract

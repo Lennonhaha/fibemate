@@ -4,6 +4,8 @@
 **Data.** Zenodo record [18681117](https://zenodo.org/records/18681117), `ml-kem-512_unprotected.h5`, MD5 `27cfc748b69b2a6b12a94ca82f002995`. Public dataset; no physical acquisition was performed for this baseline.
 **Status.** Calibration of the analysis engine only. The acquisition pipeline is not calibrated here.
 
+Scope and limits: claims C7-C8 in `docs/research/sca-claims.md`.
+
 ## Positive capture
 
 The fixed-vs-random Welch t-test on the official artifact reproduces a stable group difference:
@@ -43,6 +45,20 @@ A label-permutation test answers the question the jitter histogram only gestures
 - observed 17.91 exceeds every permutation; `p = 1/201`, the resolution limit of 200 permutations
 
 So the peak is not a plausible draw from the no-difference null: it is more than four times the largest value seen under label shuffling.
+
+## Scaling check at 10,000 traces
+
+The same 4,896-model sweep at n = 10,000 (`cpa-10k-20261212.json`) is the
+discriminating test for the CPA null:
+
+- observed `max |r| = 0.0594` (`mont2:uhat1.c188`, sample 8014)
+- analytic null 0.0612; six-permutation null median 0.0570, maximum 0.0599
+- the value at the n = 2,000 top coordinates collapses to `|r| <= 0.04`, one of
+them with a sign flip (`cpa-persistence-20261212.json`)
+
+A real effect of size 0.13 would have stayed at 0.13 and cleared the 0.061 null
+by a factor of two. Instead the statistic scales as `1/sqrt(n)`, which is what
+the null does. See claim C9.
 
 ## What this establishes, and what it does not
 

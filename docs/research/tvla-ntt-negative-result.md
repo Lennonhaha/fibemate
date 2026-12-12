@@ -4,6 +4,8 @@ Status: **NEGATIVE RESULT - no evidence of value dependence; the case as written
 does not measure what it claims to measure.**
 Draft: 2026-12-01. Author: FIBEMATE. Supersedes nothing; this is an addendum to T12.
 
+Scope and limits: claim C3 in `docs/research/sca-claims.md`.
+
 ## 0. Scope and naming
 
 This addendum is filed under the T12 workstream because it answers the same
