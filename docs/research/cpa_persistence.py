@@ -11,8 +11,10 @@ import numpy as np
 
 H5 = r"D:\FIBEMATE\_data\mlkem-sca\ml-kem-512_unprotected.h5"
 S = np.load(r"D:\FIBEMATE\_data\mlkem-sca\_signals-10k.npy")
-NAMES = json.load(open(r"D:\FIBEMATE\_data\mlkem-sca\_signals-10k-names.json", encoding="utf-8"))
-OLD = json.load(open(r"D:\FIBEMATE\_data\mlkem-sca\cpa-models-v2-20261212.json", encoding="utf-8"))
+with open(r"D:\FIBEMATE\_data\mlkem-sca\_signals-10k-names.json", encoding="utf-8") as fh:
+    NAMES = json.load(fh)
+with open(r"D:\FIBEMATE\_data\mlkem-sca\cpa-models-v2-20261212.json", encoding="utf-8") as fh:
+    OLD = json.load(fh)
 
 N = 10000
 idx = {n: i for i, n in enumerate(NAMES)}
