@@ -1,0 +1,64 @@
+# Observation, not a gate: does the effect floor separate noise from a leak?
+#
+# Issue #912 proposes that a timing difference must clear a magnitude floor as
+# well as a significance threshold, and that a difference above the floor still
+# needs a coherent key-dependent model before anybody calls it a leak. Issuing
+# that as a required check before its own false-positive rate is known is how a
+# ruler ends up permanently inconclusive (#903) or a retry path ends up never
+# reachable (#904).
+#
+# So this workflow is deliberately NOT in the required checks, and it is
+# deliberately not silenced with continue-on-error: when something is wrong it
+# should look wrong. The two halves are split because they fail for different
+# reasons:
+#
+#   - self-test  asserts the verdict and shape logic with synthetic numbers. It
+#                is deterministic and must be green. A red here is a real bug.
+#   - measurement measures a real runner. Runner noise belongs in an artifact
+#                and a ::warning:: annotation, not in a red X that people learn
+#                to ignore. The script exits 0 in this mode by design.
+#
+# The artifact is what makes this worth running: after a few weeks of reports,
+# the floor's own false-positive rate is a measured number instead of a hope,
+# and then - and only then - the job can be argued into the required set.
+name: tvla-effect-floor
+
+permissions: read-all
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: tvla-effect-floor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  effect-floor:
+    name: effect floor (observation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      # Deterministic. Real exit codes: 0 pass / 1 verdict mismatch / 2 shape.
+      - name: Verdict and shape logic (self-test)
+        run: node scripts/tvla-effect-floor-fixture.cjs --self-test
+
+      # Noise-tolerant. Always exits 0; failures surface as ::warning:: lines and
+      # in the JSON below.
+      - name: Measure null, soft and hard arms
+        run: node scripts/tvla-effect-floor-fixture.cjs --json-out=effect-floor.json
+
+      - name: Upload the measurement report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: effect-floor-report
+          path: effect-floor.json
+          if-no-files-found: warn
+          retention-days: 90
