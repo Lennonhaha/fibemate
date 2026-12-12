@@ -257,3 +257,20 @@ primitives. The fixture proves the gate can be driven to all three verdicts by a
 injected delay. It does not prove that any primitive actually leaks, and the
 fourth column of §4 remains the only honest answer for the artifact measured so
 far.
+
+### First measured run on a GitHub runner
+
+Run `49007479255`, ubuntu-latest, n_cal = 400, n_run = 4000, floor 238.5 ns from
+the calibration standard error (not clamped):
+
+| arm | target | delivered | t | CI low | model r | verdict |
+|---|---:|---:|---:|---:|---:|---|
+| null | 0 | 4.7 | 0.29 | 0 | 0.011 | pass |
+| soft | 119.2 | 126.0 | 25.16 | 117.5 | 0.396 | inconclusive (below effect floor) |
+| hard | 715.4 | 762.9 | 16.62 | 696.5 | 0.262 | fail |
+
+The soft arm is the one that matters: it is 25 standard errors from zero and
+still lands below the floor, which is precisely the state the two-tier model
+cannot express. Note that its `model_r` (0.396) is above the null (0.071) and
+irrelevant - the floor test runs first, and "correlated with a model" is not a
+reason to call a difference physically meaningful.
