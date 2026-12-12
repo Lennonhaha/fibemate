@@ -137,3 +137,71 @@ or it silently treats five unscanned repos as clean.
    been executed is F1 by construction.
 3. If it asserts a denominator (files, vectors, devices, sessions), assert the denominator is non-zero.
 4. If it can be satisfied by a fallback path, assert the primary path explicitly.
+
+## Gate audit: declared field or side effect
+
+A green check can mean two different things: the gate recomputed something independently, or it read
+a `pass: true` written by the checked party. This audit classifies each check by its input sources.
+It does **not** change thresholds, skip checks, or relax assertions.
+
+**Declared field**: text produced or filled in by the checked party — a manifest flag, README number,
+commit trailer, PR body, badge, or an `enabled: true` in config.
+
+**Side effect**: a behavioural residue or an independent recomputation — working-tree state, artifact
+sha256, real exit code, endpoint response, `git log`/`blame`, or a value computed by a second party.
+
+### Test A: input inventory
+
+For each check, list every input it reads and classify it. If every input is declared, the check is
+**S0**. If at least one input is a side effect, run Test B.
+
+### Test B: declared-reality contradiction
+
+Make the behaviour actually fail while the declaration stays green (break an assertion, keep
+`pass: true` / keep the badge green), then run the gate.
+
+| Result | Reading |
+|---|---|
+| Gate goes red | At least one side-effect input exists; S2 at minimum |
+| Gate stays green | The check is reading declarations only; S0/S1 |
+
+Deleting the declaration is not a valid test: a missing-field error measures presence, not
+side-effect coverage. Test A and Test B must agree; if B goes red but A found no side-effect input,
+an input source was missed.
+
+### Grades
+
+| Grade | Definition | Score | Disposition |
+|---|---|---|---|
+| **S0** | All inputs declared, no independent evidence | 0 | Mark declared-only; not counted as a hard gate. Compliance-required items stay, marked declared-necessary. |
+| **S1** | Declared, but anchored (SHA + command + timestamp), still self-reported | 1 | Advisory; add a side-effect input with a deadline. |
+| **S2** | At least one side-effect input and Test B goes red, but no injected-defect control yet | 2 | Hard-gate candidate; add a negative control within one sprint. |
+| **S3** | S2 plus a negative control that has been shown to go red | 3 | Hard gate. |
+
+Aggregates use only these formulas: side-effect coverage = (S2+S3) / total; declared share =
+(S0+S1) / total; negative-control pass rate = S3 / (S2+S3). Do not invent a 0–100 score.
+
+### Columns to add to the audit table
+
+`declared_or_side_effect` | `input_sources` | `test_b_result` | `S` | `new_disposition`
+
+Verified examples from this repository:
+
+| Check | Grade | Why |
+|---|---|---|
+| integrity baseline (#858) | S0 | Read the baseline file itself; when the baseline no longer matched, the check rewrote it instead of failing. |
+| sbom purl (#820) | S0 | Read a text purl list; an invalid purl was accepted, so OSV-Scan silently skipped the package. |
+| TVLA attribution (#910/#914) | S0 | Read summary counts; row-level misattribution was invisible. |
+| unit tests / `evidence-immutable` | S3 | Real exit code, or a synthetic edit that the gate is shown to reject. |
+| DCO trailer / PR body gate | S0 (declared-necessary) | Compliance declarations cannot be disproved by a side effect; keep them, but do not count them as hard gates. |
+
+### Red lines
+
+- Do not count S0/S1 as hard gates.
+- An agent may **propose** deeper sampling; it may not decide to skip a check or weaken an assertion.
+  Assertion changes require a human signature.
+- Do not raise side-effect coverage by deleting declared-only checks that compliance requires.
+- The GPT-6.3 tennis demo is a vendor showcase, and public review found its final-ball landing was
+  traced outside the line when the ball was in. Use it only as an analogy for reconstructing an
+  unobserved quantity from side effects. It is not evidence of model capability, and it is not
+  evidence that AI can recover cryptographic keys.
