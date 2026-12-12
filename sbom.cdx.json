@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:aa46851f-4e05-558b-7575-516ea62ef229",
+  "serialNumber": "urn:uuid:43a28f37-6c09-5699-5d9f-e03ab0336511",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -128,10 +128,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "@alicloud/dysmsapi20170525@4.6.0",
+      "bom-ref": "@alicloud/dysmsapi20170525@5.1.0",
       "name": "@alicloud/dysmsapi20170525",
-      "version": "4.6.0",
-      "purl": "pkg:npm/%40alicloud/dysmsapi20170525@4.6.0",
+      "version": "5.1.0",
+      "purl": "pkg:npm/%40alicloud/dysmsapi20170525@5.1.0",
       "licenses": [
         {
           "license": {
@@ -156,10 +156,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "@alicloud/gateway-pop@0.0.6",
+      "bom-ref": "@alicloud/gateway-pop@0.0.8",
       "name": "@alicloud/gateway-pop",
-      "version": "0.0.6",
-      "purl": "pkg:npm/%40alicloud/gateway-pop@0.0.6",
+      "version": "0.0.8",
+      "purl": "pkg:npm/%40alicloud/gateway-pop@0.0.8",
       "licenses": [
         {
           "license": {
@@ -198,10 +198,24 @@
     },
     {
       "type": "library",
-      "bom-ref": "@alicloud/openapi-core@1.0.8",
+      "bom-ref": "@alicloud/openapi-core@1.0.10",
       "name": "@alicloud/openapi-core",
-      "version": "1.0.8",
-      "purl": "pkg:npm/%40alicloud/openapi-core@1.0.8",
+      "version": "1.0.10",
+      "purl": "pkg:npm/%40alicloud/openapi-core@1.0.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "@alicloud/gateway-pop@0.0.6",
+      "name": "@alicloud/gateway-pop",
+      "version": "0.0.6",
+      "purl": "pkg:npm/%40alicloud/gateway-pop@0.0.6",
       "licenses": [
         {
           "license": {
@@ -506,10 +520,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "@darabonba/typescript@1.0.5",
+      "bom-ref": "@darabonba/typescript@1.0.7",
       "name": "@darabonba/typescript",
-      "version": "1.0.5",
-      "purl": "pkg:npm/%40darabonba/typescript@1.0.5",
+      "version": "1.0.7",
+      "purl": "pkg:npm/%40darabonba/typescript@1.0.7",
       "licenses": [
         {
           "license": {
@@ -926,20 +940,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "@noble/ciphers@2.4.0",
-      "name": "@noble/ciphers",
-      "version": "2.4.0",
-      "purl": "pkg:npm/%40noble/ciphers@2.4.0",
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "@noble/curves@2.2.0",
       "name": "@noble/curves",
       "version": "2.2.0",
@@ -968,10 +968,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "@noble/hashes@2.4.0",
+      "bom-ref": "@noble/hashes@2.5.0",
       "name": "@noble/hashes",
-      "version": "2.4.0",
-      "purl": "pkg:npm/%40noble/hashes@2.4.0",
+      "version": "2.5.0",
+      "purl": "pkg:npm/%40noble/hashes@2.5.0",
       "licenses": [
         {
           "license": {
@@ -982,10 +982,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "@noble/post-quantum@0.7.1",
+      "bom-ref": "@noble/post-quantum@0.8.0",
       "name": "@noble/post-quantum",
-      "version": "0.7.1",
-      "purl": "pkg:npm/%40noble/post-quantum@0.7.1",
+      "version": "0.8.0",
+      "purl": "pkg:npm/%40noble/post-quantum@0.8.0",
       "licenses": [
         {
           "license": {
@@ -996,24 +996,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "@noble/curves@2.4.0",
+      "bom-ref": "@noble/curves@2.5.0",
       "name": "@noble/curves",
-      "version": "2.4.0",
-      "purl": "pkg:npm/%40noble/curves@2.4.0",
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "@tootallnate/once@2.0.1",
-      "name": "@tootallnate/once",
-      "version": "2.0.1",
-      "purl": "pkg:npm/%40tootallnate/once@2.0.1",
+      "version": "2.5.0",
+      "purl": "pkg:npm/%40noble/curves@2.5.0",
       "licenses": [
         {
           "license": {
@@ -2368,10 +2354,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "helmet@8.3.0",
+      "bom-ref": "helmet@8.3.1",
       "name": "helmet",
-      "version": "8.3.0",
-      "purl": "pkg:npm/helmet@8.3.0",
+      "version": "8.3.1",
+      "purl": "pkg:npm/helmet@8.3.1",
       "licenses": [
         {
           "license": {
@@ -2400,20 +2386,6 @@
       "name": "http-errors",
       "version": "2.0.1",
       "purl": "pkg:npm/http-errors@2.0.1",
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "http-proxy-agent@5.0.0",
-      "name": "http-proxy-agent",
-      "version": "5.0.0",
-      "purl": "pkg:npm/http-proxy-agent@5.0.0",
       "licenses": [
         {
           "license": {
@@ -3950,10 +3922,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "socks@2.8.9",
+      "bom-ref": "socks@2.8.11",
       "name": "socks",
-      "version": "2.8.9",
-      "purl": "pkg:npm/socks@2.8.9",
+      "version": "2.8.11",
+      "purl": "pkg:npm/socks@2.8.11",
       "licenses": [
         {
           "license": {
