@@ -218,3 +218,30 @@ in §2; nothing here exceeds §4.
 | 2026-12-12 | File created. C1-C4, C6-C8, C10-C12 recorded from existing evidence; C5 recorded as design-only; C9 opened as pending; §6 added after finding that `tvla-limitation.md` is outside version control |
 | 2026-12-12 | C9 completed: 10,000-trace sweep peaks at 0.0594, below the permutation null; every n=2,000 top coordinate collapses or flips sign. §2.1 added |
 | 2026-12-12 | §3 relabelled by control kind (artifact / null / noise fixture / drift / positive). The JIT positive control in `fibemate-tools/jit-sc` moves the last row from "missing" to "built", with its limits stated |
+| 2026-12-12 | The retired-sentence gate was found to flag itself: clean before commit, 9 hits after, because an untracked file is invisible to `git ls-files`. Phrase list moved to `scripts/sca-claims-retired.json`; two paths excluded by exact name only |
+| 2026-12-12 | The engine rejected its own first specificity fixture: `balanced` fired at t = 2.98 from a real 180 ns loop-structure difference. Fixture rewritten with one loop body; see §9.1 |
+
+### 9.1 Two controls that failed on their first run
+
+Both are kept because the failure is the evidence that the check works.
+
+**The gate scanned its own source.** `check-sca-claims.cjs` reported `clean`
+when run before `git add`, then 9 hits immediately after, all of them its own
+phrase table and its own self-test fixture. An untracked file is not in
+`git ls-files`, so a scanner built on that set is blind to anything not yet
+staged. "Passed locally" and "will pass in CI" are different claims, and only
+the second one is worth writing down. Fix: the literals live in
+`scripts/sca-claims-retired.json`, exactly two paths are excluded (the registry
+and that file), and the self-test fixture is assembled from the loaded list so
+that the script contains no retired sentence itself. A checker that contains
+what it forbids will always either flag itself or be excluded too broadly.
+
+**The engine caught an unbalanced fixture.** The first `balanced` arm split its
+work as `work(U + extra) + work(U - extra)`: 300 iterations either way, on paper
+identical. It fired at `t = 2.98` against a null p99 of 2.34. That was not a
+false positive. One long loop plus one zero-iteration loop does not cost the
+same as two medium loops; the gap was about 180 ns and it was reproducible. The
+arm now has a single loop body and selects its result arithmetically, giving
+`abs(t) <= 0.87` across three seeds. A specificity fixture that has never been
+rejected by the engine has not been shown to be specific, and an engine that has
+never rejected anything has not been shown to work.
