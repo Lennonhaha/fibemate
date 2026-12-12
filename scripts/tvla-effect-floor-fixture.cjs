@@ -100,17 +100,41 @@ function spin(iters) {
   SINK.v = x;
 }
 
-/** Smallest positive step the platform clock reports, in ns. */
-function timerGranularity() {
-  let min = Infinity;
-  for (let i = 0; i < 2000; i += 1) {
-    const a = process.hrtime.bigint();
-    let b = process.hrtime.bigint();
-    while (b === a) b = process.hrtime.bigint();
-    const d = Number(b - a);
-    if (d > 0 && d < min) min = d;
+function gcd(a, b) {
+  let x = a;
+  let y = b;
+  while (y) {
+    const t = x % y;
+    x = y;
+    y = t;
   }
-  return Number.isFinite(min) ? min : 1;
+  return x;
+}
+
+/**
+ * Smallest step the platform clock reports, in ns.
+ *
+ * Not measured as the minimum positive delta between two back-to-back reads:
+ * that number is dominated by the cost of the two hrtime calls themselves once
+ * the real tick is finer than the call overhead. A Linux runner reports a 60 ns
+ * "granularity" that way, which is the overhead, not the clock, and it inflates
+ * delta_min enough to make the soft arm unmeasurable.
+ *
+ * Instead, time loops of varying small lengths and take the GCD of the deltas.
+ * Jitter around a coarse tick is itself a multiple of the tick, so the GCD
+ * recovers the tick; on a fine-grained clock it collapses to 1, which is the
+ * honest answer there.
+ */
+function timerGranularity() {
+  let g = 0;
+  for (let i = 0; i < 600 && g !== 1; i += 1) {
+    const k = 5 + (i % 37);
+    const t0 = process.hrtime.bigint();
+    spin(k);
+    const d = Number(process.hrtime.bigint() - t0);
+    if (d > 0) g = gcd(g, d);
+  }
+  return g > 0 ? g : 1;
 }
 
 /**
@@ -492,6 +516,10 @@ function runSelfTest() {
   // Floor must clamp to delta_min when the calibration run is quieter than it.
   const quiet = { se: 0.1 };
   add('floor clamps to delta_min on a quiet host', Math.max(4.5 * quiet.se, 25), 25);
+
+  // The quantum estimator: GCD of deltas that are all multiples of 100 recovers
+  // 100, even though every individual reading is noisy.
+  add('gcd recovers a coarse tick', [100, 300, 200, 500].reduce((a, b) => gcd(a, b), 0), 100);
 
   let failed = 0;
   console.log('SELF-TEST: verdict and shape logic');

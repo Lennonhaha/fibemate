@@ -189,10 +189,15 @@ So the floor is
     delta_min = max(delta_min_declared, 2 * timer_granularity)
 
 with `delta_min_declared` defaulting to 25 ns and `timer_granularity` **measured**
-at startup rather than assumed. On the Windows development host the clock steps
-in 100 ns, so `delta_min` becomes 200 ns and the fixture reports the soft arm as
-`floor-below-resolvable` instead of pretending to measure a 100 ns difference.
-That is a conclusion about the host, printed as such, not a failure.
+at startup rather than assumed. The quantum is estimated as the GCD of deltas
+from loops of varying small lengths, not as the smallest positive delta between
+two consecutive `hrtime` reads: once the real tick is finer than the cost of the
+two calls, that minimum reports the overhead (a Linux runner answers 60 ns) and
+inflates the floor until the soft arm cannot be measured at all. On the Windows
+development host the clock steps in 100 ns, so `delta_min` becomes 200 ns and the
+fixture reports the soft arm as `floor-below-resolvable` instead of pretending to
+measure a 100 ns difference. That is a conclusion about the host, printed as
+such, not a failure.
 
 ## 9. The fixture, and why its two halves are graded differently
 
