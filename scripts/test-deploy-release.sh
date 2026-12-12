@@ -339,15 +339,31 @@ check "non-interactive hardening disables prompts, helpers, ssh passwords and np
 # hardening in place the same request is answered by /bin/false within a couple of
 # seconds, which is the difference between a red job that names a cause and a job that
 # burns its timeout.
-AUTH_PORT=$(( (RANDOM % 20000) + 30000 ))
+# The port must come from the kernel. A random choice in [30000,49999] overlaps the
+# Linux ephemeral range (32768-60999), so an outbound connection made a moment earlier
+# can already own it; the bind then fails inside a background process, and git's
+# "failed to connect after 0 ms" reads exactly like the hardening working. That is how
+# this case once failed as "a credential-requiring remote fails fast" when the truth was
+# that the fixture was never listening.
+AUTH_PORT_FILE="$SANDBOX/health/auth.port"
+rm -f "$AUTH_PORT_FILE"
 cat > "$SANDBOX/health/auth.cjs" <<'NODE'
 const http = require('http');
-http
-  .createServer((req, res) => {
-    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="fixture"' });
-    res.end('no');
-  })
-  .listen(Number(process.argv[2]));
+const fs = require('fs');
+const portFile = process.argv[2];
+const server = http.createServer((req, res) => {
+  res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="fixture"' });
+  res.end('no');
+});
+server.on('error', (err) => {
+  // Name the fixture. A bare EADDRINUSE here reads as an authentication failure three
+  // lines further down.
+  console.error(`auth fixture could not listen: ${err.message}`);
+  process.exit(1);
+});
+server.listen(0, '127.0.0.1', () => {
+  fs.writeFileSync(portFile, String(server.address().port));
+});
 NODE
 cat > "$SANDBOX/health/slow-askpass.sh" <<'SH'
 #!/bin/bash
@@ -355,14 +371,34 @@ sleep 30
 printf 'someone\n'
 SH
 chmod +x "$SANDBOX/health/slow-askpass.sh"
-node "$SANDBOX/health/auth.cjs" "$AUTH_PORT" &
+node "$SANDBOX/health/auth.cjs" "$AUTH_PORT_FILE" 2>"$SANDBOX/health/auth.err" &
 AUTH_PID=$!
-sleep 0.5
-URL="http://127.0.0.1:$AUTH_PORT/fixture.git"
+AUTH_PORT=""
+tries=0
+while [ "$tries" -lt 50 ]; do
+  if [ -s "$AUTH_PORT_FILE" ]; then
+    AUTH_PORT="$(cat "$AUTH_PORT_FILE")"
+    break
+  fi
+  kill -0 "$AUTH_PID" 2>/dev/null || break
+  tries=$((tries + 1))
+  sleep 0.1
+done
+URL=""
+if [ -n "$AUTH_PORT" ]; then
+  URL="http://127.0.0.1:$AUTH_PORT/fixture.git"
+fi
 
 start="$(date +%s)"
-out="$(bash -c '. "$1/lib/release-common.sh"; harden_noninteractive >/dev/null; exec git ls-remote "$2"' _ "$HERE" "$URL" 2>&1 </dev/null)"
-rc=$?
+if [ -z "$URL" ]; then
+  out="the auth fixture never reported a port"
+  rc=1
+  echo "      the fixture did not start; its own output follows:"
+  sed 's/^/      /' "$SANDBOX/health/auth.err" 2>/dev/null | head -5
+else
+  out="$(bash -c '. "$1/lib/release-common.sh"; harden_noninteractive >/dev/null; exec git ls-remote "$2"' _ "$HERE" "$URL" 2>&1 </dev/null)"
+  rc=$?
+fi
 elapsed=$(( $(date +%s) - start ))
 if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ] && [ "$elapsed" -lt 10 ] \
   && printf '%s' "$out" | grep -qiE "could not read Username|terminal prompts disabled|Authentication failed"; then
@@ -376,9 +412,13 @@ check "a credential-requiring remote fails fast under the hardening" "$ok"
 
 # Negative control: if this one does not hang, the case above proves nothing.
 start="$(date +%s)"
-GIT_ASKPASS="$SANDBOX/health/slow-askpass.sh" GIT_TERMINAL_PROMPT=1 \
-  timeout 6 git ls-remote "$URL" >"$SANDBOX/noharden.log" 2>&1 </dev/null
-rc2=$?
+if [ -z "$URL" ]; then
+  rc2=1
+else
+  GIT_ASKPASS="$SANDBOX/health/slow-askpass.sh" GIT_TERMINAL_PROMPT=1 \
+    timeout 6 git ls-remote "$URL" >"$SANDBOX/noharden.log" 2>&1 </dev/null
+  rc2=$?
+fi
 elapsed2=$(( $(date +%s) - start ))
 kill "$AUTH_PID" 2>/dev/null
 if [ "$rc2" -ne 124 ]; then echo "      control rc=$rc2 elapsed=${elapsed2}s (expected a timeout)"; fi
