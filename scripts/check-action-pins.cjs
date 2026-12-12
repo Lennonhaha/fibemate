@@ -25,13 +25,14 @@
  * Exit codes (verified / unverifiable are kept apart on purpose):
  *   0  every pin verified
  *   1  at least one pin is missing, or its comment drifted from the commit
- *   2  at least one pin could not be verified (rate limit, 5xx, network) and no
- *      definite failure was found. Never reported as success.
+ *   2  at least one pin could not be verified (rate limit, 5xx, network after the
+ *      transport retries) and no definite failure was found. Never reported as success.
  */
 
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const http = require('http');
+const { spawn, spawnSync } = require('child_process');
 const crypto = require('crypto');
 
 const ROOT = process.cwd();
@@ -56,20 +57,76 @@ function apiBase() {
 
 class Unverifiable extends Error {}
 
+// A single `fetch` for every pin means 177 sequential calls, and any one of them can
+// meet a reset connection or a DNS hiccup. Without retries one such event marks the
+// whole set unverifiable, which reads to a reviewer as "there may be a bad pin" - the
+// same confusion this script exists to prevent, inverted. Only the transport is
+// retried: 404 and 422 are answers, not failures, and retrying them would turn a
+// definite verdict into a slow one.
+const RETRY_DELAYS_MS = [250, 1000, 3000];
+const TRANSIENT_CODES = new Set(['ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', 'ENOTFOUND', 'ECONNREFUSED', 'EPIPE', 'UND_ERR_SOCKET']);
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isTransient(err) {
+  if (!err) return false;
+  if (err.name === 'TimeoutError' || err.name === 'AbortError') return true;
+  const code = err.code || (err.cause && err.cause.code);
+  if (code && TRANSIENT_CODES.has(code)) return true;
+  return /fetch failed|socket hang up|other side closed|network/i.test(String(err.message || ''));
+}
+
 async function api(base, route) {
-  let res;
-  try {
-    res = await fetch(`${base}${route}`, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'fibemate-action-pin-check',
-        ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}),
-      },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch (err) {
-    throw new Unverifiable(`${route}: ${err.name === 'TimeoutError' ? `no answer in ${TIMEOUT_MS}ms` : err.message}`);
+  const attempts = RETRY_DELAYS_MS.length + 1;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    let res;
+    try {
+      res = await fetch(`${base}${route}`, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'fibemate-action-pin-check',
+          ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}),
+        },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (err) {
+      if (attempt < attempts - 1 && isTransient(err)) {
+        await sleep(RETRY_DELAYS_MS[attempt]);
+        continue;
+      }
+      const why = err.name === 'TimeoutError' ? `no answer in ${TIMEOUT_MS}ms` : err.message;
+      const tried = attempt > 0 ? ` after ${attempt + 1} attempts` : '';
+      throw new Unverifiable(`${route}: ${why}${tried}`);
+    }
+
+    // A 5xx is the server saying it could not answer, so it is retried. The body is
+    // drained first so the socket is released; an unread body can hold the connection
+    // until the agent times out and make the retry look like the original failure.
+    if (res.status >= 500 && attempt < attempts - 1) {
+      await res.text().catch(() => '');
+      await sleep(RETRY_DELAYS_MS[attempt]);
+      continue;
+    }
+
+    // A rate limit carries its own delay. Honouring it once is strictly better than
+    // hammering, and ignoring it would make the retry loop the cause of the next 429.
+    if ((res.status === 429 || res.status === 403) && attempt === 0) {
+      const retryAfter = Number(res.headers.get('retry-after'));
+      if (Number.isFinite(retryAfter) && retryAfter > 0) {
+        await res.text().catch(() => '');
+        await sleep(Math.min(retryAfter * 1000, 5000));
+        continue;
+      }
+    }
+
+    return handleResponse(res, route);
   }
+  throw new Unverifiable(`${route}: transport failed after ${attempts} attempts`);
+}
+
+async function handleResponse(res, route) {
   if (res.status === 404) return { missing: true };
   if (res.status === 422) {
     // A SHA that does not exist in an existing repository answers 422, not 404:
@@ -330,6 +387,14 @@ async function selfTest() {
     detail: `exit ${refused.code}: ${refused.out.split('\n')[0]}`,
   });
 
+  // Retry control: the transport is retried, and the retry path is proven to execute.
+  // A local server drops the first two connections and answers the third; without the
+  // retry this looks like a dead API (exit 2), with it the pin verifies. The server has
+  // to live in this process, so the child is spawned asynchronously - spawnSync would
+  // block the event loop that is supposed to answer the child's requests.
+  const retry = await retryControl(realSha || fake);
+  controls.push(retry);
+
   let failed = 0;
   for (const c of controls) {
     if (!c.pass) failed += 1;
@@ -337,6 +402,46 @@ async function selfTest() {
   }
   console.log(`\nself-test: ${controls.length - failed}/${controls.length} passed`);
   return failed === 0 ? 0 : 1;
+}
+
+// --- retry control ---------------------------------------------------------
+
+async function retryControl(sha) {
+  let connections = 0;
+  const server = http.createServer((req, res) => {
+    connections += 1;
+    if (connections <= 2) {
+      req.socket.destroy();
+      return;
+    }
+    const body = /\/commits\//.test(req.url)
+      ? { sha }
+      : /\/git\/ref\/tags\//.test(req.url)
+        ? { object: { type: 'commit', sha } }
+        : { full_name: 'actions/checkout' };
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(body));
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const result = await new Promise((resolve) => {
+    const child = spawn(process.execPath, [__filename, '--check-one', `actions/checkout@${sha}`], {
+      env: { ...process.env, PINS_API_BASE: base },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d.toString(); });
+    child.stderr.on('data', (d) => { out += d.toString(); });
+    child.on('close', (code) => resolve({ code, out: out.trim() }));
+  });
+  server.close();
+
+  return {
+    name: 'two dropped connections are retried and the third answer verifies (exit 0)',
+    pass: result.code === 0 && connections >= 3 && /^ok/m.test(result.out),
+    detail: `exit ${result.code}, connections ${connections}: ${result.out.split('\n')[0]}`,
+  };
 }
 
 // --- entry -----------------------------------------------------------------
