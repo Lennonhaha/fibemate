@@ -271,6 +271,9 @@ Two mechanisms: (1) a documentation-to-artefact drift gate with a six-state deci
 
 **Upstream inclusion — ShorList, 2026-11-30.** The `cbom-tools` adapter was merged into [ShorList](https://github.com/shorlist/shorlist), an independent cryptographic-asset catalogue ([PR #4](https://github.com/shorlist/shorlist/pull/4), merge commit [`4b62731`](https://github.com/shorlist/shorlist/commit/4b62731)). The catalogue validated its 2,099 rows against the schema; on the quantum axis the adapter recognised 807 of 1,429 positive forms (56.5%) with 0 false alarms across 172 decoys, and the suite passed 198 tests at the merge head. Inclusion is not an audit: the maintainer reproduced the adapter's behaviour, not the scanner's output.
 
+**Technical report — in-repo, 2026-12-12.** *Finding the Truth in a 750 MB Dataset: A Case Study on False Positives and Tampering in ML-KEM Side-Channel Data.* Tianhe Liu. [Full text](docs/research/finding-the-truth-in-a-750mb-dataset.md).
+A public ML-KEM-512 side-channel dataset was found rewritten at the input layer (traces preserved, 127 MB of HDF5 free space). On the official artifact a stable fixed-vs-random difference (t = 17.9 at 9.99 µs) survives jitter control (KS p = 0.96), but a 4,896-model HW/HD/Montgomery/bit-reversal CPA sweep peaks at |r| = 0.1303, below the multiple-comparison null of 0.137. No key-recovery claim.
+
 ---
 
 ## ⚡ Performance Benchmarks
