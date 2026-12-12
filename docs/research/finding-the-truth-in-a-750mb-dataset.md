@@ -81,7 +81,7 @@ If the two groups were captured with different clock jitter, their mean traces w
 | standard deviation | 0.1265 | 0.1260 |
 | median | +0.0045 | +0.0020 |
 | p01 / p99 | -0.2313 / +0.2277 | -0.2167 / +0.2292 |
-| fraction `|shift| > 0.2` | 10.2% | 9.6% |
+| fraction `abs(shift) > 0.2` | 10.2% | 9.6% |
 
 Two-sample tests: Kolmogorov–Smirnov `p = 0.960`; Welch `p = 0.764`. The jitter distributions are indistinguishable. Whatever produces the 9.99 µs spike, it is not a difference in capture jitter or a constant timing offset.
 
