@@ -55,3 +55,22 @@ jobs:
           path: evidence-report.json
           if-no-files-found: warn
           retention-days: 30
+
+  # A separate job on purpose: the one above answers "is the runtime behaviour
+  # we documented true right now", this one answers "is the documentation allowed
+  # to say it". Both gate this workflow; neither replaces the other.
+  sca-claims:
+    name: sca-claims registry
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      # Self-test first: a gate that has never been shown to fail is not a gate.
+      # This fixture contains a retired sentence and must be flagged.
+      - name: Self-test (a retired sentence must be flagged)
+        run: node scripts/check-sca-claims.cjs --self-test
+      - name: Scan tracked files
+        run: node scripts/check-sca-claims.cjs
