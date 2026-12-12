@@ -8,6 +8,9 @@ actually runs, how far it has been measured, and what this project does **not**
 claim. A green test is evidence about one measurement, at one sample size, on
 one machine; it is not a property of the algorithm.
 
+Scope and limits for every claim on this page: `docs/research/sca-claims.md`.
+That file is the single source of truth; this page is the per-component view.
+
 ## 1. Components
 
 | Component | Backend in production | What has been measured | What we do not claim |

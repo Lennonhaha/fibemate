@@ -1,0 +1,126 @@
+{
+ "n": 10000,
+ "pairs": [
+  {
+   "signal": "hdprev:w.c222",
+   "sample": 795,
+   "abs_r_n2000": 0.1303,
+   "r_n10000": -0.0255
+  },
+  {
+   "signal": "hdprev:w.c222",
+   "sample": 488,
+   "abs_r_n2000": 0.1275,
+   "r_n10000": -0.0258
+  },
+  {
+   "signal": "hdprev:w.c222",
+   "sample": 375,
+   "abs_r_n2000": 0.1263,
+   "r_n10000": -0.0394
+  },
+  {
+   "signal": "hw:uhat1.c173",
+   "sample": 25617,
+   "abs_r_n2000": 0.1257,
+   "r_n10000": 0.0326
+  },
+  {
+   "signal": "hw:uhat1.c173",
+   "sample": 25705,
+   "abs_r_n2000": 0.1247,
+   "r_n10000": 0.0281
+  },
+  {
+   "signal": "hdprev:w.c222",
+   "sample": 670,
+   "abs_r_n2000": 0.1247,
+   "r_n10000": -0.0261
+  },
+  {
+   "signal": "hw:uhat1.c173",
+   "sample": 25717,
+   "abs_r_n2000": 0.122,
+   "r_n10000": 0.0233
+  },
+  {
+   "signal": "mont:w.c33",
+   "sample": 27520,
+   "abs_r_n2000": 0.1205,
+   "r_n10000": 0.0152
+  },
+  {
+   "signal": "hw:w.c33",
+   "sample": 27520,
+   "abs_r_n2000": 0.1205,
+   "r_n10000": 0.0152
+  },
+  {
+   "signal": "mont:prod.c221",
+   "sample": 5695,
+   "abs_r_n2000": 0.1202,
+   "r_n10000": -0.0432
+  },
+  {
+   "signal": "hw:uhat0.c227",
+   "sample": 26805,
+   "abs_r_n2000": 0.1196,
+   "r_n10000": 0.0272
+  },
+  {
+   "signal": "hdprev:uhat0.c72",
+   "sample": 5869,
+   "abs_r_n2000": 0.1185,
+   "r_n10000": -0.0365
+  },
+  {
+   "signal": "hd:prod->w.c154",
+   "sample": 22244,
+   "abs_r_n2000": 0.1185,
+   "r_n10000": -0.0309
+  },
+  {
+   "signal": "mont:uhat1.c11",
+   "sample": 1923,
+   "abs_r_n2000": 0.1185,
+   "r_n10000": 0.0131
+  },
+  {
+   "signal": "mont:prod.c37",
+   "sample": 15896,
+   "abs_r_n2000": 0.1184,
+   "r_n10000": 0.0184
+  },
+  {
+   "signal": "mont:uhat1.c127",
+   "sample": 17401,
+   "abs_r_n2000": 0.1182,
+   "r_n10000": 0.0148
+  },
+  {
+   "signal": "hdprev:uhat0.c154",
+   "sample": 25088,
+   "abs_r_n2000": 0.1181,
+   "r_n10000": -0.0233
+  },
+  {
+   "signal": "mont:uhat1.c5",
+   "sample": 10533,
+   "abs_r_n2000": 0.1176,
+   "r_n10000": 0.0087
+  },
+  {
+   "signal": "hw:uhat1.c173",
+   "sample": 25957,
+   "abs_r_n2000": 0.1175,
+   "r_n10000": 0.0317
+  },
+  {
+   "signal": "hw:uhat1.c173",
+   "sample": 25433,
+   "abs_r_n2000": 0.1174,
+   "r_n10000": 0.0288
+  }
+ ],
+ "note": "same coordinate, both sample sizes; identical traces prefix"
+}

@@ -1,0 +1,149 @@
+{
+ "dataset": "ml-kem-512_unprotected.h5",
+ "n_traces": 10000,
+ "n_samples": 28600,
+ "n_signals": 4896,
+ "seed": 20261212,
+ "n_permutations": 6,
+ "analytic_null": 0.0612,
+ "observed_max_abs_r": 0.0594,
+ "observed_signal": "mont2:uhat1.c188",
+ "observed_sample": 8014,
+ "observed_time_us": 40.07,
+ "null_perm_max_abs_r": [
+  0.0599,
+  0.0595,
+  0.0561,
+  0.0564,
+  0.0577,
+  0.0557
+ ],
+ "null_median": 0.057,
+ "null_p95": 0.0598,
+ "null_max": 0.0599,
+ "perm_p_value": 0.4286,
+ "resolution_note": "p is bounded below by 1/(perms+1)",
+ "top20": [
+  {
+   "signal": "mont2:uhat1.c188",
+   "abs_r": 0.0594,
+   "sample": 8014,
+   "time_us": 40.07
+  },
+  {
+   "signal": "hd:uhat0->prod.c202",
+   "abs_r": 0.0545,
+   "sample": 14017,
+   "time_us": 70.085
+  },
+  {
+   "signal": "hdprev:uhat1.c243",
+   "abs_r": 0.0543,
+   "sample": 10779,
+   "time_us": 53.895
+  },
+  {
+   "signal": "hdprev:uhat0.c83",
+   "abs_r": 0.0542,
+   "sample": 10515,
+   "time_us": 52.575
+  },
+  {
+   "signal": "hw:uhat1.c37",
+   "abs_r": 0.0541,
+   "sample": 8811,
+   "time_us": 44.055
+  },
+  {
+   "signal": "hdprev:w.c206",
+   "abs_r": 0.0539,
+   "sample": 1615,
+   "time_us": 8.075
+  },
+  {
+   "signal": "hdprev:uhat0.c144",
+   "abs_r": 0.0539,
+   "sample": 28188,
+   "time_us": 140.94
+  },
+  {
+   "signal": "hw:uhat1.c37",
+   "abs_r": 0.0533,
+   "sample": 9002,
+   "time_us": 45.01
+  },
+  {
+   "signal": "hdprev:prod.c89",
+   "abs_r": 0.0531,
+   "sample": 201,
+   "time_us": 1.005
+  },
+  {
+   "signal": "mont:uhat0.c176",
+   "abs_r": 0.053,
+   "sample": 20253,
+   "time_us": 101.265
+  },
+  {
+   "signal": "mont:uhat1.c165",
+   "abs_r": 0.053,
+   "sample": 401,
+   "time_us": 2.005
+  },
+  {
+   "signal": "hd:uhat1->prod.c82",
+   "abs_r": 0.0529,
+   "sample": 17803,
+   "time_us": 89.015
+  },
+  {
+   "signal": "hw:w.c166",
+   "abs_r": 0.0528,
+   "sample": 284,
+   "time_us": 1.42
+  },
+  {
+   "signal": "mont:w.c166",
+   "abs_r": 0.0528,
+   "sample": 284,
+   "time_us": 1.42
+  },
+  {
+   "signal": "hw:uhat1.c37",
+   "abs_r": 0.0528,
+   "sample": 8991,
+   "time_us": 44.955
+  },
+  {
+   "signal": "mont:uhat1.c48",
+   "abs_r": 0.0526,
+   "sample": 3273,
+   "time_us": 16.365
+  },
+  {
+   "signal": "hdprev:w.c206",
+   "abs_r": 0.0526,
+   "sample": 1182,
+   "time_us": 5.91
+  },
+  {
+   "signal": "mont:prod.c117",
+   "abs_r": 0.0526,
+   "sample": 26149,
+   "time_us": 130.745
+  },
+  {
+   "signal": "hw:uhat1.c109",
+   "abs_r": 0.0525,
+   "sample": 7567,
+   "time_us": 37.835
+  },
+  {
+   "signal": "mont2:uhat1.c6",
+   "abs_r": 0.0522,
+   "sample": 24315,
+   "time_us": 121.575
+  }
+ ],
+ "elapsed_s": 155.4
+}
