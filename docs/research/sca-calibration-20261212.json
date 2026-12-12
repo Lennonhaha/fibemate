@@ -1,0 +1,46 @@
+{
+ "window": {
+  "first": 1840,
+  "last": 2159,
+  "points": 320,
+  "time_us": [
+   9.200000000000001,
+   10.795
+  ]
+ },
+ "n_per_group": [
+  10000,
+  10000
+ ],
+ "max_abs_t": 17.905473744304235,
+ "max_t_sample": 1998,
+ "max_t_time_us": 9.99,
+ "delta_at_peak": -0.5182000000000002,
+ "se_at_peak": 0.028940870674524354,
+ "window_peak_to_peak": 13.5138,
+ "delta_fraction_of_pp": 0.038345987065074236,
+ "jitter": {
+  "sample": "500 traces per group, seed 20261212",
+  "fixed_mean": 0.0028340948991023985,
+  "fixed_sd": 0.12645751346392664,
+  "random_mean": 0.005227577813389905,
+  "random_sd": 0.12599726715100257,
+  "fixed_median": 0.004533211933350214,
+  "random_median": 0.002009463716118429,
+  "median_diff_samples": 0.0025237482172317848,
+  "median_diff_ps": 12.618741086158924,
+  "ks_p": 0.9603008958861495,
+  "ks_stat": 0.032,
+  "welch_p": 0.76438457343892,
+  "welch_t": -0.29980992847027976
+ },
+ "permutation": {
+  "permutations": 200,
+  "traces_per_group": 2000,
+  "null_median": 2.6237098596998747,
+  "null_p95": 3.409559679853744,
+  "null_p99": 3.7356478771426733,
+  "null_max": 3.9227083285790143,
+  "p_value": 0.004975124378109453
+ }
+}

@@ -8,26 +8,41 @@
 
 The fixed-vs-random Welch t-test on the official artifact reproduces a stable group difference:
 
-- max `|t| = 17.91` at sample 1998 (9.99 µs)
+- window: samples 1840-2159 (9.20-10.80 µs), 320 points, n = 10,000 per group
+- `t = -17.91` at sample 1998 (9.99 µs); `|t| = 17.91` is the maximum over the window
+- `Δ mean = -0.5182 a.u.` (fixed is lower), with a +/-2 SE band drawn in the lower panel; Δ is 3.8% of the 13.5 a.u. window peak-to-peak range
 - 64 samples above 4.5, 49 above 5, 35 above 6, 4 above 10
 - zero-variance samples: 0
 - the peak is a single-sample comb (half-max width 1 sample), not a plateau
 
-![Welch t across the trace, with the 9.99 µs peak](sca-calibration-t-peak-1998.png)
+![Welch t over samples 1840-2159 and the difference with a two-standard-error band](sca-calibration-t-peak-1998.png)
 
-This demonstrates that the engine can detect a difference of this magnitude at n = 10,000 per group.
+This demonstrates that the engine can detect a difference of this magnitude at n = 10,000 per group. The effect itself is small in amplitude: 0.52 a.u. against a 13.5 a.u. window range.
 
 ## Negative control
 
 A jitter control on 500 traces per group estimates each trace's sub-sample shift against its group mean (normalized cross-correlation, integer lags plus parabolic interpolation):
 
-- fixed: mean +0.0028, sd 0.1265, p01/p99 -0.2313/+0.2277
-- random: mean +0.0052, sd 0.1260, p01/p99 -0.2167/+0.2292
+- fixed: mean +0.0028, sd 0.1265, median +0.0045, p01/p99 -0.2313/+0.2277
+- random: mean +0.0052, sd 0.1260, median +0.0020, p01/p99 -0.2167/+0.2292
 - Kolmogorov-Smirnov `p = 0.960`; Welch `p = 0.764`
+- median difference: 0.0025 samples, about 12.6 ps
 
-![Distribution of per-trace timing shifts](sca-calibration-jitter-ks.png)
+![ECDF of per-trace timing shifts for both groups](sca-calibration-jitter-ks.png)
 
-The two distributions are indistinguishable, so capture jitter and constant timing offset do not explain the t-peak.
+The two distributions are indistinguishable, so capture jitter and constant timing offset do not explain the t-peak. The horizontal axis is the per-trace shift against the group-mean waveform. The +/-0.25 sample span is the estimator's range, not a physical jitter bound.
+
+KS and Welch are two summaries of the same 500+500 shifts; they are not independent replications, and neither is a second experiment.
+
+## Permutation null
+
+A label-permutation test answers the question the jitter histogram only gestures at: how large can `max |t|` get when the group labels carry no information?
+
+- 200 permutations, 2,000 traces per group, same 320-sample window
+- null `max |t|`: median 2.62, 95th percentile 3.41, 99th percentile 3.74, maximum 3.92
+- observed 17.91 exceeds every permutation; `p = 1/201`, the resolution limit of 200 permutations
+
+So the peak is not a plausible draw from the no-difference null: it is more than four times the largest value seen under label shuffling.
 
 ## What this establishes, and what it does not
 
@@ -35,6 +50,14 @@ The two distributions are indistinguishable, so capture jitter and constant timi
 - The difference is not explained by first-order HW, HD, Montgomery, or bit-reversal models: a 4,896-model CPA sweep peaks at `|r| = 0.1303`, below the multiple-comparison null of 0.137 (see the [case study](finding-the-truth-in-a-750mb-dataset.md)).
 - No key-recovery claim is made, and no statement is made about other datasets, devices, or implementations.
 - The physical acquisition environment (oscilloscope, target board, probe, alignment) is not characterized by this baseline.
+
+## Reproduce
+
+```python
+python docs/research/sca_calibration.py --data /path/to/ml-kem-512_unprotected.h5
+```
+
+The script regenerates both figures and `sca-calibration-20261212.json` from the official artifact (h5py, numpy, scipy, matplotlib). It uses seed 20261212 for the jitter sample and seed 20261213 for the permutation null.
 
 ## Boundary for external use
 
