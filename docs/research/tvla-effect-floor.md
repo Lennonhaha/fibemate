@@ -274,3 +274,144 @@ still lands below the floor, which is precisely the state the two-tier model
 cannot express. Note that its `model_r` (0.396) is above the null (0.071) and
 irrelevant - the floor test runs first, and "correlated with a model" is not a
 reason to call a difference physically meaningful.
+
+## 11. Case history: one ruler, five findings (#912 to #943)
+
+The floor in §2 answers one question: is this difference larger than this ruler
+can resolve. Getting to a night where that answer was usable took five separate
+corrections, and every one of them was found by a measurement that contradicted
+the explanation before it. They are recorded in order because the sequence is
+the argument: at each step the number was real and the interpretation was wrong.
+
+### 11.1 issue #912 - a floor computed inside the judged run makes the middle tier empty
+
+If `floor = z * se` and `t = delta / se` come from the same samples, then
+`t > z` and `delta > floor` are the same statement, so "significant but below the
+floor" is a branch that can never execute - the same pathology as a gate whose
+failure path is never reached. The fix is that the floor comes from a separate
+calibration run with `n_cal < n_run`, is computed per primitive, and is frozen
+for the campaign instead of being recomputed inside the run it judges. The
+fixture in §9 exists to prove the three tiers are reachable; see §10 for the
+first measured run.
+
+### 11.2 issue #937 - the first explanation was withdrawn
+
+The initial diagnosis was that the control and test groups were not sampled in
+the same window. Three measurements killed it:
+
+- `sampleInterleaved` rotates all six orders, so every group occupies every
+  position two times out of six.
+- A fixed-phase probe injected inside the timed region produced no false leak:
+  signal 1.66 / control 0.19, and in the mirrored variant 0.08 / 1.22.
+- Two `paired=true` nightlies still reported NTT 27.22 and 16.51. Pairing does
+  not remove it.
+
+Serial correlation is real (lag-1 0.26 to 0.40), but an AR(1) model with
+rho = 0.4 gives a median t of 1.19 over 500 simulations and `P(t > 4.5) = 0.4%`.
+It cannot turn into 16 to 27.
+
+### 11.3 issue #938 - the arm was measuring a working set
+
+A probe measured three arms in one interleaved pass: A1 (one fixed polynomial,
+1 KB), A20 (20 fixed, 20 KB) and B20 (20 random, 20 KB).
+
+| run | A1 - B20 (footprint + values) | A20 - B20 (values only) |
+|---|---:|---:|
+| 49061888194 | t=5.18, +204.3 ns | t=0.50, +13.4 ns |
+| 49061990765 | t=18.45, -436.1 ns | t=0.06, +1.0 ns |
+| 49062033708 | t=5.67, -162.9 ns | t=0.32, +6.6 ns |
+
+Aligned to the same 20 polynomials, the t falls to 0.06 to 0.50 and the mean to
+within ±13 ns. Unaligned, the mean changes sign between runs and the standard
+deviation is 5556 ns against 3811 ns. The arm was measuring which 20 KB pool was
+reloaded, not which values were used.
+
+### 11.4 issue #939 - aligning the working sets was necessary and not sufficient
+
+Both arms now cycle 20 polynomials, so the working sets match. NTT stayed red:
+4.47, 49.39 and 6.83 across three dispatches. Within a single run the per-run
+median differences were +157/+10/+12/+87/+35.5 ns (at most 0.25%) in one
+campaign and +55/+198/+312/+1198/+1232 ns (about 2%) in another. An effect whose
+magnitude changes by an order of magnitude between runs, and whose sign changes,
+is not a location shift.
+
+### 11.5 issue #940 - a control that shares state with the signal is not a control
+
+A' read the same arrays as A, so every address-dependent effect cancelled by
+construction: the control was blind to placement and reported 0.62 while the
+signal reported 27 to 49. Once the control got its own copy - same values,
+different addresses - it read 1.16 and 1.27, meaning that on this runner the
+same values at different addresses cost nothing measurable. NTT fell to 1.06 and
+0.40.
+
+That fall is not credited to #940. The signal arm (A against B) did not change;
+what changed is that the control can now see what it was blind to. Before that
+commit, "control 0.62" was not evidence of anything.
+
+### 11.6 issue #941 - the predicted estimator split did not reproduce
+
+The hypothesis was that a red NTT driven by an estimator artefact would show a
+wide split between paired and trimmed-Welch. A single-process runner check
+gave A1 - B20 at t=13.57 (+247.9 ns), A20 - B20 at t=1.50 (-19.4 ns), trimmed
+Welch 0.72 and untrimmed 0.95. The two estimators agreed and the footprint
+effect reproduced. The split was recorded as not reproduced rather than dropped.
+
+### 11.7 issue #942 - the ruler could not resolve the object
+
+`modMul` control crossed at 4.75 and 26.97 on identical inputs while the signal
+read 3.13 and 22.46. A single Barrett reduction is about 100 ns; after trimming
+0.5% of each tail, the control was judging differences it could not resolve.
+Each timed sample is now a batch of 200 reductions, about 10 us. The batch size
+was chosen after measuring: 100 calls cost 5.2 us, because inside a tight loop a
+reduction costs about 52 ns rather than the ~100 ns a single-call measurement
+shows.
+
+Interleaved nightly, run `49074047856`, the first full pass since #910:
+
+| test | median t | welch | max | control |
+|---|---:|---:|---:|---:|
+| NTT | 0.07 | 0.39 | 0.39 | 0.21 |
+| modMul (Barrett) | 0.53 | 0.31 | 2.88 | 2.14 |
+| ctAdd+ctSub | 2.68 | 0.15 | 4.09 | 2.76 |
+| invNTT | 0.63 | 0.95 | 1.72 | 2.07 |
+
+### 11.8 issue #943 - the part left undone, on purpose
+
+The paired variant of the same commit reported `modMul` at t=0.51 with a control
+of 7.30: the control was larger than the signal it guards, on identical values.
+Each pool is 100 separate two-element arrays and `clonePool()` allocates a second
+set, so at a 10 us sample the two copies of the same values sit in different
+heap regions and cost measurably different amounts of time. A flat `Int32Array`
+per pool would remove most of that variance.
+
+It is not done, because it would be the third change to the measurement object
+in this series and nothing red is driving it. An opt-in protocol that refuses to
+judge, for a reason it can name, is the behaviour that was designed. The
+acceptance criteria are written down in the issue for whoever promotes the
+paired variant to a schedule.
+
+### 11.9 The two reds that were not the thing under test
+
+- issue #933: the deploy test picks a random port in `[30000, 49999)`, which
+  overlaps the Linux ephemeral range. When the bind fails, `git ls-remote`
+  reports "Could not connect ... after 0 ms", which reads exactly like the
+  hardened behaviour the case is meant to verify. A test that fails in the shape
+  of success.
+- issue #934: the action-pin checker fetches 177 pins with no retries. One
+  transport blip marks all of them unverifiable and exits 2. That is not a pin
+  problem, and no pin had gone away.
+
+### 11.10 What survived
+
+1. A control that shares state with the signal is not a control. The number it
+   reports is a property of the shared state, not of the hypothesis.
+2. "Significant", "above the floor" and "key-dependent" are three separate
+   claims. The first two are cheap; the third needs a model that predicts the
+   effect, and #912's third tier exists to keep them apart.
+3. An effect that moves by an order of magnitude between runs and changes sign
+   is not a location shift. Look at the per-run medians before the median of t.
+4. A gate that refuses to judge, for a named reason, is working. INCONCLUSIVE
+   with a cause is information; PASS without one is not evidence.
+5. Fixing the object is not fixing the threshold. Every change in this series
+   touched what was measured - working-set alignment, control-pool independence,
+   sample scale - and neither 4.5 nor `classifyRuns` ever moved.

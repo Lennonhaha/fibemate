@@ -220,6 +220,7 @@ in §2; nothing here exceeds §4.
 | 2026-12-12 | §3 relabelled by control kind (artifact / null / noise fixture / drift / positive). The JIT positive control in `fibemate-tools/jit-sc` moves the last row from "missing" to "built", with its limits stated |
 | 2026-12-12 | The retired-sentence gate was found to flag itself: clean before commit, 9 hits after, because an untracked file is invisible to `git ls-files`. Phrase list moved to `scripts/sca-claims-retired.json`; two paths excluded by exact name only |
 | 2026-12-12 | The engine rejected its own first specificity fixture: `balanced` fired at t = 2.98 from a real 180 ns loop-structure difference. Fixture rewritten with one loop body; see §9.1 |
+| 2026-12-13 | C9's measurement line is written up as a case history in `docs/research/tvla-effect-floor.md` §11 (issues #912, #937 to #943). Nothing in this registry changes: no key-recovery claim exists, and none is added |
 
 ### 9.1 Two controls that failed on their first run
 
