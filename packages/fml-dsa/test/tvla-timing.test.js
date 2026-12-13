@@ -156,6 +156,7 @@ function measure(test) {
 
   return {
     name: test.name,
+    batch: test.batch || 1,
     samples: SAMPLES * RUNS,
     status: verdict.status,
     t: Number(median(tValues).toFixed(4)),
@@ -252,11 +253,29 @@ function modMulTest() {
 
   const pSmallControl = clonePool(pSmall);
 
+  // A single Barrett reduction is ~100 ns (#937). The clock resolves that, but
+  // the statistic trims 0.5% of each tail and a shared runner adds jitter of the
+  // same order, so the control group ends up judging differences it cannot
+  // resolve: 4.75 and 26.97 on identical inputs, while the signal arm read 3.13
+  // and 22.46. Each timed sample is therefore a batch of BATCH reductions,
+  // which puts the measured object at ~10 us - three orders of magnitude above
+  // the clock - without changing what is compared: the same 100 (a, b) pairs in
+  // the same rotation, and A/A' still read the same values. The loop adds the
+  // same constant to every arm, so it cancels in the difference.
+  // 100 calls measured 5.2 us: inside a tight loop a reduction costs ~52 ns, not
+  // the ~100 ns a single-call measurement shows. 200 calls puts the sample at
+  // ~10 us, which is the scale this was aimed at.
+  const BATCH = 200;
+  const batch = (call) => () => {
+    for (let k = 0; k < BATCH; k++) call();
+  };
+
   return {
     name: 'modMul (Barrett)',
-    makeA: () => cursor(pSmall),
-    makeControl: () => cursor(pSmallControl),
-    makeB: () => cursor(pLarge),
+    batch: BATCH,
+    makeA: () => batch(cursor(pSmall)),
+    makeControl: () => batch(cursor(pSmallControl)),
+    makeB: () => batch(cursor(pLarge)),
     warmup: () => {
       for (let i = 0; i < 4000; i++) modMul(Math.floor(Math.random() * Q), Math.floor(Math.random() * Q));
     },
@@ -344,7 +363,7 @@ async function main() {
   const results = [nttTest(), modMulTest(), ctOpsTest(), invNttTest()].map(measure);
 
   for (const r of results) {
-    console.log(`${r.name}`);
+    console.log(`${r.name}${r.batch > 1 ? ` (${r.batch} calls/sample)` : ''}`);
     for (let i = 0; i < r.runs.length; i++) {
       const run = r.runs[i];
       console.log(
@@ -396,6 +415,7 @@ async function main() {
       statistics: { t: STATISTIC_LABELS.t, t_welch: STATISTIC_LABELS.t_welch },
       tests: results.map((r) => ({
         name: r.name,
+        batch: r.batch,
         samples: r.samples,
         t: r.t,
         t_median: r.t_median,
