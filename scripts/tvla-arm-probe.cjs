@@ -24,14 +24,14 @@
  *   A1  - B20 : footprint + values   (the gate's current comparison)
  *   A20 - B20 : values only          (the comparison a leak claim needs)
  *
- * Usage: node scripts/tvla-arm-probe.cjs [--samples=4000] [--json=out.json]
+ * Usage: node scripts/tvla-arm-probe.cjs [--samples=4000] [--json=out.json] [--welch]
  * Exit codes: 0 probe ran / 2 bad argument
  */
 'use strict';
 
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { trimmedPaired } = require('./lib/tvla-stats.cjs');
+const { trimmedPaired, trimmedWelch, welchT } = require('./lib/tvla-stats.cjs');
 
 function argNumber(name, fallback) {
   const flag = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -89,11 +89,22 @@ const ORDERS = [
 
   const dFoot = new Array(SAMPLES);
   const dValue = new Array(SAMPLES);
+  // --welch: keep the per-arm samples from the *same* pass, so the two
+  // estimators can be compared on identical data instead of across runs. See
+  // #937: a paired t of 0.5 next to a trimmed-Welch t of 50 in one process is
+  // the difference between "the arms match" and "the statistic inflates".
+  const WELCH = process.argv.includes('--welch');
+  const rawA20 = WELCH ? new Array(SAMPLES) : null;
+  const rawB20 = WELCH ? new Array(SAMPLES) : null;
   for (let i = 0; i < SAMPLES; i++) {
     const t = {};
     for (const k of ORDERS[i % 6]) t[k] = timeNS(arms[k]);
     dFoot[i] = t.A1 - t.B20;
     dValue[i] = t.A20 - t.B20;
+    if (WELCH) {
+      rawA20[i] = t.A20;
+      rawB20[i] = t.B20;
+    }
   }
 
   const foot = trimmedPaired(dFoot);
@@ -107,6 +118,26 @@ const ORDERS = [
   console.log('reading: if A1-B20 is large and A20-B20 is not, the gate is measuring the');
   console.log('working set. If both are large, the values themselves cost time.');
 
+  // Same data, second estimator. Per-call rotation, not the gate's 100-call
+  // chunks: if these two disagree, the disagreement is the statistic, not the
+  // sampling design.
+  let welch = null;
+  if (WELCH) {
+    const tw = trimmedWelch(rawA20, rawB20);
+    const uw = welchT(rawA20, rawB20);
+    welch = { t: tw.t, t_untrimmed: uw.t, mean_a_ns: tw.meanA, mean_b_ns: tw.meanB };
+    console.log('\ntvla arm probe  --welch  (same samples, per-call interleave)');
+    console.log(
+      `  A20 vs B20  trimmed Welch  t=${round(tw.t)}  mean_a=${round(tw.meanA, 1)}  mean_b=${round(tw.meanB, 1)} ns`,
+    );
+    console.log(`  A20 vs B20  untrimmed      t=${round(uw.t)}`);
+    console.log(`  A20 - B20   paired         t=${round(value.t)}  mean=${round(value.mean, 1)} ns`);
+    console.log('');
+    console.log('reading: paired is robust to drift because it compares calls made');
+    console.log('microseconds apart; Welch compares independent groups. A large gap');
+    console.log('between them on identical samples means the estimator, not the arms.');
+  }
+
   const jsonFlag = process.argv.find((a) => a.startsWith('--json='));
   if (jsonFlag) {
     require('fs').writeFileSync(
@@ -119,6 +150,7 @@ const ORDERS = [
           samples: SAMPLES,
           footprint_plus_value: { t: foot.t, mean_ns: foot.mean, sd_ns: foot.sd, n: foot.n, dropped: foot.dropped },
           value_only: { t: value.t, mean_ns: value.mean, sd_ns: value.sd, n: value.n, dropped: value.dropped },
+          welch,
         },
         null,
         2,

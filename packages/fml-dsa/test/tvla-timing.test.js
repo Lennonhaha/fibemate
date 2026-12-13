@@ -102,7 +102,7 @@ function measure(test) {
       const signalPairs = samplePaired(a, b, SAMPLES, { offset: r });
       const signal = trimmedPaired(signalPairs.diffs);
       const c1 = test.makeA();
-      const c2 = test.makeA();
+      const c2 = test.makeControl();
       const controlPairs = samplePaired(c1, c2, SAMPLES, { offset: r });
       const control = trimmedPaired(controlPairs.diffs);
       runs.push({
@@ -121,7 +121,7 @@ function measure(test) {
       });
       continue;
     }
-    const fns = { A: test.makeA(), Ap: test.makeA(), B: test.makeB() };
+    const fns = { A: test.makeA(), Ap: test.makeControl(), B: test.makeB() };
     // Discarded full pass: warms the interleaving loop itself, so JIT tier-up
     // does not land inside the timed run (it inflated run 1 variance to 10x).
     sampleInterleaved(fns, Math.min(2000, SAMPLES), r);
@@ -174,8 +174,23 @@ function measure(test) {
 }
 
 // ---------------------------------------------------------------- test cases
-// Each test exposes makeA() / makeB() factories: the control group needs its own
-// closure so stateful input cursors do not interleave between A and A'.
+// Each test exposes makeA() / makeB() / makeControl() factories: the control
+// group needs its own closure so stateful input cursors do not interleave
+// between A and A', and its own *pool* so the control is not blind to placement.
+//
+// Why the control pool must be a copy (#937): if A and A' read the same arrays,
+// every address-dependent effect - page offset, cache set, TLB entry - is
+// identical on both sides by construction. The control then reports a clean 0.6
+// while the signal arm carries the entire placement cost, and nothing in the
+// report can separate that from a value-dependent leak. A and A' therefore get
+// the same values at different addresses.
+function clonePool(pool) {
+  return pool.map((entry) => {
+    if (ArrayBuffer.isView(entry)) return new Int32Array(entry);
+    if (Array.isArray(entry)) return entry.slice();
+    return entry;
+  });
+}
 
 // T1: NTT - fixed (realistic) vs random polynomials
 //
@@ -198,20 +213,20 @@ function nttTest() {
     return p;
   });
 
+  // Same values, different addresses: this is what makes the control a null for
+  // pool placement as well as for the cursor state.
+  const fixedControlPolys = clonePool(fixedPolys);
+
+  const nttCursor = (pool) => {
+    let i = 0;
+    return () => ntt(pool[i++ % pool.length]);
+  };
+
   return {
     name: 'NTT',
-    makeA: () => {
-      let i = 0;
-      return () => ntt(fixedPolys[i++ % fixedPolys.length]);
-    },
-    makeB: () => {
-      let i = 0;
-      return () => {
-        const p = randomPolys[i % randomPolys.length];
-        i++;
-        return ntt(p);
-      };
-    },
+    makeA: () => nttCursor(fixedPolys),
+    makeControl: () => nttCursor(fixedControlPolys),
+    makeB: () => nttCursor(randomPolys),
     warmup: () => {
       for (let i = 0; i < 500; i++) {
         ntt(fixedPolys[i % fixedPolys.length]);
@@ -235,9 +250,12 @@ function modMulTest() {
     };
   };
 
+  const pSmallControl = clonePool(pSmall);
+
   return {
     name: 'modMul (Barrett)',
     makeA: () => cursor(pSmall),
+    makeControl: () => cursor(pSmallControl),
     makeB: () => cursor(pLarge),
     warmup: () => {
       for (let i = 0; i < 4000; i++) modMul(Math.floor(Math.random() * Q), Math.floor(Math.random() * Q));
@@ -260,9 +278,12 @@ function ctOpsTest() {
     };
   };
 
+  const pNoOverControl = clonePool(pNoOver);
+
   return {
     name: 'ctAdd+ctSub',
     makeA: () => cursor(pNoOver),
+    makeControl: () => cursor(pNoOverControl),
     makeB: () => cursor(pOver),
     warmup: () => {
       for (let i = 0; i < 4000; i++) {
@@ -290,20 +311,17 @@ function invNttTest() {
     return ntt(p);
   });
 
+  const invNttCursor = (pool) => {
+    let i = 0;
+    return () => invNtt(pool[i++ % pool.length]);
+  };
+  const fixedNttsControl = clonePool(fixedNtts);
+
   return {
     name: 'invNTT',
-    makeA: () => {
-      let i = 0;
-      return () => invNtt(fixedNtts[i++ % fixedNtts.length]);
-    },
-    makeB: () => {
-      let i = 0;
-      return () => {
-        const p = randomNtts[i % randomNtts.length];
-        i++;
-        return invNtt(p);
-      };
-    },
+    makeA: () => invNttCursor(fixedNtts),
+    makeControl: () => invNttCursor(fixedNttsControl),
+    makeB: () => invNttCursor(randomNtts),
     warmup: () => {
       for (let i = 0; i < 500; i++) {
         invNtt(fixedNtts[i % fixedNtts.length]);
