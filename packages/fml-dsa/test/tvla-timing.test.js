@@ -239,19 +239,35 @@ function nttTest() {
 
 // T2: modMul (Barrett) - small vs large first operand
 function modMulTest() {
-  const pSmall = Array.from({ length: 100 }, () => [Math.floor(Math.random() * 100), Math.floor(Math.random() * Q)]);
-  const pLarge = Array.from({ length: 100 }, () => [Q - Math.floor(Math.random() * 100) - 1, Math.floor(Math.random() * Q)]);
+  // Flat pool: all 100 (a, b) pairs live back to back in one Int32Array. The
+  // previous shape - an array of 100 two-element arrays - gave every pair its
+  // own allocation, so A/A' could resolve the distance between two allocations
+  // rather than between the two values, and the control group crossed the
+  // threshold on identical inputs (#943). Same 100 pairs, same rotation, same
+  // values; only the placement changes. clonePool() is deliberately not touched:
+  // it is shared with the NTT arms, whose pools are arrays of Int32Array.
+  const makePool = (firstOf) => {
+    const pool = new Int32Array(200);
+    for (let i = 0; i < 100; i++) {
+      pool[2 * i] = firstOf(i);
+      pool[2 * i + 1] = Math.floor(Math.random() * Q);
+    }
+    return pool;
+  };
+
+  const pSmall = makePool(() => Math.floor(Math.random() * 100));
+  const pLarge = makePool(() => Q - Math.floor(Math.random() * 100) - 1);
 
   const cursor = (pool) => {
+    const pairs = pool.length >> 1;
     let i = 0;
     return () => {
-      const p = pool[i % pool.length];
-      i++;
-      return modMul(p[0], p[1]);
+      const k = (i++ % pairs) * 2;
+      return modMul(pool[k], pool[k + 1]);
     };
   };
 
-  const pSmallControl = clonePool(pSmall);
+  const pSmallControl = pSmall.slice();
 
   // A single Barrett reduction is ~100 ns (#937). The clock resolves that, but
   // the statistic trims 0.5% of each tail and a shared runner adds jitter of the
