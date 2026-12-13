@@ -178,9 +178,19 @@ function measure(test) {
 // closure so stateful input cursors do not interleave between A and A'.
 
 // T1: NTT - fixed (realistic) vs random polynomials
+//
+// Both arms cycle 20 polynomials. The arm sizes have to match: one fixed
+// polynomial against a pool of 20 compares a 1 KB working set with a 20 KB one,
+// and that difference is a property of the cache, not of the algorithm. On
+// ubuntu-latest the mismatched pair measured 5.2-18.5 with a mean that flipped
+// sign between runs (+204, -436, -163 ns), while the matched pair measured
+// 0.06-0.50 with the mean inside +/- 13 ns across three dispatches (#937).
 function nttTest() {
-  const fixedPoly = new Int32Array(N);
-  for (let i = 0; i < N; i++) fixedPoly[i] = (i * 7919 + 104729) % Q;
+  const fixedPolys = Array.from({ length: 20 }, (_, k) => {
+    const p = new Int32Array(N);
+    for (let i = 0; i < N; i++) p[i] = (i * 7919 + 104729 + k) % Q;
+    return p;
+  });
 
   const randomPolys = Array.from({ length: 20 }, () => {
     const p = new Int32Array(N);
@@ -190,7 +200,10 @@ function nttTest() {
 
   return {
     name: 'NTT',
-    makeA: () => () => ntt(fixedPoly),
+    makeA: () => {
+      let i = 0;
+      return () => ntt(fixedPolys[i++ % fixedPolys.length]);
+    },
     makeB: () => {
       let i = 0;
       return () => {
@@ -201,7 +214,7 @@ function nttTest() {
     },
     warmup: () => {
       for (let i = 0; i < 500; i++) {
-        ntt(fixedPoly);
+        ntt(fixedPolys[i % fixedPolys.length]);
         ntt(randomPolys[i % randomPolys.length]);
       }
     },
@@ -261,10 +274,15 @@ function ctOpsTest() {
 }
 
 // T4: invNTT - fixed vs random transform inputs
+//
+// Same construction and same constraint as T1: both arms cycle 20 transforms,
+// so the working sets match and only the values differ (#937).
 function invNttTest() {
-  const fixedPoly = new Int32Array(N);
-  for (let i = 0; i < N; i++) fixedPoly[i] = (i * 7919 + 104729) % Q;
-  const fixedNtt = ntt(fixedPoly);
+  const fixedNtts = Array.from({ length: 20 }, (_, k) => {
+    const p = new Int32Array(N);
+    for (let i = 0; i < N; i++) p[i] = (i * 7919 + 104729 + k) % Q;
+    return ntt(p);
+  });
 
   const randomNtts = Array.from({ length: 20 }, () => {
     const p = new Int32Array(N);
@@ -274,7 +292,10 @@ function invNttTest() {
 
   return {
     name: 'invNTT',
-    makeA: () => () => invNtt(fixedNtt),
+    makeA: () => {
+      let i = 0;
+      return () => invNtt(fixedNtts[i++ % fixedNtts.length]);
+    },
     makeB: () => {
       let i = 0;
       return () => {
@@ -285,7 +306,7 @@ function invNttTest() {
     },
     warmup: () => {
       for (let i = 0; i < 500; i++) {
-        invNtt(fixedNtt);
+        invNtt(fixedNtts[i % fixedNtts.length]);
         invNtt(randomNtts[i % randomNtts.length]);
       }
     },
