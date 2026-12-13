@@ -227,6 +227,51 @@ const { classifyRuns } = require('./lib/tvla-verdict.cjs');
   const v = classifyRuns({ tValues: [1, 2, 1], welchValues: [1, 2, 1], controlValues: [0.2, 0.2, 0.2], threshold: 4.5 });
   report('verdict: both statistics agree on pass', v.status === 'pass' && v.verdict_conflict === false, `status=${v.status}`);
 }
+
+// --- #950: the second statistic must be computed, not copied --------------
+// Copying t into t_welch keeps the report schema and removes the rule: the two
+// inputs of every comparison are then the same number, so the disagreement case
+// above can never be reached from a real run.
+{
+  const src = fs.readFileSync(path.join(ROOT, 'packages/fml-dsa/test/tvla-timing.test.js'), 'utf8');
+  report(
+    '#950 paired path derives t_welch from the untrimmed differences',
+    /t_welch:\s*Number\(signalUntrimmed\.t\.toFixed\(4\)\)/.test(src) && !/t_welch:\s*Number\(signal\.t\.toFixed\(4\)\)/.test(src),
+    'the paired branch still copies signal.t into t_welch',
+  );
+
+  // Same differences, two statistics: a 0.1 ns shift with three scheduler
+  // bursts on top. Trimming drops the bursts, so the trimmed statistic clears
+  // 4.5 while the untrimmed one does not see the shift at all.
+  const { trimmedPaired, pairedT } = require('./lib/tvla-stats.cjs');
+  const diffs = [];
+  for (let i = 0; i < 4000; i++) diffs.push(0.1 + (i % 2 ? 0.5 : -0.5));
+  diffs.push(40000, -40000, 38000);
+  const trimmed = trimmedPaired(diffs).t;
+  const untrimmed = pairedT(diffs).t;
+  const v = classifyRuns({
+    tValues: [trimmed, trimmed, trimmed],
+    welchValues: [untrimmed, untrimmed, untrimmed],
+    controlValues: [0.2, 0.2, 0.2],
+    threshold: 4.5,
+  });
+  report(
+    '#950 trimmed and untrimmed disagree on the same differences',
+    trimmed > 4.5 && untrimmed < 4.5 && v.status === 'inconclusive' && v.verdict_conflict === true,
+    `trimmed=${trimmed.toFixed(2)} untrimmed=${untrimmed.toFixed(2)} status=${v.status}`,
+  );
+  const vSame = classifyRuns({
+    tValues: [trimmed, trimmed, trimmed],
+    welchValues: [trimmed, trimmed, trimmed],
+    controlValues: [0.2, 0.2, 0.2],
+    threshold: 4.5,
+  });
+  report(
+    '#950 negative control: equal statistics carry no conflict',
+    vSame.verdict_conflict === false && vSame.status !== 'inconclusive',
+    `status=${vSame.status} conflict=${vSame.verdict_conflict}`,
+  );
+}
 {
   const v = classifyRuns({ tValues: [9, 9, 9], welchValues: [9, 9, 9], controlValues: [5.1, 0.2, 0.2], threshold: 4.5 });
   report(

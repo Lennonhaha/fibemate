@@ -30,12 +30,14 @@
 // magnitude-shifted. The v3 finding (both groups must be random enough that V8
 // cannot constant-fold) still applies.
 //
-// Why v4.2 (#909): the report carries two Welch statistics - `t` (trimmed,
-// decides) and `t_welch` (untrimmed, reference). They share the numerator and
-// differ only in the denominator, so at 20,000 samples a 0.2 ns shift can give
-// a large trimmed t while the untrimmed value sees nothing. Each is judged by
-// the same majority rule; if the two verdicts disagree the test is
-// INCONCLUSIVE, never FAIL.
+// Why v4.2 (#909): the report carries two statistics - `t` (trimmed, decides)
+// and `t_welch` (untrimmed, reference). Both are the same estimator applied to
+// the same samples; trimming drops 0.5% of each tail, which removes the
+// millisecond outliers that inflate the SD, so at 20,000 samples a 0.2 ns shift
+// can give a large trimmed t while the untrimmed value sees nothing. Each is
+// judged by the same majority rule; if the two verdicts disagree the test is
+// INCONCLUSIVE, never FAIL. That rule only exists if the second number is
+// actually computed - see #950 for the paired path, where it was once copied.
 //
 // Usage:
 //   node packages/fml-dsa/test/tvla-timing.test.js
@@ -74,6 +76,7 @@ import {
   sampleInterleaved,
   samplePaired,
   trimmedPaired,
+  pairedT,
   sampleDiagnostics,
 } from '../../../scripts/lib/tvla-stats.cjs';
 
@@ -101,13 +104,16 @@ function measure(test) {
       samplePaired(a, b, Math.min(2000, SAMPLES), { offset: r }); // discarded warm pass
       const signalPairs = samplePaired(a, b, SAMPLES, { offset: r });
       const signal = trimmedPaired(signalPairs.diffs);
+      // The untrimmed reference, computed on the same differences. Copying
+      // signal.t here would make the #909 disagreement rule unreachable (#950).
+      const signalUntrimmed = pairedT(signalPairs.diffs);
       const c1 = test.makeA();
       const c2 = test.makeControl();
       const controlPairs = samplePaired(c1, c2, SAMPLES, { offset: r });
       const control = trimmedPaired(controlPairs.diffs);
       runs.push({
         t: Number(signal.t.toFixed(4)),
-        t_welch: Number(signal.t.toFixed(4)),
+        t_welch: Number(signalUntrimmed.t.toFixed(4)),
         control: Number(control.t.toFixed(4)),
         dropped: signal.dropped,
         delta_mean_ns: Number(Math.abs(signal.mean).toFixed(1)),
