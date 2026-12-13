@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# One question, one dispatch: does the NTT gate measure the values, or the working set?
+#
+# Manual only. Not on a schedule, not a required check, never fails a PR.
+# It runs scripts/tvla-arm-probe.cjs on the same runner class as the nightly, so
+# the A1-vs-B20 / A20-vs-B20 comparison can be read where the numbers are large.
+name: TVLA arm probe
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: Paired samples per arm comparison
+        type: string
+        default: '20000'
+
+concurrency:
+  group: tvla-arm-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Probe
+        run: node scripts/tvla-arm-probe.cjs --samples=${{ inputs.samples }} --json=tvla-arm-probe.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tvla-arm-probe
+          path: tvla-arm-probe.json
+          retention-days: 90
