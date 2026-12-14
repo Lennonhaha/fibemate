@@ -127,7 +127,7 @@ console.log('TVLA gate self-test\n');
 }
 
 // --- live gate: classifier, #547 plan A protocol ---------------------------
-const { classify, explainInconclusive, formatInconclusive } = require('./tvla-live-gate.cjs');
+const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive } = require('./tvla-live-gate.cjs');
 const opts = { threshold: 4.5, allow: ['NTT'] };
 
 {
@@ -190,6 +190,10 @@ const opts = { threshold: 4.5, allow: ['NTT'] };
 {
   const r = runGate(['--fail-t=10']);
   report('gate rejects the retired --fail-t=10 flag', r.code === 2 && /retired/.test(r.out), `exit=${r.code}`);
+}
+{
+  const r = runGate(['--delta-min-ns=0']);
+  report('gate rejects a non-positive delta_min', r.code === 2 && /delta-min-ns/.test(r.out), `exit=${r.code}`);
 }
 
 // --- verdict rule: two statistics, one verdict (#909) ----------------------
@@ -358,6 +362,68 @@ const { classifyRuns } = require('./lib/tvla-verdict.cjs');
     'harness report carries a per-test conflict flag',
     j !== null && j.tests.every((t) => typeof t.verdict_conflict === 'boolean'),
     j === null ? 'no report' : 'flag missing',
+  );
+}
+
+// --- #951 integration: resolved verdict drives the gate -------------------
+{
+  const data = {
+    tests: [
+      { name: 'C1', t: 30, t_welch_median: 28, control_max: 0.5, effect_ns: 0.1, noise_floor_ns: 0.01, status: 'fail' },
+    ],
+  };
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 1 };
+  const legacy = classify(data, opts);
+  const applied = applyResolvedVerdict(legacy, data, opts);
+  report(
+    'resolved integration: 0.1 ns is PASS even though legacy t>4.5',
+    legacy.exitCode === 1 && applied.exitCode === 0 && applied.rows[0].status === 'ok',
+    `legacy=${legacy.exitCode} applied=${applied.exitCode} status=${applied.rows[0].status}`,
+  );
+  report(
+    'resolved integration: the row carries all five inputs',
+    applied.rows[0].effect === 0.1 &&
+      applied.rows[0].noiseFloor === 0.01 &&
+      applied.rows[0].deltaMin === 1 &&
+      applied.rows[0].resolved === true &&
+      applied.rows[0].resolvedVerdict === 'PASS',
+  );
+}
+{
+  const data = {
+    tests: [
+      { name: 'noisy', t: 30, t_welch_median: 28, control_max: 5.1, effect_ns: 2, noise_floor_ns: 5, status: 'inconclusive' },
+    ],
+  };
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 1 };
+  const applied = applyResolvedVerdict(classify(data, opts), data, opts);
+  report(
+    'resolved integration: a noisy control stays INCONCLUSIVE',
+    applied.exitCode === 3 && applied.rows[0].status === 'inconclusive',
+    `exit=${applied.exitCode} status=${applied.rows[0].status}`,
+  );
+}
+{
+  const data = {
+    tests: [{ name: 'real-leak', t: 6, t_welch_median: 6, control_max: 0.5, effect_ns: 2, noise_floor_ns: 0.1, status: 'fail' }],
+  };
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 1 };
+  const applied = applyResolvedVerdict(classify(data, opts), data, opts);
+  report(
+    'resolved integration: a visible effect with both statistics fails',
+    applied.exitCode === 1 && applied.rows[0].status === 'new-leak' && applied.rows[0].resolvedVerdict === 'FAIL',
+    `exit=${applied.exitCode} status=${applied.rows[0].status}`,
+  );
+}
+{
+  const data = { tests: [{ name: 'old-report', t: 1, t_welch_median: 1, control_max: 0.2 }] };
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 1 };
+  const shape = resolvedShape(data, opts);
+  const applied = applyResolvedVerdict(classify(data, opts), data, opts);
+  report(
+    'resolved integration: missing effect/noise is INCONCLUSIVE, not PASS',
+    shape.ok === false && applied.exitCode === 3 && applied.rows[0].status === 'inconclusive',
+    `shape=${shape.ok} exit=${applied.exitCode} status=${applied.rows[0].status}`,
   );
 }
 
