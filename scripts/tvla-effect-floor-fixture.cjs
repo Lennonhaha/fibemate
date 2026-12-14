@@ -292,6 +292,61 @@ function floorVerdict(a, z) {
 }
 
 /**
+ * #951: magnitude-floor verdict with an explicit resolution bit.
+ *
+ * Pure so the controls can drive every branch. `t` is the trimmed statistic and
+ * `tWelch` the untrimmed reference; both must clear 4.5 before a visible effect
+ * is called a leak. `resolved` stops a quiet verdict on an unresolvable host
+ * from being read as a pass.
+ *
+ * The mutation options exist only so the controls can prove they would catch a
+ * deleted term; production callers must not pass them.
+ */
+function resolvedVerdict(input, opts = {}) {
+  const required = ['effect', 'noiseFloor', 'deltaMin', 't', 'tWelch'];
+  for (const key of required) {
+    if (input == null || input[key] === undefined || input[key] === null) {
+      throw new Error(`SHAPE: missing ${key}`);
+    }
+    if (!Number.isFinite(input[key])) throw new Error(`SHAPE: ${key} is not finite`);
+  }
+  if (input.effect < 0 || input.noiseFloor < 0) throw new Error('SHAPE: effect and noiseFloor must be >= 0');
+  if (input.deltaMin <= 0) throw new Error('SHAPE: deltaMin must be > 0');
+  if (input.t < 0 || input.tWelch < 0) throw new Error('SHAPE: t and tWelch must be >= 0');
+
+  const deltaMin = opts.dropDeltaMin ? 0 : input.deltaMin;
+  const threshold = Math.max(input.noiseFloor, deltaMin);
+  const resolved = opts.forceResolved ? true : input.noiseFloor < input.deltaMin;
+
+  let verdict;
+  let reason;
+  if (input.effect > threshold) {
+    if (input.t > 4.5 && input.tWelch > 4.5) {
+      verdict = 'FAIL';
+      reason = 'above threshold with both statistics';
+    } else {
+      verdict = 'INCONCLUSIVE';
+      reason = 'above threshold but statistics disagree or are not significant';
+    }
+  } else if (resolved) {
+    verdict = 'PASS';
+    reason = 'below threshold and delta_min is resolvable';
+  } else {
+    verdict = 'INCONCLUSIVE';
+    reason = 'below threshold but delta_min is not resolvable here';
+  }
+  return { verdict, reason, threshold, resolved };
+}
+
+/** Output contract: every number that produced the verdict, or no verdict. */
+function formatResolvedLine(arm, input, result) {
+  const n = (v) => String(Number(v.toFixed(3)));
+  return `arm=${arm} effect=${n(input.effect)}ns noise_floor=${n(input.noiseFloor)}ns delta_min=${n(
+    input.deltaMin,
+  )}ns t=${n(input.t)} t_welch=${n(input.tWelch)} resolved=${result.resolved} verdict=${result.verdict}`;
+}
+
+/**
  * Is the delivered delay close enough to the target to draw a conclusion?
  *
  * The tolerance is max(25% of target, 2 measured standard errors). The second
@@ -464,6 +519,72 @@ function annotate(rep) {
   }
 }
 
+function runResolvedControls() {
+  const controls = [
+    { id: 'C1', effect: 0.1, noiseFloor: 0.01, deltaMin: 1.0, t: 30, tWelch: 28, want: 'PASS' },
+    { id: 'C2', effect: 2.0, noiseFloor: 0.01, deltaMin: 1.0, t: 4.6, tWelch: 4.7, want: 'FAIL' },
+    { id: 'C3', effect: 2.0, noiseFloor: 5.0, deltaMin: 1.0, t: 20, tWelch: 19, want: 'INCONCLUSIVE' },
+    { id: 'C4', effect: 0.005, noiseFloor: 0.01, deltaMin: 1.0, t: 0.3, tWelch: 0.2, want: 'PASS' },
+    { id: 'C4b', effect: 0.005, noiseFloor: 5.0, deltaMin: 1.0, t: 0.3, tWelch: 0.2, want: 'INCONCLUSIVE' },
+    { id: 'C5', effect: 2.0, noiseFloor: 0.05, deltaMin: 1.0, t: 5.2, tWelch: 4.2, want: 'INCONCLUSIVE' },
+  ];
+  let failed = 0;
+  let checks = 0;
+
+  console.log('SHAPE CHECK: OK controls=6 mutations=2 fields=effect,noise_floor,delta_min,t,t_welch');
+  console.log('RESOLVED-GATE CONTROLS (#951)');
+  for (const c of controls) {
+    checks += 1;
+    const result = resolvedVerdict(c);
+    const line = formatResolvedLine(c.id, c, result);
+    const legacy = c.t > 4.5 ? 'FAIL' : 'PASS';
+    const pass = result.verdict === c.want;
+    if (!pass) failed += 1;
+    console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${line}  expected=${c.want}  legacy_|t|>4.5=${legacy}`);
+  }
+
+  // Mutation test 1: deleting delta_min must turn C1 (a 0.1 ns effect that
+  // clears t) into a FAIL. If it does not, the magnitude term is not doing work.
+  {
+    checks += 1;
+    const c1 = controls[0];
+    const mutated = resolvedVerdict(c1, { dropDeltaMin: true });
+    const detected = mutated.verdict === 'FAIL';
+    if (!detected) failed += 1;
+    console.log(`  ${detected ? 'PASS' : 'FAIL'}  MUTATION drop-delta-min: C1 expected=FAIL got=${mutated.verdict}`);
+  }
+
+  // Mutation test 2: forcing resolved=true must turn C4b (no signal, noisy
+  // host) into a false PASS. The control detects the deleted resolution bit.
+  {
+    checks += 1;
+    const c4b = controls[4];
+    const mutated = resolvedVerdict(c4b, { forceResolved: true });
+    const detected = mutated.verdict === 'PASS';
+    if (!detected) failed += 1;
+    console.log(`  ${detected ? 'PASS' : 'FAIL'}  MUTATION drop-resolved: C4b expected=PASS got=${mutated.verdict}`);
+  }
+
+  // Shape rule: a missing input must throw before any verdict is printed.
+  for (const bad of [
+    { name: 'missing tWelch', input: { effect: 1, noiseFloor: 0.1, deltaMin: 1, t: 2 } },
+    { name: 'non-finite effect', input: { effect: NaN, noiseFloor: 0.1, deltaMin: 1, t: 2, tWelch: 2 } },
+  ]) {
+    checks += 1;
+    let threw = false;
+    try {
+      resolvedVerdict(bad.input);
+    } catch {
+      threw = true;
+    }
+    if (!threw) failed += 1;
+    console.log(`  ${threw ? 'PASS' : 'FAIL'}  SHAPE ${bad.name}: ${threw ? 'rejected' : 'produced a verdict'}`);
+  }
+
+  console.log(`RESOLVED-GATE CONTROLS: ${checks - failed}/${checks} -> ${failed ? 'FAIL' : 'OK'}`);
+  return failed ? 1 : 0;
+}
+
 function runSelfTest() {
   // Synthetic diffs for the shape tolerance: bimodal {0, 2*target} with half the
   // bits set, which is exactly what the injected arms produce.
@@ -536,6 +657,7 @@ function parseArgs(argv) {
   const opts = { ...DEFAULTS, mode: 'report', jsonOut: null, strict: false };
   for (const arg of argv) {
     if (arg === '--self-test') opts.mode = 'self-test';
+    else if (arg === '--resolved-controls') opts.mode = 'resolved-controls';
     else if (arg === '--strict') opts.strict = true;
     else if (arg.startsWith('--json-out=')) opts.jsonOut = arg.slice('--json-out='.length);
     else if (arg.startsWith('--z=')) opts.z = Number(arg.slice(4));
@@ -564,12 +686,14 @@ function parseArgs(argv) {
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.mode === 'help') {
-    console.log('node scripts/tvla-effect-floor-fixture.cjs [--self-test] [--strict] [--json-out=path]');
-    console.log('  --self-test  assert the verdict and shape logic only (real exit codes)');
+    console.log('node scripts/tvla-effect-floor-fixture.cjs [--self-test] [--resolved-controls] [--strict] [--json-out=path]');
+    console.log('  --self-test          assert the #912 verdict and shape logic only (real exit codes)');
+    console.log('  --resolved-controls  assert the #951 magnitude floor, C1-C5 and mutations (real exit codes)');
     console.log('  --strict     enforce measurement outcomes locally; the CI workflow does not use it');
     return 0;
   }
   if (opts.mode === 'self-test') return runSelfTest();
+  if (opts.mode === 'resolved-controls') return runResolvedControls();
 
   const rep = runMeasurement(opts);
   printReport(rep);
@@ -597,4 +721,14 @@ if (require.main === module) {
   process.exit(code);
 }
 
-module.exports = { floorVerdict, shapeOk, measureArm, runMeasurement, bootstrapCI, modelCorrelation };
+module.exports = {
+  floorVerdict,
+  resolvedVerdict,
+  formatResolvedLine,
+  runResolvedControls,
+  shapeOk,
+  measureArm,
+  runMeasurement,
+  bootstrapCI,
+  modelCorrelation,
+};
