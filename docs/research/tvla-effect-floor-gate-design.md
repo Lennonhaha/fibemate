@@ -109,6 +109,27 @@ denominator's story (#950, #952). Requiring both keeps the disagreement visible
 instead of picking the friendlier one. A disagreement is INCONCLUSIVE, never a
 pass.
 
+### Decision when the two statistics disagree
+
+The decision statistic is the trimmed `t`; the untrimmed `t_welch` is a
+reference, not an alternative vote. Each statistic is first reduced by the same
+majority-of-runs rule across the five runs. If one says fail and the other says
+pass, the arm is **INCONCLUSIVE** (exit 3), never FAIL and never PASS. The gate
+does not take the larger value, does not silently prefer the trimmed value, and
+does not discard the run that disagrees. A control group above 4.5 is also
+INCONCLUSIVE and is reported separately.
+
+| `t` verdict | `t_welch` verdict | arm verdict |
+| --- | --- | --- |
+| fail | fail | FAIL |
+| pass | pass | PASS |
+| fail | pass | INCONCLUSIVE |
+| pass | fail | INCONCLUSIVE |
+
+This is the rule implemented by `scripts/lib/tvla-verdict.cjs` and exercised by
+control C5. The log must name the disagreement explicitly; a bare `INCONCLUSIVE`
+with a control-only explanation would send the reader to the wrong subsystem.
+
 Why `resolved` gates PASS: a quiet verdict on a machine that could not have
 resolved `delta_min` is not a pass, it is an absence of measurement. This is the
 same rule as "no SHAPE CHECK, no verdict".
