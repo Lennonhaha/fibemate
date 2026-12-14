@@ -10,6 +10,11 @@
 //       Local invariants only: the tracked copy exists, is UTF-8, contains no
 //       key material, no external addresses, no long hex blobs.
 //
+//   node scripts/check-nginx-drift.cjs --local <file> --live-file <file>
+//       Compare a tracked copy with a local stand-in for the live file. This is
+//       the negative-control path: CI and reviewers can inject a bad SNI entry
+//       and watch the gate go red without touching the host (#590).
+//
 //   node scripts/check-nginx-drift.cjs --host fibemate
 //       Fetch every tracked production config over ssh and compare the code
 //       lines (comments and blank lines ignored). Covers:
@@ -48,6 +53,7 @@ function parseArgs(argv) {
     identity: null,
     local: null,
     remote: null,
+    liveFile: null,
     quiet: false
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -60,8 +66,9 @@ function parseArgs(argv) {
     else if (a === '--identity') opts.identity = argv[++i];
     else if (a === '--local') opts.local = argv[++i];
     else if (a === '--remote') opts.remote = argv[++i];
+    else if (a === '--live-file') opts.liveFile = argv[++i];
     else if (a === '--help' || a === '-h') {
-      console.log('usage: check-nginx-drift.cjs [--offline] [--host <host>] [--user <user>] [--port <n>] [--identity <key>] [--local <file>] [--remote <path>]');
+      console.log('usage: check-nginx-drift.cjs [--offline] [--host <host>] [--user <user>] [--port <n>] [--identity <key>] [--local <file>] [--remote <path>] [--live-file <file>]');
       process.exit(0);
     } else {
       console.error('unknown argument: ' + a);
@@ -140,6 +147,15 @@ function countChanges(ops) {
   return ops.filter((o) => o.t !== 'same').length;
 }
 
+// The comparison the gate actually performs: code lines in, change count out.
+// Exported so the self-test can prove a bad SNI entry is detectable without ssh.
+function diffTexts(trackedText, liveText) {
+  const mine = codeLines(trackedText);
+  const live = codeLines(liveText);
+  const ops = lcsOps(mine, live);
+  return { changes: countChanges(ops), ops, mine, live };
+}
+
 function renderDiff(ops, labelA, labelB, limit) {
   const out = [];
   let changes = 0;
@@ -176,6 +192,23 @@ function selfTest() {
     lcsOps(['a'], ['a', 'b']), 'tracked', 'live', 20,
   )[0] === '+ live:2: b']);
 
+  // #590 negative control: the SNI map lives outside sites-enabled and was
+  // invisible to this gate. A single rerouted name must produce drift.
+  const sniTracked = [
+    'stream {',
+    '  map $ssl_preread_server_name $backend {',
+    '    default 127.0.0.1:65535;',
+    '    fibemate.net 127.0.0.1:8443;',
+    '    fibemate.link 127.0.0.1:8444;',
+    '  }',
+    '}',
+  ].join('\n');
+  const sniBad = sniTracked.replace('fibemate.link 127.0.0.1:8444;', 'fibemate.link 127.0.0.1:65535;');
+  const sniExtra = sniTracked.replace('  }', '    dead.example 127.0.0.1:65535;\n  }');
+  cases.push(['identical SNI map is clean', diffTexts(sniTracked, sniTracked).changes === 0]);
+  cases.push(['a rerouted SNI name is drift', diffTexts(sniTracked, sniBad).changes === 2]);
+  cases.push(['a dropped SNI name is drift', diffTexts(sniTracked, sniExtra).changes === 1]);
+
   let failed = 0;
   for (const [name, ok] of cases) {
     if (!ok) failed += 1;
@@ -197,8 +230,8 @@ function main() {
     ? [{ local: opts.local || DEFAULT_LOCAL, remote: opts.remote || DEFAULT_REMOTE }]
     : TARGETS;
 
-  if (!opts.offline && !opts.host) {
-    console.error('no --host given and --offline not set');
+  if (!opts.offline && !opts.host && !opts.liveFile) {
+    console.error('no --host or --live-file given and --offline not set');
     process.exit(1);
   }
 
@@ -228,33 +261,45 @@ function main() {
 
     if (opts.offline) continue;
 
-    const res = spawnSync('ssh', sshArgs.concat([target, 'sudo cat ' + t.remote]), {
-      encoding: 'utf8',
-      maxBuffer: 32 * 1024 * 1024
-    });
-    if (res.status !== 0) {
-      console.error('remote fetch failed (ssh ' + target + ', exit ' + res.status + ', file ' + t.remote + ')');
-      if (res.stderr) console.error(res.stderr.trim().split('\n').slice(0, 5).join('\n'));
-      process.exit(3);
+    let liveText;
+    let liveLabel;
+    if (opts.liveFile) {
+      try {
+        liveText = fs.readFileSync(opts.liveFile, 'utf8');
+      } catch (err) {
+        console.error('cannot read ' + opts.liveFile + ': ' + err.message);
+        process.exit(1);
+      }
+      liveLabel = opts.liveFile;
+    } else {
+      const res = spawnSync('ssh', sshArgs.concat([target, 'sudo cat ' + t.remote]), {
+        encoding: 'utf8',
+        maxBuffer: 32 * 1024 * 1024
+      });
+      if (res.status !== 0) {
+        console.error('remote fetch failed (ssh ' + target + ', exit ' + res.status + ', file ' + t.remote + ')');
+        if (res.stderr) console.error(res.stderr.trim().split('\n').slice(0, 5).join('\n'));
+        process.exit(3);
+      }
+      liveText = res.stdout;
+      liveLabel = target + ':' + t.remote;
     }
 
-    const liveProblems = checkLocalInvariants(res.stdout);
+    const liveProblems = checkLocalInvariants(liveText);
     if (liveProblems.length > 0 && !opts.quiet) {
       console.log('note: the live file trips offline invariants (expected for addresses/hex): ' + t.remote);
       for (const p of liveProblems) console.log('  - ' + p);
     }
 
-    const mine = codeLines(localText);
-    const live = codeLines(res.stdout);
-    const ops = lcsOps(mine, live);
-    if (countChanges(ops) === 0) {
-      if (!opts.quiet) console.log('drift: none in ' + t.remote + ' (' + mine.length + ' code lines match)');
+    const { changes, ops, mine, live } = diffTexts(localText, liveText);
+    if (changes === 0) {
+      if (!opts.quiet) console.log('drift: none in ' + liveLabel + ' (' + mine.length + ' code lines match)');
       continue;
     }
 
     drifted += 1;
     const diff = renderDiff(ops, 'tracked', 'live', 20);
-    console.error('drift: tracked copy differs from ' + target + ':' + t.remote);
+    console.error('drift: tracked copy differs from ' + liveLabel);
     for (const line of diff) console.error(line);
     const extra = mine.length !== live.length ? ' (code lines: tracked ' + mine.length + ', live ' + live.length + ')' : '';
     console.error('update ' + path.relative(process.cwd(), t.local) + ' from the live file, or fix the server.' + extra);
@@ -264,4 +309,4 @@ function main() {
 }
 
 if (require.main === module) main();
-else module.exports = { lcsOps, codeLines, countChanges, renderDiff };
+else module.exports = { lcsOps, codeLines, countChanges, renderDiff, diffTexts };
