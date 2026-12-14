@@ -83,6 +83,19 @@ the external literature and is not used here.
 | BF-CBOM | Orchestration of several CBOM generators, with discrepancies reported between them | The same shape as the cbom-tools work and the ShorList adapter: cross-tool diffing is more informative than trusting one generator | Pointer, original not read here |
 | Hidden Ciphers | A rule base plus a scanner for cryptographic asset discovery | A comparison point for the cbom-tools detection rules. Its coverage figure is relative to the authors' own reference list, which they describe as incomplete, and the scan targets Ruby, Go and configuration files | Pointer, original not read here |
 
+## 4.1 Development-only strict mode (`FIBEMATE_KEM_STRICT=1`)
+
+The reference ML-KEM code has a development/test switch named
+`FIBEMATE_KEM_STRICT`. When it is set to `1`, `polyToMsg`, `byteEncode` and
+`compress` perform range checks on secret coefficients and throw when a value
+falls outside the expected domain.
+
+Those checks branch on secret coefficient values. **Enabling the switch
+therefore breaks the constant-time property of the reference path.** It exists
+for negative tests and debugging only. Production deployments must leave it
+unset (the default); a deployment that sets `FIBEMATE_KEM_STRICT=1` must not
+claim constant-time behaviour, even if the ordinary timing tests pass.
+
 ## 5. Next steps, in dependency order
 
 | Step | Depends on | Done when |
@@ -91,6 +104,7 @@ the external literature and is not used here.
 | Add a second-order moment check to the TVLA harness as a non-blocking channel | step 1 | the harness prints second-order \|t\| alongside first-order for the same traces |
 | Stabilise the nightly TVLA verdict (rerun once on failure, or raise N) before enforcing | step 2 | five consecutive green nights, or every red attributed to a specific commit |
 | Move the ruler from shadow mode to a blocking gate | nightly stability | the shadow flag is gone and the gate documentation states the verdict semantics |
+| Measure native-path per-coordinate decapsulation timing | native addon build + quiet host | a recorded `--timing` run with `native=true`; **not done today** (the current 1088-coordinate run is `native=false`, pure-JS reference path) |
 | Evaluate a masking scheme under a stated leakage model | steps 2-4 | a written model, a claimed bound, and a reproduction command |
 
 Step 1 is what this change implements. Everything after it needs its own
@@ -102,9 +116,11 @@ If you find a side-channel issue in this repository, open a security advisory
 rather than a public issue. What helps most is the shape of the experiment:
 device, sample count, input classes, statistic, and the traces or a hash of them.
 A claim without a reproduction command is treated as a hypothesis, including
-claims made by this document
+claims made by this document.
 
- risk: public metadata carries private state
+## 7. Registered observations
+
+### O-1 — Public metadata carries private state
 
 | Field | Value |
 |---|---|
@@ -112,4 +128,4 @@ claims made by this document
 | Author-reported effect | Publishing quantization parameters (per-tensor scales and zero points) as public metadata raises transferred adversarial-example success from 48.5% to 70.2% against an image classifier, and jailbreak success from 11.5% to 44.6% against an LLM |
 | Status here | author claim, **not reproduced** in this repository; says nothing about any FIBEMATE component |
 | Why it is registered | same shape as our range-check argument: a value that is public *for verification* is also an input to the adversary's model of private state. Any future proof-of-inference or attestation path must state which values are public and what they reveal |
-| Numbering | requested as `T17`, but the T-series lives in `docs/research/falcon-sidechannel-threat-model.md` and currently ends at `T13`; no T number is claimed here, so that no dangling reference is created |
+| Numbering | registered here as observation `O-1`; no T-series number is claimed. The T-series lives in `docs/research/falcon-sidechannel-threat-model.md` and currently ends at `T13` |

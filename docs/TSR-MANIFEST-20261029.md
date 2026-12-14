@@ -8,6 +8,8 @@
 **Scope**: Timestamped evidence records for ML-KEM-768, SM2, FPGA, and website snapshots
 
 > All TSR files in this manifest are verifiable via `openssl ts -verify -in file.tsr -queryfile file.tsq -CAfile <TSA-CA>.pem`. SHA256 digests of the timestamped content are provided alongside each TSR.
+>
+> **Known gap (2026-12-14):** the `fo-transform.test` TSR anchors `backend/test/pqc/fo-transform.test.js`, which is absent from the current tree. Git history shows only the `.tsr` was ever added; the source test was never tracked in this repository. The TSR remains a historical timestamp, not evidence that the current tree contains the test. See `docs/TSR-GAP-fo-transform.md`.
 
 ---
 
@@ -17,8 +19,10 @@
 | :--- | :--- |
 | Total TSR files | 267 |
 | Total unique lg-xxx identifiers | 91 |
-| ID range | lg-001 ~ lg-116 |
+| ID range | lg-01 … lg-116 (mixed padding; see naming note) |
 | TSA providers | FreeTSA, DigiCert |
+
+**Naming note (historical):** the display IDs use two digits for `lg-01`–`lg-32` and three digits from `lg-047` onward; file names preserve the original padding. `lg-67` appears twice because `lg-067.tsr` and `lg-067b.tsr` are distinct timestamp files, and `lg-v2` / `lg-v2.2` are legacy non-numeric labels. The 267 count is the number of tracked `.tsr` files, not a count of display IDs. The `lg-` table has 94 rows / 93 distinct display IDs; excluding the two `lg-v2*` labels leaves 91 distinct numeric `lg-<number>` identifiers (the duplicate `lg-67` row accounts for the difference). Mixed padding does not change either count.
 
 ---
 
@@ -121,7 +125,7 @@
 | benchmark.test | `backend/timestamps/pqc_20260607/benchmark.test.tsr` | 1070 | `282d26ec835c3593...` |  |
 | ciphertext-malleability.test | `backend/timestamps/pqc_20260607/ciphertext-malleability.test.tsr` | 1069 | `5c4f6fd2d8782b86...` |  |
 | concurrent.test | `backend/timestamps/pqc_20260607/concurrent.test.tsr` | 1070 | `96a58fe11adf2a47...` |  |
-| fo-transform.test | `backend/timestamps/pqc_20260607/fo-transform.test.tsr` | 1070 | `e51a4a7d206627ad...` |  |
+| fo-transform.test | `backend/timestamps/pqc_20260607/fo-transform.test.tsr` | 1070 | `e51a4a7d206627ad...` | ⚠ source missing — see `docs/TSR-GAP-fo-transform.md` |
 | invalid-input.test | `backend/timestamps/pqc_20260607/invalid-input.test.tsr` | 1069 | `e4865106baebc826...` |  |
 | js-vs-native.test | `backend/timestamps/pqc_20260607/js-vs-native.test.tsr` | 1070 | `ccd5746e1611b5a0...` |  |
 | memory-leak.test | `backend/timestamps/pqc_20260607/memory-leak.test.tsr` | 1069 | `23ba3c43778abf98...` |  |
