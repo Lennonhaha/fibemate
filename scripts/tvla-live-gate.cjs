@@ -41,6 +41,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { resolvedVerdict } = require('./lib/tvla-resolved.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const TEST = path.join(ROOT, 'packages', 'fml-dsa', 'test', 'tvla-timing.test.js');
@@ -52,6 +53,11 @@ const DEFAULTS = {
   allow: [],
   runs: 3,
   samples: 5000,
+  // #951: the smallest effect this gate claims it can detect, in nanoseconds.
+  // 25 ns matches the fixture's delta_min and the coarse Windows timer; it is
+  // a policy value, not a measurement. The control variance decides whether
+  // this host can resolve it at all.
+  deltaMinNs: 25.0,
 };
 
 function parseArgs(argv) {
@@ -62,6 +68,7 @@ function parseArgs(argv) {
     threshold: DEFAULTS.threshold,
     runs: DEFAULTS.runs,
     samples: DEFAULTS.samples,
+    deltaMinNs: DEFAULTS.deltaMinNs,
   };
   for (const arg of argv) {
     if (arg === '--warn-only') opts.warnOnly = true;
@@ -71,6 +78,7 @@ function parseArgs(argv) {
     } else if (arg.startsWith('--threshold=')) opts.threshold = Number(arg.slice('--threshold='.length));
     else if (arg.startsWith('--runs=')) opts.runs = Number(arg.slice('--runs='.length));
     else if (arg.startsWith('--samples=')) opts.samples = Number(arg.slice('--samples='.length));
+    else if (arg.startsWith('--delta-min-ns=')) opts.deltaMinNs = Number(arg.slice('--delta-min-ns='.length));
     else if (arg.startsWith('--fail-t=')) {
       console.error('--fail-t is retired: the gate uses a single 4.5 threshold (issue #547 plan A).');
       console.error('Use --threshold=<value> only if you are deliberately changing the protocol.');
@@ -91,6 +99,10 @@ function parseArgs(argv) {
   }
   if (!Number.isFinite(opts.samples) || opts.samples < 100) {
     console.error('--samples must be >= 100');
+    process.exit(2);
+  }
+  if (!Number.isFinite(opts.deltaMinNs) || opts.deltaMinNs <= 0) {
+    console.error('--delta-min-ns must be a positive number');
     process.exit(2);
   }
   return opts;
@@ -181,6 +193,9 @@ function explainInconclusive(row, threshold) {
   if (row.controlMax !== null && row.controlMax > threshold) {
     parts.push(`control group crossed ${threshold} (${row.controlMax})`);
   }
+  if (row.resolvedVerdict === 'INCONCLUSIVE' && row.resolvedReason) {
+    parts.push(`resolved: ${row.resolvedReason}`);
+  }
   if (parts.length === 0 && row.reason) parts.push(row.reason);
   if (parts.length === 0) parts.push('reported inconclusive without a stated reason');
   return `${row.name}: ${parts.join('; ')}`;
@@ -191,6 +206,155 @@ function formatInconclusive(rows, threshold) {
     '\nTVLA LIVE GATE: INCONCLUSIVE',
     ...rows.filter((r) => r.status === 'inconclusive').map((r) => `  ${explainInconclusive(r, threshold)}`),
   ];
+}
+
+/** Shape gate for the #951 inputs. No number is printed before this passes. */
+function resolvedShape(report, opts) {
+  const missing = [];
+  for (const test of report.tests) {
+    const input = extractResolvedInputs(test, opts.deltaMinNs);
+    for (const field of ['effect', 'noiseFloor', 't', 'tWelch']) {
+      if (!Number.isFinite(input[field])) missing.push(`${test.name}.${field}`);
+    }
+  }
+  if (!Number.isFinite(opts.deltaMinNs) || opts.deltaMinNs <= 0) missing.push('delta_min_ns');
+  return { ok: missing.length === 0, missing };
+}
+
+function medianOf(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+/**
+ * Derive the #951 inputs from the report the harness already produces.
+ *
+ * No measurement code is touched: `runs[].delta_mean_ns` is the effect, and the
+ * control's standard deviation (`diag.control_diffs` for the paired protocol,
+ * `diag.a` / `diag.ap` for the interleaved one) gives the 4.5 sigma uncertainty
+ * of the control mean. A raw per-sample quantile is deliberately not used:
+ * `effect` is a mean, so the floor has to be an uncertainty of that mean.
+ *
+ * The direct `effect_ns` / `noise_floor_ns` fields are a fallback for synthetic
+ * reports and for future harness versions that may pre-compute them.
+ */
+function extractResolvedInputs(test, deltaMin) {
+  const runs = Array.isArray(test.runs) ? test.runs : [];
+  const effects = runs.map((r) => Number(r.delta_mean_ns)).filter(Number.isFinite);
+  const floors = [];
+
+  for (const run of runs) {
+    const diag = run.diag || {};
+    const control = diag.control_diffs;
+    if (control && Number.isFinite(Number(control.sd_ns)) && Number(control.n) > 0) {
+      floors.push((4.5 * Number(control.sd_ns)) / Math.sqrt(Number(control.n)));
+      continue;
+    }
+    const a = diag.a;
+    const ap = diag.ap;
+    if (
+      a &&
+      ap &&
+      Number.isFinite(Number(a.sd_ns)) &&
+      Number.isFinite(Number(ap.sd_ns)) &&
+      Number(a.n) > 0 &&
+      Number(ap.n) > 0
+    ) {
+      floors.push(
+        4.5 *
+          Math.sqrt(
+            Math.pow(Number(a.sd_ns), 2) / Number(a.n) + Math.pow(Number(ap.sd_ns), 2) / Number(ap.n),
+          ),
+      );
+      continue;
+    }
+    if (Number.isFinite(Number(run.noise_floor_ns))) floors.push(Number(run.noise_floor_ns));
+  }
+
+  return {
+    effect: effects.length ? medianOf(effects) : Number(test.effect_ns),
+    noiseFloor: floors.length ? Math.max(...floors) : Number(test.noise_floor_ns),
+    deltaMin,
+    t: Number(test.t),
+    tWelch: Number(test.t_welch_median),
+  };
+}
+
+/**
+ * #951 integration: apply the resolved effect-floor verdict to the rows the
+ * legacy classifier produced.
+ *
+ * `classify()` stays the authority on control noise and statistic conflicts:
+ * a row it already called INCONCLUSIVE is never upgraded to PASS here. For the
+ * remaining rows the resolved verdict decides, so a 0.1 ns effect that clears
+ * |t| but sits below delta_min stops being a false FAIL.
+ *
+ * Missing effect/noise fields are a shape failure, not a PASS: the row becomes
+ * INCONCLUSIVE and names the missing input.
+ */
+function applyResolvedVerdict(verdict, report, opts) {
+  const allow = new Set(opts.allow);
+  const deltaMin = opts.deltaMinNs === undefined ? DEFAULTS.deltaMinNs : opts.deltaMinNs;
+  const unexpected = [];
+  const inconclusive = [];
+
+  for (const row of verdict.rows) {
+    const src = report.tests.find((t) => t.name === row.name) || {};
+    const input = extractResolvedInputs(src, deltaMin);
+
+    let resolved;
+    try {
+      resolved = resolvedVerdict(input);
+    } catch (error) {
+      row.effect = Number.isFinite(input.effect) ? input.effect : null;
+      row.noiseFloor = Number.isFinite(input.noiseFloor) ? input.noiseFloor : null;
+      row.deltaMin = deltaMin;
+      row.resolved = null;
+      row.resolvedVerdict = 'INCONCLUSIVE';
+      row.resolvedReason = error.message;
+      row.status = 'inconclusive';
+      inconclusive.push(row.name);
+      continue;
+    }
+
+    row.effect = input.effect;
+    row.noiseFloor = input.noiseFloor;
+    row.deltaMin = deltaMin;
+    row.resolved = resolved.resolved;
+    row.resolvedVerdict = resolved.verdict;
+    row.resolvedReason = resolved.reason;
+
+    // A noisy control or a statistic conflict is already unmeasurable. The
+    // resolved layer must not turn that into a pass, even when effect is small.
+    if (row.status === 'inconclusive') {
+      inconclusive.push(row.name);
+      continue;
+    }
+
+    if (resolved.verdict === 'FAIL') {
+      row.status = allow.has(row.name) ? 'expected-leak' : 'new-leak';
+      if (!allow.has(row.name)) unexpected.push(row.name);
+    } else if (resolved.verdict === 'PASS') {
+      row.status = allow.has(row.name) ? 'ok-improved' : 'ok';
+    } else {
+      row.status = 'inconclusive';
+      inconclusive.push(row.name);
+    }
+  }
+
+  const missing = opts.allow.filter((name) => {
+    const row = verdict.rows.find((r) => r.name === name);
+    if (!row) return true;
+    return row.status === 'ok-improved' && row.tMax !== null && row.tMax < opts.threshold;
+  });
+
+  return {
+    exitCode: unexpected.length > 0 ? 1 : inconclusive.length > 0 ? 3 : 0,
+    rows: verdict.rows,
+    unexpected,
+    inconclusive,
+    missing,
+  };
 }
 
 function runHarness(opts) {
@@ -228,7 +392,7 @@ function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     console.log(
-      'node scripts/tvla-live-gate.cjs [--json-out=<path>] [--allow-leak=NTT,...] [--warn-only] [--threshold=4.5] [--runs=3] [--samples=20000]',
+      'node scripts/tvla-live-gate.cjs [--json-out=<path>] [--allow-leak=NTT,...] [--warn-only] [--threshold=4.5] [--runs=3] [--samples=20000] [--delta-min-ns=25]',
     );
     return 0;
   }
@@ -237,6 +401,7 @@ function main() {
   console.log(`  harness:   ${path.relative(ROOT, TEST)}`);
   console.log(`  protocol:  ${opts.runs} run(s), ${opts.samples} samples/group, control group A vs A'`);
   console.log(`  threshold: |t| > ${opts.threshold} fails in the majority of runs; a control above it is INCONCLUSIVE`);
+  console.log(`  resolved:  delta_min=${opts.deltaMinNs}ns; threshold=max(noise_floor,delta_min); PASS needs noise_floor<delta_min`);
   console.log(`  allowlist: ${opts.allow.length ? opts.allow.join(', ') : '(none)'}\n`);
   const run = runHarness(opts);
   if (!run.ok) {
@@ -248,7 +413,16 @@ function main() {
   }
 
   const report = run.report;
-  const verdict = classify(report, opts);
+  const shape = resolvedShape(report, opts);
+  if (!shape.ok) {
+    console.error(`  SHAPE CHECK: FAIL - missing ${shape.missing.join(', ')}`);
+    console.error('\nNO CONCLUSION PRODUCED');
+    return 3;
+  }
+  console.log('  SHAPE CHECK: OK (effect, noise_floor, delta_min, t, t_welch)\n');
+
+  const legacy = classify(report, opts);
+  const verdict = applyResolvedVerdict(legacy, report, opts);
 
   if (report.decision_statistic) {
     const ref = (report.statistics && report.statistics.t_welch) || 'untrimmed Welch |t|';
@@ -271,7 +445,13 @@ function main() {
     const max = row.tMax === null ? '' : `  max=${row.tMax.toFixed(2)}`;
     const ctrl = row.controlMax === null ? '' : `  ctrl=${row.controlMax.toFixed(2)}`;
     const welch = row.tWelch === null ? '' : `  welch=${row.tWelch.toFixed(2)}`;
-    console.log(`  ${text.padEnd(12)} ${row.name.padEnd(20)} median |t|= ${row.t.toFixed(2).padStart(7)}${welch}${max}${ctrl}`);
+    const resolved =
+      row.resolvedVerdict === undefined
+        ? ''
+        : `  effect=${row.effect === null ? '?' : row.effect.toFixed(2)}ns floor=${
+            row.noiseFloor === null ? '?' : row.noiseFloor.toFixed(2)
+          }ns dmin=${row.deltaMin}ns resolved=${row.resolved} rv=${row.resolvedVerdict}`;
+    console.log(`  ${text.padEnd(12)} ${row.name.padEnd(20)} median |t|= ${row.t.toFixed(2).padStart(7)}${welch}${max}${ctrl}${resolved}`);
     if (row.conflict && row.reason) console.log(`               reason: ${row.reason}`);
   }
 
@@ -298,10 +478,12 @@ function main() {
           // What the ruler must match. The harness reads TVLA_PROTOCOL itself; this
           // records the same decision in the report so the two can be compared later.
           protocol: { mode: process.env.TVLA_PROTOCOL === 'paired' ? 'paired' : 'interleaved' },
-          // Every gate report says what produced its verdict. "summary" means the
-          // 4.5 threshold alone decided it; a ruler-gated verdict is a different
-          // source and must not be confused with this one downstream.
-          verdict_source: 'summary',
+          // Every gate report says what produced its verdict. "summary+resolved"
+          // means the legacy 4.5 classifier ran first and the #951 effect-floor
+          // verdict then decided the rows it did not already call INCONCLUSIVE.
+          verdict_source: 'summary+resolved',
+          resolved_source: 'effect-floor-951',
+          delta_min_ns: opts.deltaMinNs,
           // #909: never leave the report ambiguous about which statistic decided.
           decision_statistic: report.decision_statistic || null,
           statistics: report.statistics || null,
@@ -318,6 +500,12 @@ function main() {
               t_median: r.t,
               t_max: r.tMax,
               t_welch_median: r.tWelch,
+              effect_ns: r.effect,
+              noise_floor_ns: r.noiseFloor,
+              delta_min_ns: r.deltaMin,
+              resolved: r.resolved,
+              resolved_verdict: r.resolvedVerdict,
+              resolved_reason: r.resolvedReason,
               t_welch_breaches: src.t_welch_breaches === undefined ? null : src.t_welch_breaches,
               verdict_conflict: r.conflict,
               verdict_reason: r.reason,
@@ -358,6 +546,6 @@ function main() {
   return 0;
 }
 
-module.exports = { classify, explainInconclusive, formatInconclusive, parseArgs, DEFAULTS };
+module.exports = { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, parseArgs, DEFAULTS };
 
 if (require.main === module) process.exit(main());
