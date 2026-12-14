@@ -4,6 +4,9 @@ Design note for #912. Answers the four open questions in the issue with data
 already in the tree, and adds the one distinction the issue does not yet make:
 being above the measurement floor and being key dependent are different tests.
 
+Follow-up: the gate design that builds on this note is
+[tvla-effect-floor-gate-design.md](tvla-effect-floor-gate-design.md) (#951).
+
 ## 1. What the floor is for
 
 `|t| > 4.5` is a scale-free test. On a shared runner the same commit produced
