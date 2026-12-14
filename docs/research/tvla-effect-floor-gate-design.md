@@ -61,11 +61,28 @@ Definitions, all in nanoseconds, all from the same run:
 
 ```text
 effect      = |mean(signal) - mean(control)|
-noise_floor = quantile_0.99(|delta_i|) over the A/A' control pairs
+noise_floor = z * se_control, z = 4.5
+              se_control = standard error of the A/A' mean difference
 delta_min   = the smallest effect this arm claims to detect (policy, per arm)
 threshold   = max(noise_floor, delta_min)
 resolved    = noise_floor < delta_min
 ```
+
+`se_control` is computed from the control groups in the same run. For the
+paired protocol it is `sd(delta_i) / sqrt(n_pairs)`. For the interleaved
+protocol it is `sqrt(var(A) / n_A + var(Ap) / n_Ap)`. When the gate runs the
+harness three times, the reported floor is the **maximum** of the three runs:
+the pass decision must survive the noisiest replication, not the friendliest
+one.
+
+Earlier drafts used `quantile_0.99(|delta_i|)` over the A/A' pairs. That is a
+different quantity and the wrong one. `effect` is a mean difference; a
+single-pair quantile describes the spread of individual timings, not the
+uncertainty of that mean. On a Windows runner the per-pair 0.99 quantile
+reached 37,700 ns while the effect was about 95 ns, so every arm became
+unresolvable for a reason that had nothing to do with the primitive. A mean
+must be bounded by a standard error; `z = 4.5` keeps the same confidence scale
+as the t threshold.
 
 Decision:
 
@@ -133,21 +150,23 @@ answer while its own preconditions are unmet.
 
 ## 6. Open questions for review
 
-1. `delta_min` provenance. A policy number (1.0 ns) is defensible only if the
-   fixture's planted 0.1 / 2.0 ns are themselves calibrated against the timer.
-   Proposal: calibrate once per arm from the fixture, record the result in
-   `docs/research/tvla-effect-floor.md`, and fail the gate if the calibration is
-   older than the last timer change.
+1. `delta_min` provenance. A policy number (25 ns for the live gate; the
+   fixture's synthetic controls use 1.0 ns) is defensible only if it is
+   calibrated against the timer. Proposal: calibrate once per arm from the
+   fixture, record the result in `docs/research/tvla-effect-floor.md`, and fail
+   the gate if the calibration is older than the last timer change.
 2. Per-arm or global `delta_min`. NTT and modMul have different working sets and
    different timer resolutions; one number for both may hide an arm that cannot
-   resolve 1 ns.
+   resolve 25 ns.
 3. Sample policy. Recommendation: keep `n` fixed for comparability and let
    `noise_floor` carry the machine's state. Variable `n` plus a fixed threshold is
    what produced #951; variable `n` plus a floor is merely harder to compare
    across runs.
 4. Effect metric under trimming. `effect` should use untrimmed means, because
-   trimming changes the mean as well as the deviation (#952). If the gate reports
-   a trimmed effect it must say so in the line.
+   trimming changes the mean as well as the deviation (#952). The live gate
+   currently takes `runs[].delta_mean_ns` (untrimmed) and uses the median of
+   the three runs; if that ever changes to a trimmed effect, the line must say
+   so.
 5. Where the controls run. C1-C5 are cheap; running them on the scheduled job
    before the measurement would make "the gate itself is broken" visible as a
    separate failure instead of mixing it into the TVLA verdict.
@@ -162,3 +181,6 @@ answer while its own preconditions are unmet.
 5. The old `|t| > 4.5` line is still printed, so the change can be read as a
    delta rather than a rewrite.
 6. No change to `clonePool()` or the measurement loop; this is a verdict change.
+7. `noise_floor` is a standard error of the mean (`z * se_control`), not a
+   per-sample quantile, and the PR states the triplicate aggregation rule
+   (maximum of the three runs).
