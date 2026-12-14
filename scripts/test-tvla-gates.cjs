@@ -361,6 +361,49 @@ const { classifyRuns } = require('./lib/tvla-verdict.cjs');
   );
 }
 
+// --- #951: resolved effect-floor controls and mutations -------------------
+const { resolvedVerdict, formatResolvedLine } = require('./tvla-effect-floor-fixture.cjs');
+{
+  const r = spawnSync(
+    process.execPath,
+    [path.join(ROOT, 'scripts', 'tvla-effect-floor-fixture.cjs'), '--resolved-controls'],
+    { cwd: ROOT, encoding: 'utf8', timeout: 30_000 },
+  );
+  const out = (r.stdout || '') + (r.stderr || '');
+  report(
+    'resolved controls: C1-C5 and both mutations pass',
+    r.status === 0 && /10\/10/.test(out),
+    `exit=${r.status}`,
+  );
+}
+{
+  const c1 = { effect: 0.1, noiseFloor: 0.01, deltaMin: 1, t: 30, tWelch: 28 };
+  report(
+    'resolved mutation: dropping delta_min reddens C1',
+    resolvedVerdict(c1).verdict === 'PASS' && resolvedVerdict(c1, { dropDeltaMin: true }).verdict === 'FAIL',
+  );
+  const c4b = { effect: 0.005, noiseFloor: 5, deltaMin: 1, t: 0.3, tWelch: 0.2 };
+  report(
+    'resolved mutation: dropping resolved turns C4b into a false pass',
+    resolvedVerdict(c4b).verdict === 'INCONCLUSIVE' && resolvedVerdict(c4b, { forceResolved: true }).verdict === 'PASS',
+  );
+  const line = formatResolvedLine('C1', c1, resolvedVerdict(c1));
+  report(
+    'resolved output carries effect, noise_floor, delta_min, t and t_welch',
+    /effect=.*noise_floor=.*delta_min=.*t=.*t_welch=.*resolved=.*verdict=/.test(line),
+    line,
+  );
+}
+{
+  let threw = false;
+  try {
+    resolvedVerdict({ effect: 1, noiseFloor: 0.1, deltaMin: 1, t: 2 });
+  } catch {
+    threw = true;
+  }
+  report('resolved shape: missing tWelch produces no verdict', threw);
+}
+
 // --- workflow: one sample budget for the target and its ruler -------------
 // #903: the gate asked for 20,000 samples/group while the ruler probe was a
 // literal 3,000. tvla-ruler-check.cjs requires the ruler to carry at least
