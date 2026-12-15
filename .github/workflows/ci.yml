@@ -64,16 +64,14 @@ jobs:
       - name: SM4-GCM (30 vectors)
         run: node scripts/ci-gm-sm4.cjs
 
-  # ─── ML-KEM-768 KAT (JS only, multi-platform) ───────
+  # ─── ML-KEM-768 KAT (JS only; macOS advisory) ───────
+  # Blocking coverage is Linux/Windows. The macOS leg is a separate advisory
+  # job because GitHub-hosted macOS runners can cancel queued jobs (#959).
   mlkem-kat:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [18, 22]
-        # See the note in gm-crossval: one macOS configuration per job.
-        exclude:
-          - os: macos-latest
-            node: 18
       fail-fast: false
     runs-on: ${{ matrix.os }}
     steps:
@@ -120,7 +118,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # ─── Node.js 单元测试 (multi-platform) ──────────────
+  # ─── Node.js 单元测试 (Linux/Windows; macOS advisory) ──────────────
   # node-test requires Node >=22: better-sqlite3@13 declares engines >=22,
   # src/index.js loads db-sqlite.js at startup, and Node 18 segfaults
   # on new Database(...). Node 18 EOL 2025-04-30. Cross-version crypto
@@ -128,7 +126,7 @@ jobs:
   node-test:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [22]
       fail-fast: false
     runs-on: ${{ matrix.os }}
@@ -157,7 +155,7 @@ jobs:
 
       # The aggregator (test/test-all.js). The explicit list above exists so a
       # failure points at one suite; this step exists so a suite added only to
-      # the aggregator still runs here, on all three OSes. Without it, a new
+      # the aggregator still runs here, on every blocking OS. Without it, a new
       # suite is covered by the coverage job alone (ubuntu, single platform) and
       # nobody notices that the matrix never ran it.
       - name: Run aggregated suite (test/test-all.js)
@@ -197,6 +195,104 @@ jobs:
       # A self-test that prints "FAILED" and returns cannot fail a build. verify.js
       # did exactly that until 2026-11-15, four months after its siblings were fixed.
       # Static on purpose: no keys, no runtime, so it can gate every platform first.
+      - name: Self-tests fail loudly (no print-only FAIL)
+        run: node scripts/check-selftest-throws.cjs
+
+  # macOS advisory jobs (#959): visible, but deliberately not in
+  # all-checks.needs. GitHub-hosted macOS runners can cancel queued legs;
+  # blocking coverage is provided by the ubuntu/windows matrix jobs above.
+  mlkem-kat-macos-advisory:
+    name: mlkem-kat (macos-latest, 22, advisory)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: ML-KEM-768 roundtrip + KAT self-validation
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/ci-mlkem-kat.cjs 2>&1 | tee "$RUNNER_TEMP/mlkem-kat.log"
+
+      - name: NIST ACVP vectors - 240 cases (keyGen, encaps, decaps, key checks)
+        shell: bash
+        run: |
+          node packages/pqc-kem/test/acvp-kat.test.cjs
+          node packages/pqc-kem/test/acvp-encapDecap.test.cjs
+
+      - name: Internal-step invariants (NTT, codec, compress, samplers)
+        shell: bash
+        run: node packages/pqc-kem/test/internal-invariants.test.js
+
+      - name: Attribute - ML-KEM KAT digest
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### ML-KEM-768 KAT digest - macOS / node 22 (advisory)"
+            echo '```'
+            if [ -f "$RUNNER_TEMP/mlkem-kat.log" ]; then
+              grep -E 'roundtrip:|Mismatch round|Error round|KAT vectors:|KAT header|FATAL|unique' "$RUNNER_TEMP/mlkem-kat.log" \
+                || echo '(no digest lines)'
+            else
+              echo '(log missing - step did not run)'
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  node-test-macos-advisory:
+    name: node-test (macos-latest, 22, advisory)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run unit tests
+        run: |
+          node test/test-keccak.js
+          node test/test-fibemate.js
+          node --test test/totp.test.js
+          node --test test/2fa-integration.test.js
+          node --test test/2fa-device-id.test.js
+          node --test test/ratchet-pq.test.js
+          node --test test/check-needed-results.test.js
+          node test/lockout.test.js
+          node test/smoke-backend.js
+
+      - name: Run aggregated suite (test/test-all.js)
+        run: node test/test-all.js
+
+      - name: /health never claims a match while the commits differ
+        run: node scripts/test-health-same-source.cjs
+
+      - name: Metrics registry is consistent (N3)
+        run: node scripts/check-metrics.cjs
+
+      - name: fml-dsa byte-level oracle comparison
+        run: node packages/fml-dsa/test/interop-oracle.test.js
+
+      - name: fml-dsa non-canonical signature gate
+        run: node packages/fml-dsa/test/verify-canonical-signature.test.js --strict
+
+      - name: ML-KEM-768 WASM artifact is FIPS 203 (vs noble)
+        run: node --test test/mlkem-wasm-fips.test.cjs
+
       - name: Self-tests fail loudly (no print-only FAIL)
         run: node scripts/check-selftest-throws.cjs
 
