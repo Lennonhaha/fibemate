@@ -8,9 +8,10 @@
  * throw, not produce a number. Callers print "NO CONCLUSION PRODUCED" and exit
  * non-zero when this throws.
  *
- * `effect` is the untrimmed mean difference in nanoseconds. `noiseFloor` is the
- * 0.99 quantile of |A - A'| control differences. `deltaMin` is the smallest
- * effect this arm claims it can detect. `t` is the trimmed statistic and
+ * `effect` is the untrimmed mean difference in nanoseconds. `noiseFloor` is
+ * z * se_control (z = 4.5) for the control-group mean difference. `deltaMin` is the smallest
+ * effect this arm claims it can detect. When the gate runs the harness three
+ * times it uses the maximum noise floor across the runs. `t` is the trimmed statistic and
  * `tWelch` the untrimmed reference; both must clear 4.5 before a visible
  * effect is called a leak.
  *

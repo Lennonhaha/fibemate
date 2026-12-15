@@ -210,15 +210,53 @@ function formatInconclusive(rows, threshold) {
 
 /** Shape gate for the #951 inputs. No number is printed before this passes. */
 function resolvedShape(report, opts) {
+  const tests = Array.isArray(report.tests) ? report.tests : [];
   const missing = [];
-  for (const test of report.tests) {
+  if (tests.length === 0) missing.push('arms');
+
+  for (const test of tests) {
     const input = extractResolvedInputs(test, opts.deltaMinNs);
     for (const field of ['effect', 'noiseFloor', 't', 'tWelch']) {
       if (!Number.isFinite(input[field])) missing.push(`${test.name}.${field}`);
     }
   }
+
+  const samplesPerGroup = Number(report.samples_per_group);
+  if (!Number.isFinite(samplesPerGroup) || samplesPerGroup <= 0) missing.push('samples_per_group');
+
+  const runs = Number(report.runs);
+  if (!Number.isFinite(runs) || runs <= 0) missing.push('runs');
+
   if (!Number.isFinite(opts.deltaMinNs) || opts.deltaMinNs <= 0) missing.push('delta_min_ns');
-  return { ok: missing.length === 0, missing };
+
+  const pairCounts = [];
+  for (const test of tests) {
+    const testRuns = Array.isArray(test.runs) ? test.runs : [];
+    if (testRuns.length === 0) {
+      missing.push(`${test.name}.pair_count`);
+      continue;
+    }
+    for (const run of testRuns) {
+      const diag = run.diag || {};
+      const control = diag.control_diffs;
+      const a = diag.a;
+      const n = Number(control && control.n !== undefined ? control.n : a && a.n);
+      if (!Number.isFinite(n) || n <= 0) {
+        missing.push(`${test.name}.pair_count`);
+        continue;
+      }
+      pairCounts.push(n);
+    }
+  }
+  if (pairCounts.length === 0) missing.push('pair_count');
+
+  const pairMin = pairCounts.length ? Math.min(...pairCounts) : 0;
+  const pairMax = pairCounts.length ? Math.max(...pairCounts) : 0;
+  return {
+    ok: missing.length === 0,
+    missing,
+    counts: { arms: tests.length, runs: Number.isFinite(runs) ? runs : 0, samplesPerGroup, pairMin, pairMax },
+  };
 }
 
 function medianOf(values) {
@@ -398,11 +436,6 @@ function main() {
   }
 
   console.log('TVLA live gate\n');
-  console.log(`  harness:   ${path.relative(ROOT, TEST)}`);
-  console.log(`  protocol:  ${opts.runs} run(s), ${opts.samples} samples/group, control group A vs A'`);
-  console.log(`  threshold: |t| > ${opts.threshold} fails in the majority of runs; a control above it is INCONCLUSIVE`);
-  console.log(`  resolved:  delta_min=${opts.deltaMinNs}ns; threshold=max(noise_floor,delta_min); PASS needs noise_floor<delta_min`);
-  console.log(`  allowlist: ${opts.allow.length ? opts.allow.join(', ') : '(none)'}\n`);
   const run = runHarness(opts);
   if (!run.ok) {
     console.error(`  HARNESS FAILURE: ${run.reason}`);
@@ -419,7 +452,16 @@ function main() {
     console.error('\nNO CONCLUSION PRODUCED');
     return 3;
   }
-  console.log('  SHAPE CHECK: OK (effect, noise_floor, delta_min, t, t_welch)\n');
+  const { arms, runs, samplesPerGroup, pairMin, pairMax } = shape.counts;
+  const pairText = pairMin === pairMax ? `${pairMin}` : `${pairMin}..${pairMax}`;
+  console.log(
+    `  SHAPE CHECK: OK arms=${arms} runs=${runs} samples/group=${samplesPerGroup} pairs/arm_run=${pairText}\n`,
+  );
+  console.log(`  harness:   ${path.relative(ROOT, TEST)}`);
+  console.log(`  protocol:  ${opts.runs} run(s), ${opts.samples} samples/group, control group A vs A'`);
+  console.log(`  threshold: |t| > ${opts.threshold} fails in the majority of runs; a control above it is INCONCLUSIVE`);
+  console.log(`  resolved:  delta_min=${opts.deltaMinNs}ns; threshold=max(noise_floor,delta_min); PASS needs noise_floor<delta_min`);
+  console.log(`  allowlist: ${opts.allow.length ? opts.allow.join(', ') : '(none)'}\n`);
 
   const legacy = classify(report, opts);
   const verdict = applyResolvedVerdict(legacy, report, opts);
