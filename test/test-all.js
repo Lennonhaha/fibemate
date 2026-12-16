@@ -51,6 +51,7 @@ const suites = [
   ['ML-DSA verify constant-time', ['node', 'packages/fml-dsa/test/verify-constant-time.test.js']],
   ['ML-DSA sk encoding contract', ['node', 'packages/fml-dsa/test/sk-encoding.test.js']],
   ['CI cancellation classifier (#964)', ['node', '--test', 'test/ci-cancel-classifier.test.cjs']],
+  ['Backup prune guard (prod dir + count-only)', ['node', '--test', 'test/backup-db-guard.test.cjs']],
 ];
 
 let failed = 0;

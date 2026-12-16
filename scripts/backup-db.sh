@@ -18,6 +18,9 @@ DIR="${DIR:-/opt/backups/db}"
 LOG="${LOG:-/var/log/fibemate-backup-db.log}"
 KEEP="${KEEP:-72}"                      # 72 hourly snapshots = 3 days
 MIN_USERS="${MIN_USERS:-65}"            # tripwire: fail closed on empty or truncated databases
+PROD_EVIDENCE_DIR="${PROD_EVIDENCE_DIR:-/opt/backups/db}"
+ALLOW_PROD="${ALLOW_PROD:-0}"           # reaching the evidence directory requires an explicit opt-in
+KEEP_REJECTED="${KEEP_REJECTED:-1}"     # 1 = retain and count; 0 = retain and warn. Neither deletes.
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="$DIR/fibemate-$STAMP.db.gz"
 TMP=""
@@ -31,6 +34,39 @@ fail() {
   exit 1
 }
 
+# The default DIR is the directory that holds production evidence. Paths are
+# normalised before comparing, so "$DIR/", "$DIR/.", "$DIR/../db" and a symlink
+# to the same inode all count as the same directory. Normalisation is lexical
+# when the path does not exist yet: the guard runs before mkdir, and on a first
+# run there is nothing to readlink.
+norm_path() {
+  local p="${1:-}" r
+  [ -n "$p" ] || return 0
+  if command -v readlink >/dev/null 2>&1; then
+    r="$(readlink -f -- "$p" 2>/dev/null || true)"
+    if [ -n "$r" ]; then
+      printf '%s' "$r"
+      return 0
+    fi
+  fi
+  p="$(printf '%s' "$p" | sed -e 's#//*#/#g' -e 's#/\./#/#g')"
+  while printf '%s' "$p" | grep -q '/[^/]*/\.\./'; do
+    p="$(printf '%s' "$p" | sed -e 's#/[^/]*/\.\./#/#')"
+  done
+  while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do p="${p%/}"; done
+  printf '%s' "$p"
+}
+
+guard_dir() {
+  local dir prod
+  dir="$(norm_path "$DIR")"
+  prod="$(norm_path "$PROD_EVIDENCE_DIR")"
+  if [ "$dir" = "$prod" ] && [ "$ALLOW_PROD" != "1" ]; then
+    fail "refusing DIR=$dir: production evidence directory (set ALLOW_PROD=1 to override)"
+  fi
+}
+
+guard_dir
 mkdir -p "$DIR" "$(dirname "$LOG")"
 log "start -> $OUT"
 
@@ -40,11 +76,20 @@ command -v sqlite3 >/dev/null || fail "sqlite3 not installed"
 
 TMP="$(mktemp "$DIR/.tmp-$STAMP-XXXXXX.db")"
 
-# A snapshot that fails verification is evidence, not garbage: keep it under a
-# name that says what it is, and let an operator read the count that was wrong.
+# A snapshot that fails verification is evidence, not garbage: it is kept under
+# a name that says what it is, and an operator decides what happens next.
+# Nothing here deletes: there is no -delete, no rm, no unlink. A stray call can
+# therefore only produce log lines, never remove the record it is meant to keep.
 # Transient failures (no sqlite3, backup failed) still clean up after themselves.
 prune_rejected() {
-  find "$DIR" -maxdepth 1 -name 'rejected-*.db' -mtime +7 -delete 2>/dev/null || true
+  local days="${1:-7}" n=0 f
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    n=$((n + 1))
+    [ "$KEEP_REJECTED" = "0" ] && log "WARN rejected-* retained: $f (mtime > ${days}d)"
+  done < <(find "$DIR" -maxdepth 1 -name 'rejected-*.db' -mtime +"$days" 2>/dev/null)
+  [ "$n" -gt 0 ] && log "rejected-* retained: $n file(s) older than ${days}d (never auto-deleted)"
+  return 0
 }
 
 reject() {
