@@ -91,6 +91,10 @@ for (const item of [{name:'ml_dsa44',api:ml_dsa44},{name:'ml_dsa65',api:ml_dsa65
   allOK ? allPassed++ : allFailed++;
 }
 
+// The KAT regression job runs this file directly, as does npm test.
+const { vectorCount } = await import('./acvp-public-api.test.js');
+allPassed += vectorCount;
+
 // ── Summary ──
 const total = allPassed + allFailed;
 console.log(`\n${'='.repeat(50)}`);
