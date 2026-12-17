@@ -30,6 +30,7 @@
     "test:coverage": "node scripts/coverage.cjs",
     "check:action-pins": "node scripts/check-action-pins.cjs",
     "check:action-pins:self-test": "node scripts/check-action-pins.cjs --self-test",
+    "gate:local": "node scripts/add-token.cjs --verify && node scripts/test-add-token.cjs && npm run spdx:check && node scripts/check-action-pins.cjs --offline",
     "verify:release": "node scripts/verify-release.cjs",
     "verify:all": "node scripts/verify-all.cjs",
     "check:patrol": "node scripts/gh-patrol.cjs --self-test",
