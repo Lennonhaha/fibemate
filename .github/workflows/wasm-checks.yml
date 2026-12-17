@@ -1,0 +1,66 @@
+name: wasm-checks
+
+# Observe-only. This job is deliberately absent from the ruleset's required
+# checks, so a red here shows the drift but does not block a merge. Promotion to
+# required is a separate PR after an observation window.
+#
+# Why it exists: docs/wasm-checksums.txt sat 19 days behind the artifacts it
+# describes, one entry naming a hash no committed file ever had, and nothing
+# noticed because scripts/reproduce-build.sh is never run by CI.
+
+on:
+  pull_request:
+    paths:
+      - 'docs/wasm-checksums.txt'
+      - 'www/**/*.wasm'
+      - 'www/*.wasm'
+      - 'scripts/reproduce-build.sh'
+      - '.github/workflows/wasm-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/wasm-checksums.txt'
+      - 'www/**/*.wasm'
+      - 'www/*.wasm'
+      - 'scripts/reproduce-build.sh'
+      - '.github/workflows/wasm-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasm-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wasm-checksums:
+    name: wasm-checksums
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The same command as step 3 of scripts/reproduce-build.sh, nothing else:
+      # no npm ci --dry-run, no Node version check, no lockfile sweep.
+      # Runs from the repository root, so the manifest paths resolve as written.
+      - name: Verify wasm checksums
+        id: check
+        run: |
+          set -euo pipefail
+          sha256sum -c docs/wasm-checksums.txt 2>&1 | tee "$RUNNER_TEMP/wasm-checks.txt"
+
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "### wasm-checksums: ${{ steps.check.outcome }}"
+            echo ""
+            echo '```'
+            cat "$RUNNER_TEMP/wasm-checks.txt" 2>/dev/null || echo "(no output)"
+            echo '```'
+            echo ""
+            echo "Entries in manifest: $(grep -cE '^[0-9a-f]{64}  ' docs/wasm-checksums.txt || true)"
+            echo ""
+            echo "Scope: observe-only, not a required check."
+          } >> "$GITHUB_STEP_SUMMARY"
