@@ -1,1 +1,12 @@
-d1e7ff0758d32d8c8b94a87c329e109712db3bf2c2104311195446d4d7ac32aa  www/crypto/lgv2/lookingglass_v2_bg.wasm
+# WASM artifacts served from www/ — verified by scripts/reproduce-build.sh via `sha256sum -c`.
+# Lines starting with '#' are ignored by sha256sum. They record provenance; they do NOT exempt a file.
+# Every entry below is hash-checked. "unrebuildable" means this repo cannot rebuild the artifact,
+# so the hash is the only drift detector we have.
+# Excluded on purpose: www/node_modules/** (circom_runtime, wasmcurves) — installed deps, untracked.
+#
+# unrebuildable: added in 4b3892de (#538) as a copy of the served tree; no source in this repo
+a96222f35e79495b96e30eb496f8341e124d64012c368d68073fe6899d811398  www/crypto/lgv2/lookingglass_v2_bg.wasm
+# unrebuildable: v2.3 diffuse wasm; source lives in lookingglass-v2, not here
+acb3e0e71116d18895effe25cd06ba01ac40fee3bc920a52d7556bf54e6a499f  www/crypto/lgv2/lgv2_3_bg.wasm
+# rebuildable: wasm/mlkem-fips203/ (Cargo.toml + build.sh)
+92bc1cd91cb18678d4ce9292fb3aa8125d0427826c13c99b4d820e75d9eebab1  www/crypto/wasm/mlkem-fips/mlkem_fips_bg.wasm
