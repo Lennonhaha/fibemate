@@ -32,7 +32,9 @@
  *   node scripts/tvla-live-gate.cjs --runs=3 --samples=5000  # protocol knobs
  *   node scripts/tvla-live-gate.cjs --warn-only              # locate leaks, do not fail on them
  *
- * Exit codes: 0 pass / 1 undocumented leak / 2 usage / 3 INCONCLUSIVE
+ * Exit codes: 0 pass / 1 undocumented leak / 2 usage / 3 INCONCLUSIVE /
+ *             4 runner-environment (harness or shape failure; NOT a leak and
+ *             NOT an inconclusive measurement)
  */
 
 'use strict';
@@ -41,10 +43,22 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { resolvedVerdict } = require('./lib/tvla-resolved.cjs');
+const { resolvedVerdict, REASON } = require('./lib/tvla-resolved.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const TEST = path.join(ROOT, 'packages', 'fml-dsa', 'test', 'tvla-timing.test.js');
+
+// Callers must be able to tell "the runner could not measure" apart from
+// "the code leaks" (1) and "the measurement was inconclusive" (3). A shared 1
+// made a harness crash look like a leak; a shared 3 made a shape failure look
+// like evidence. Keep 4 distinct in every caller (nightly-phase2.yml).
+const EXIT = {
+  PASS: 0,
+  LEAK: 1,
+  USAGE: 2,
+  INCONCLUSIVE: 3,
+  RUNNER_ENVIRONMENT: 4,
+};
 
 const DEFAULTS = {
   threshold: 4.5,
@@ -187,12 +201,14 @@ function classify(report, opts) {
  */
 function explainInconclusive(row, threshold) {
   const parts = [];
+  if (row.reasonCode) parts.push(`reason=${row.reasonCode}`);
   if (row.conflict) {
     parts.push(`statistics disagree (t and t_welch fall on opposite sides of ${threshold})`);
   }
   if (row.controlMax !== null && row.controlMax > threshold) {
     parts.push(`control group crossed ${threshold} (${row.controlMax})`);
   }
+  if (row.noisyControl) parts.push('noisy_control=true');
   if (row.resolvedVerdict === 'INCONCLUSIVE' && row.resolvedReason) {
     parts.push(`resolved: ${row.resolvedReason}`);
   }
@@ -276,7 +292,7 @@ function medianOf(values) {
  * The direct `effect_ns` / `noise_floor_ns` fields are a fallback for synthetic
  * reports and for future harness versions that may pre-compute them.
  */
-function extractResolvedInputs(test, deltaMin) {
+function extractResolvedInputs(test, deltaMin, report, statThreshold) {
   const runs = Array.isArray(test.runs) ? test.runs : [];
   const effects = runs.map((r) => Number(r.delta_mean_ns)).filter(Number.isFinite);
   const floors = [];
@@ -309,12 +325,30 @@ function extractResolvedInputs(test, deltaMin) {
     if (Number.isFinite(Number(run.noise_floor_ns))) floors.push(Number(run.noise_floor_ns));
   }
 
+  const runCount = Array.isArray(runs) && runs.length ? runs.length : Number(report && report.runs) || 1;
+  const needed = Math.floor(runCount / 2) + 1;
+  const line = Number.isFinite(statThreshold) ? statThreshold : 4.5;
+  const breachCount = test.breaches === undefined || test.breaches === null ? null : Number(test.breaches);
+  const welchBreachCount =
+    test.t_welch_breaches === undefined || test.t_welch_breaches === null
+      ? null
+      : Number(test.t_welch_breaches);
+
   return {
     effect: effects.length ? medianOf(effects) : Number(test.effect_ns),
     noiseFloor: floors.length ? Math.max(...floors) : Number(test.noise_floor_ns),
     deltaMin,
     t: Number(test.t),
     tWelch: Number(test.t_welch_median),
+    // Majority-of-runs is the harness's own rule. A median can hide a
+    // non-majority breach when the run count is even, so prefer the counts.
+    tFail: Number.isFinite(breachCount) ? breachCount >= needed : Number(test.t) > line,
+    wFail: Number.isFinite(welchBreachCount)
+      ? welchBreachCount >= needed
+      : Number(test.t_welch_median) > line,
+    controlMax:
+      test.control_max === undefined || test.control_max === null ? undefined : Number(test.control_max),
+    statThreshold: line,
   };
 }
 
@@ -322,10 +356,13 @@ function extractResolvedInputs(test, deltaMin) {
  * #951 integration: apply the resolved effect-floor verdict to the rows the
  * legacy classifier produced.
  *
- * `classify()` stays the authority on control noise and statistic conflicts:
- * a row it already called INCONCLUSIVE is never upgraded to PASS here. For the
- * remaining rows the resolved verdict decides, so a 0.1 ns effect that clears
- * |t| but sits below delta_min stops being a false FAIL.
+ * The resolved layer is now authoritative for the verdict. In particular, a
+ * noisy control no longer vetoes a FAIL when both statistics breach and the
+ * effect clears the threshold: the noise is recorded as `noisy_control` but it
+ * must not turn a real leak into INCONCLUSIVE. Conversely, both statistics
+ * breaching is not sufficient for FAIL: an effect below the noise floor is
+ * `insufficient-resolution`, and an effect between the floor and delta_min is
+ * PASS (control C1).
  *
  * Missing effect/noise fields are a shape failure, not a PASS: the row becomes
  * INCONCLUSIVE and names the missing input.
@@ -338,7 +375,7 @@ function applyResolvedVerdict(verdict, report, opts) {
 
   for (const row of verdict.rows) {
     const src = report.tests.find((t) => t.name === row.name) || {};
-    const input = extractResolvedInputs(src, deltaMin);
+    const input = extractResolvedInputs(src, deltaMin, report, opts.threshold);
 
     let resolved;
     try {
@@ -350,6 +387,8 @@ function applyResolvedVerdict(verdict, report, opts) {
       row.resolved = null;
       row.resolvedVerdict = 'INCONCLUSIVE';
       row.resolvedReason = error.message;
+      row.reasonCode = REASON.RUNNER_ENVIRONMENT;
+      row.noisyControl = false;
       row.status = 'inconclusive';
       inconclusive.push(row.name);
       continue;
@@ -361,14 +400,14 @@ function applyResolvedVerdict(verdict, report, opts) {
     row.resolved = resolved.resolved;
     row.resolvedVerdict = resolved.verdict;
     row.resolvedReason = resolved.reason;
+    row.reasonCode = resolved.reasonCode;
+    row.noisyControl = resolved.noisyControl;
 
-    // A noisy control or a statistic conflict is already unmeasurable. The
-    // resolved layer must not turn that into a pass, even when effect is small.
-    if (row.status === 'inconclusive') {
-      inconclusive.push(row.name);
-      continue;
-    }
-
+    // The resolved verdict decides, not the legacy status. A noisy control is
+    // a flag on the row, not a veto: if both statistics breach and the effect
+    // clears the threshold, the FAIL stands. See resolvedVerdict for the full
+    // ordering (insufficient-resolution > estimator-conflict > control-crossing
+    // > ambiguous-effect).
     if (resolved.verdict === 'FAIL') {
       row.status = allow.has(row.name) ? 'expected-leak' : 'new-leak';
       if (!allow.has(row.name)) unexpected.push(row.name);
@@ -387,7 +426,12 @@ function applyResolvedVerdict(verdict, report, opts) {
   });
 
   return {
-    exitCode: unexpected.length > 0 ? 1 : inconclusive.length > 0 ? 3 : 0,
+    exitCode:
+      unexpected.length > 0
+        ? EXIT.LEAK
+        : inconclusive.length > 0
+          ? EXIT.INCONCLUSIVE
+          : EXIT.PASS,
     rows: verdict.rows,
     unexpected,
     inconclusive,
@@ -426,41 +470,51 @@ function runHarness(opts) {
   return { ok: true, report };
 }
 
-function main() {
-  const opts = parseArgs(process.argv.slice(2));
+function main(argv = process.argv.slice(2), deps = {}) {
+  const runHarnessImpl = deps.runHarness || runHarness;
+  const opts = parseArgs(argv);
   if (opts.help) {
     console.log(
       'node scripts/tvla-live-gate.cjs [--json-out=<path>] [--allow-leak=NTT,...] [--warn-only] [--threshold=4.5] [--runs=3] [--samples=20000] [--delta-min-ns=25]',
     );
-    return 0;
+    return EXIT.PASS;
   }
 
   console.log('TVLA live gate\n');
-  const run = runHarness(opts);
+  const run = runHarnessImpl(opts);
   if (!run.ok) {
     console.error(`  HARNESS FAILURE: ${run.reason}`);
     if (run.stdout) console.error(run.stdout);
     if (run.stderr) console.error(run.stderr);
-    console.error('\nTVLA LIVE GATE: HARNESS FAILURE');
-    return 1;
+    console.error('\nTVLA LIVE GATE: HARNESS FAILURE (runner-environment, exit 4)');
+    return EXIT.RUNNER_ENVIRONMENT;
   }
 
   const report = run.report;
   const shape = resolvedShape(report, opts);
   if (!shape.ok) {
     console.error(`  SHAPE CHECK: FAIL - missing ${shape.missing.join(', ')}`);
-    console.error('\nNO CONCLUSION PRODUCED');
-    return 3;
+    console.error('\nNO CONCLUSION PRODUCED (runner-environment, exit 4)');
+    return EXIT.RUNNER_ENVIRONMENT;
   }
   const { arms, runs, samplesPerGroup, pairMin, pairMax } = shape.counts;
   const pairText = pairMin === pairMax ? `${pairMin}` : `${pairMin}..${pairMax}`;
+  const attemptRaw = process.env.GITHUB_RUN_ATTEMPT;
+  const runAttempt =
+    attemptRaw !== undefined && attemptRaw !== '' && Number.isFinite(Number(attemptRaw))
+      ? Number(attemptRaw)
+      : null;
+  // A green attempt 2 is not a first-pass green. Keep the fact in the report;
+  // the retry workflow intentionally stays unchanged.
+  const firstPass = runAttempt === null ? true : runAttempt === 1;
   console.log(
     `  SHAPE CHECK: OK arms=${arms} runs=${runs} samples/group=${samplesPerGroup} pairs/arm_run=${pairText}\n`,
   );
   console.log(`  harness:   ${path.relative(ROOT, TEST)}`);
   console.log(`  protocol:  ${opts.runs} run(s), ${opts.samples} samples/group, control group A vs A'`);
-  console.log(`  threshold: |t| > ${opts.threshold} fails in the majority of runs; a control above it is INCONCLUSIVE`);
-  console.log(`  resolved:  delta_min=${opts.deltaMinNs}ns; threshold=max(noise_floor,delta_min); PASS needs noise_floor<delta_min`);
+  console.log(`  threshold: |t| > ${opts.threshold} fails in the majority of runs; a control above it is noisy_control, not an automatic veto`);
+  console.log(`  resolved:  delta_min=${opts.deltaMinNs}ns; FAIL needs both statistics and effect >= max(noise_floor,delta_min)`);
+  console.log(`  attempt:   ${runAttempt === null ? 'local' : runAttempt} (first_pass=${firstPass})`);
   console.log(`  allowlist: ${opts.allow.length ? opts.allow.join(', ') : '(none)'}\n`);
 
   const legacy = classify(report, opts);
@@ -493,7 +547,9 @@ function main() {
         : `  effect=${row.effect === null ? '?' : row.effect.toFixed(2)}ns floor=${
             row.noiseFloor === null ? '?' : row.noiseFloor.toFixed(2)
           }ns dmin=${row.deltaMin}ns resolved=${row.resolved} rv=${row.resolvedVerdict}`;
-    console.log(`  ${text.padEnd(12)} ${row.name.padEnd(20)} median |t|= ${row.t.toFixed(2).padStart(7)}${welch}${max}${ctrl}${resolved}`);
+    const code = row.reasonCode ? ` code=${row.reasonCode}` : '';
+    const noisy = row.noisyControl ? ' noisy_control=true' : '';
+    console.log(`  ${text.padEnd(12)} ${row.name.padEnd(20)} median |t|= ${row.t.toFixed(2).padStart(7)}${welch}${max}${ctrl}${resolved}${code}${noisy}`);
     if (row.conflict && row.reason) console.log(`               reason: ${row.reason}`);
   }
 
@@ -517,6 +573,10 @@ function main() {
             run_id: process.env.GITHUB_RUN_ID || null,
             runner_name: process.env.RUNNER_NAME || null,
           },
+          // A green attempt 2 is not a first-pass green. The retry workflow is
+          // deliberately unchanged; the fact is recorded here instead.
+          run_attempt: runAttempt,
+          first_pass: firstPass,
           // What the ruler must match. The harness reads TVLA_PROTOCOL itself; this
           // records the same decision in the report so the two can be compared later.
           protocol: { mode: process.env.TVLA_PROTOCOL === 'paired' ? 'paired' : 'interleaved' },
@@ -548,6 +608,8 @@ function main() {
               resolved: r.resolved,
               resolved_verdict: r.resolvedVerdict,
               resolved_reason: r.resolvedReason,
+              reason_code: r.reasonCode,
+              noisy_control: r.noisyControl === true,
               t_welch_breaches: src.t_welch_breaches === undefined ? null : src.t_welch_breaches,
               verdict_conflict: r.conflict,
               verdict_reason: r.reason,
@@ -572,22 +634,43 @@ function main() {
     console.log(`  report:    ${opts.jsonOut}`);
   }
 
+  const noisyFails = verdict.rows.filter((r) => r.resolvedVerdict === 'FAIL' && r.noisyControl);
+  if (noisyFails.length > 0) {
+    console.error(
+      `  note: control crossed the statistic threshold for ${noisyFails
+        .map((r) => r.name)
+        .join(', ')}; the effect still clears the floor, so the FAIL stands (noisy_control=true).`,
+    );
+  }
+
   if (verdict.unexpected.length > 0) {
     console.error(`\nTVLA LIVE GATE: FAIL - undocumented timing leak in ${verdict.unexpected.join(', ')}`);
     console.error('  If this is expected, declare it in docs/security-limitations.md and add it to the allowlist.');
-    return opts.warnOnly ? 0 : 1;
+    return opts.warnOnly ? EXIT.PASS : EXIT.LEAK;
   }
 
   if (verdict.inconclusive.length > 0) {
     for (const line of formatInconclusive(verdict.rows, opts.threshold)) console.error(line);
     console.error('  INCONCLUSIVE is not a pass: fix the cause named above, then re-run.');
-    return 3;
+    return EXIT.INCONCLUSIVE;
   }
 
   console.log('\nTVLA LIVE GATE PASSED');
-  return 0;
+  return EXIT.PASS;
 }
 
-module.exports = { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, parseArgs, DEFAULTS };
+module.exports = {
+  classify,
+  applyResolvedVerdict,
+  resolvedShape,
+  extractResolvedInputs,
+  explainInconclusive,
+  formatInconclusive,
+  parseArgs,
+  main,
+  EXIT,
+  REASON,
+  DEFAULTS,
+};
 
 if (require.main === module) process.exit(main());

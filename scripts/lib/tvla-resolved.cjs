@@ -9,11 +9,35 @@
  * non-zero when this throws.
  *
  * `effect` is the untrimmed mean difference in nanoseconds. `noiseFloor` is
- * z * se_control (z = 4.5) for the control-group mean difference. `deltaMin` is the smallest
- * effect this arm claims it can detect. When the gate runs the harness three
- * times it uses the maximum noise floor across the runs. `t` is the trimmed statistic and
- * `tWelch` the untrimmed reference; both must clear 4.5 before a visible
- * effect is called a leak.
+ * z * se_control (z = 4.5) for the control-group mean difference. `deltaMin` is
+ * the smallest effect this arm claims it can detect. When the gate runs the
+ * harness three times it uses the maximum noise floor across the runs. `t` is
+ * the trimmed statistic and `tWelch` the untrimmed reference.
+ *
+ * Decision (2026-12-17 review, the "both-breach requires a floor" rule):
+ *
+ *   both statistics breach AND effect >= max(noiseFloor, deltaMin)  -> FAIL
+ *   both statistics breach AND effect <  noiseFloor                 -> INCONCLUSIVE
+ *                                                                     (insufficient-resolution)
+ *   both statistics breach, noiseFloor <= effect < deltaMin          -> PASS (C1:
+ *                                                                     significance
+ *                                                                     without the
+ *                                                                     policy magnitude)
+ *   exactly one statistic breaches                                  -> INCONCLUSIVE
+ *                                                                     (estimator-conflict)
+ *   neither breaches, effect >= threshold                           -> INCONCLUSIVE
+ *                                                                     (ambiguous-effect)
+ *   neither breaches, control crossed 4.5                           -> INCONCLUSIVE
+ *                                                                     (control-crossing)
+ *   neither breaches, clean control, host cannot resolve delta_min  -> INCONCLUSIVE
+ *                                                                     (insufficient-resolution)
+ *   otherwise                                                       -> PASS
+ *
+ * The earlier draft made "both statistics breach" sufficient for FAIL. That
+ * bypassed the floor: two statistics can breach on a sub-noise effect when the
+ * sample count is large. A noisy control is a *flag*, not a veto, once the
+ * effect clears the threshold: noise must not turn a real FAIL into
+ * INCONCLUSIVE either.
  *
  * The mutation options exist only so the fixture controls can prove they would
  * catch a deleted term. Production callers must not pass them.
@@ -22,6 +46,15 @@
 'use strict';
 
 const REQUIRED = ['effect', 'noiseFloor', 'deltaMin', 't', 'tWelch'];
+const STAT_THRESHOLD = 4.5;
+
+const REASON = {
+  RUNNER_ENVIRONMENT: 'runner-environment',
+  INSUFFICIENT_RESOLUTION: 'insufficient-resolution',
+  ESTIMATOR_CONFLICT: 'estimator-conflict',
+  CONTROL_CROSSING: 'control-crossing',
+  AMBIGUOUS_EFFECT: 'ambiguous-effect',
+};
 
 function resolvedVerdict(input, opts = {}) {
   for (const key of REQUIRED) {
@@ -34,36 +67,83 @@ function resolvedVerdict(input, opts = {}) {
   if (input.deltaMin <= 0) throw new Error('SHAPE: deltaMin must be > 0');
   if (input.t < 0 || input.tWelch < 0) throw new Error('SHAPE: t and tWelch must be >= 0');
 
+  const statThreshold = Number.isFinite(input.statThreshold) ? input.statThreshold : STAT_THRESHOLD;
+  // The harness reduces each statistic by majority-of-runs. When the caller has
+  // those counts it must pass them (a median can hide a non-majority breach on
+  // an even run count); otherwise a single value is judged directly.
+  const tFail = typeof input.tFail === 'boolean' ? input.tFail : input.t > statThreshold;
+  const wFail = typeof input.wFail === 'boolean' ? input.wFail : input.tWelch > statThreshold;
+  const bothBreach = tFail && wFail;
+  const oneBreach = tFail !== wFail;
+  const noisyControl = Number.isFinite(input.controlMax) && input.controlMax > statThreshold;
+
   const deltaMin = opts.dropDeltaMin ? 0 : input.deltaMin;
   const threshold = Math.max(input.noiseFloor, deltaMin);
   const resolved = opts.forceResolved ? true : input.noiseFloor < input.deltaMin;
 
   let verdict;
   let reason;
-  if (input.effect > threshold) {
-    if (input.t > 4.5 && input.tWelch > 4.5) {
-      verdict = 'FAIL';
-      reason = 'above threshold with both statistics';
-    } else {
-      verdict = 'INCONCLUSIVE';
-      reason = 'above threshold but statistics disagree or are not significant';
-    }
-  } else if (resolved) {
+  let reasonCode = null;
+
+  if (bothBreach && input.effect >= threshold) {
+    verdict = 'FAIL';
+    reason = 'both statistics breach and the effect clears the threshold';
+  } else if (bothBreach && input.effect < input.noiseFloor) {
+    // Significance without a visible effect. Neither PASS (nothing was
+    // resolved) nor FAIL (the effect is inside the noise).
+    verdict = 'INCONCLUSIVE';
+    reason = 'both statistics breach but the effect is below the noise floor';
+    reasonCode = REASON.INSUFFICIENT_RESOLUTION;
+  } else if (bothBreach) {
+    // noiseFloor <= effect < deltaMin: the measurement is resolved, but the
+    // effect is smaller than the policy minimum (control C1).
     verdict = 'PASS';
-    reason = 'below threshold and delta_min is resolvable';
-  } else {
+    reason = 'below delta_min and delta_min is resolvable';
+  } else if (oneBreach) {
+    verdict = 'INCONCLUSIVE';
+    reason = 'the two statistics disagree: one breaches and the other does not';
+    reasonCode = REASON.ESTIMATOR_CONFLICT;
+  } else if (input.effect >= threshold) {
+    verdict = 'INCONCLUSIVE';
+    reason = 'the effect clears the threshold but neither statistic is significant';
+    reasonCode = REASON.AMBIGUOUS_EFFECT;
+  } else if (noisyControl) {
+    verdict = 'INCONCLUSIVE';
+    reason = 'the control group crossed the statistic threshold and no signal is significant';
+    reasonCode = REASON.CONTROL_CROSSING;
+  } else if (!resolved) {
     verdict = 'INCONCLUSIVE';
     reason = 'below threshold but delta_min is not resolvable here';
+    reasonCode = REASON.INSUFFICIENT_RESOLUTION;
+  } else {
+    verdict = 'PASS';
+    reason = 'below threshold and delta_min is resolvable';
   }
-  return { verdict, reason, threshold, resolved };
+
+  return {
+    verdict,
+    reason,
+    reasonCode,
+    threshold,
+    resolved,
+    bothBreach,
+    tFail,
+    wFail,
+    noisyControl,
+  };
 }
 
 /** Output contract: every number that produced the verdict, or no verdict. */
 function formatResolvedLine(arm, input, result) {
   const n = (v) => String(Number(v.toFixed(3)));
+  const extras = [];
+  if (result.reasonCode) extras.push(`reason=${result.reasonCode}`);
+  if (result.noisyControl) extras.push('noisy_control=true');
   return `arm=${arm} effect=${n(input.effect)}ns noise_floor=${n(input.noiseFloor)}ns delta_min=${n(
     input.deltaMin,
-  )}ns t=${n(input.t)} t_welch=${n(input.tWelch)} resolved=${result.resolved} verdict=${result.verdict}`;
+  )}ns t=${n(input.t)} t_welch=${n(input.tWelch)} resolved=${result.resolved} verdict=${result.verdict}${
+    extras.length ? ` ${extras.join(' ')}` : ''
+  }`;
 }
 
-module.exports = { REQUIRED, resolvedVerdict, formatResolvedLine };
+module.exports = { REQUIRED, STAT_THRESHOLD, REASON, resolvedVerdict, formatResolvedLine };

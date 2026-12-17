@@ -79,16 +79,29 @@ jobs:
       # steadier estimate, it does not assume the primitive leaks. The allowlist
       # is empty since 2026-11-30: NTT, invNTT and modMul were rewritten branchless
       # and measure well under the threshold (docs/security-limitations.md 3.5).
-      # Any primitive above 4.5 in a majority of runs fails. A control group
-      # above 4.5 makes the gate exit 3 (INCONCLUSIVE) - deliberately red, because
-      # an unmeasurable machine must not look like a pass.
+      # Any primitive above 4.5 in a majority of runs fails only when the effect
+      # also clears max(noise_floor, delta_min); both statistics crossing 4.5 is
+      # not sufficient. A control group above 4.5 is recorded as noisy_control
+      # and does not veto a FAIL whose effect clears the floor. Exit 4 means the
+      # runner could not measure (harness or shape failure): not a leak (1) and
+      # not INCONCLUSIVE (3). The case below keeps those three distinct.
       - name: TVLA live gate (current code)
         shell: bash
         run: |
           set -o pipefail
+          rc=0
           node scripts/tvla-live-gate.cjs \
             --runs=5 --samples="${TVLA_TARGET_SAMPLES}" \
-            --json-out="$RUNNER_TEMP/live-tvla.json" 2>&1 | tee "$RUNNER_TEMP/tvla-live.log"
+            --json-out="$RUNNER_TEMP/live-tvla.json" 2>&1 | tee "$RUNNER_TEMP/tvla-live.log" || rc=$?
+          case "$rc" in
+            0) echo "TVLA gate: PASS" ;;
+            1) echo "::error::TVLA gate exit 1: undocumented timing leak" ;;
+            2) echo "::error::TVLA gate exit 2: usage error" ;;
+            3) echo "::warning::TVLA gate exit 3: INCONCLUSIVE - not a pass" ;;
+            4) echo "::error::TVLA gate exit 4: runner-environment (harness/shape failure) - not a leak" ;;
+            *) echo "::error::TVLA gate exit ${rc}: unexpected" ;;
+          esac
+          exit "$rc"
 
       - name: TVLA summary check
         shell: bash
@@ -163,7 +176,7 @@ jobs:
             echo "### TVLA - threshold |t| < 4.5"
             echo '```'
             if [ -f "$RUNNER_TEMP/tvla-live.log" ]; then
-              grep -E 'OK|IMPROVED|EXPECTED|FAIL|INCONCLUSIVE|allowlist|runs:|measured on' "$RUNNER_TEMP/tvla-live.log" || echo '(no live TVLA lines)'
+              grep -E 'OK|IMPROVED|EXPECTED|FAIL|INCONCLUSIVE|HARNESS FAILURE|NO CONCLUSION PRODUCED|SHAPE CHECK: FAIL|allowlist|runs:|measured on' "$RUNNER_TEMP/tvla-live.log" || echo '(no live TVLA lines)'
             fi
             if [ -f "$RUNNER_TEMP/tvla.log" ]; then
               grep -E 'PASS|EXPECTED|FAIL|INCONCLUSIVE|INSUFFICIENT|Summary:|TVLA SUMMARY' "$RUNNER_TEMP/tvla.log" || echo '(no TVLA digest lines)'

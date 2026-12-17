@@ -127,7 +127,7 @@ console.log('TVLA gate self-test\n');
 }
 
 // --- live gate: classifier, #547 plan A protocol ---------------------------
-const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive } = require('./tvla-live-gate.cjs');
+const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, main } = require('./tvla-live-gate.cjs');
 const opts = { threshold: 4.5, allow: ['NTT'] };
 
 {
@@ -427,6 +427,216 @@ const { classifyRuns } = require('./lib/tvla-verdict.cjs');
   );
 }
 
+// --- 2026-12-17: both-breach is not sufficient for FAIL -------------------
+// The negative controls below are the point of the rule: a 4.5 crossing on
+// both statistics is evidence of significance, not of a leak. The effect must
+// also clear the floor. Conversely, a noisy control must not veto a FAIL once
+// the effect clears the floor.
+{
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 25 };
+  const data = {
+    runs: 5,
+    samples_per_group: 20000,
+    tests: [
+      {
+        name: 'real-leak',
+        t: 6,
+        t_welch_median: 6,
+        control_max: 5.1,
+        effect_ns: 65.8,
+        noise_floor_ns: 46.2,
+        status: 'inconclusive',
+      },
+    ],
+  };
+  const applied = applyResolvedVerdict(classify(data, opts), data, opts);
+  report(
+    'both breach + effect >= floor + noisy control -> FAIL (noisy_control flag)',
+    applied.exitCode === 1 &&
+      applied.rows[0].status === 'new-leak' &&
+      applied.rows[0].resolvedVerdict === 'FAIL' &&
+      applied.rows[0].noisyControl === true,
+    `exit=${applied.exitCode} status=${applied.rows[0].status} noisy=${applied.rows[0].noisyControl}`,
+  );
+}
+{
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 25 };
+  const data = {
+    runs: 5,
+    samples_per_group: 20000,
+    tests: [
+      {
+        name: 'sub-floor',
+        t: 6,
+        t_welch_median: 6,
+        control_max: 5.1,
+        effect_ns: 10,
+        noise_floor_ns: 46.2,
+        status: 'inconclusive',
+      },
+    ],
+  };
+  const applied = applyResolvedVerdict(classify(data, opts), data, opts);
+  report(
+    'both breach + effect < floor + noisy control -> INCONCLUSIVE (insufficient-resolution)',
+    applied.exitCode === 3 &&
+      applied.rows[0].status === 'inconclusive' &&
+      applied.rows[0].reasonCode === 'insufficient-resolution' &&
+      applied.rows[0].noisyControl === true,
+    `exit=${applied.exitCode} status=${applied.rows[0].status} code=${applied.rows[0].reasonCode}`,
+  );
+}
+{
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 1 };
+  const data = {
+    runs: 5,
+    samples_per_group: 20000,
+    tests: [
+      {
+        name: 'sub-floor-clean',
+        t: 6,
+        t_welch_median: 6,
+        control_max: 0.5,
+        effect_ns: 10,
+        noise_floor_ns: 46.2,
+        status: 'fail',
+      },
+    ],
+  };
+  const applied = applyResolvedVerdict(classify(data, opts), data, opts);
+  report(
+    'both breach + effect < floor is INCONCLUSIVE even with a clean control',
+    applied.exitCode === 3 && applied.rows[0].reasonCode === 'insufficient-resolution',
+    `exit=${applied.exitCode} code=${applied.rows[0].reasonCode}`,
+  );
+}
+{
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 1 };
+  const data = {
+    runs: 5,
+    samples_per_group: 20000,
+    tests: [
+      {
+        name: 'one-breacher',
+        t: 5.2,
+        t_welch_median: 4.2,
+        control_max: 0.5,
+        effect_ns: 2,
+        noise_floor_ns: 0.05,
+        status: 'inconclusive',
+      },
+    ],
+  };
+  const applied = applyResolvedVerdict(classify(data, opts), data, opts);
+  report(
+    'only one breach -> INCONCLUSIVE (estimator-conflict)',
+    applied.exitCode === 3 && applied.rows[0].reasonCode === 'estimator-conflict',
+    `exit=${applied.exitCode} code=${applied.rows[0].reasonCode}`,
+  );
+}
+{
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 1 };
+  const data = {
+    runs: 5,
+    samples_per_group: 20000,
+    tests: [
+      {
+        name: 'noise-only',
+        t: 1,
+        t_welch_median: 1,
+        control_max: 5.1,
+        effect_ns: 0.5,
+        noise_floor_ns: 0.05,
+        status: 'inconclusive',
+      },
+    ],
+  };
+  const applied = applyResolvedVerdict(classify(data, opts), data, opts);
+  report(
+    'neither breach + control noisy -> INCONCLUSIVE (control-crossing)',
+    applied.exitCode === 3 && applied.rows[0].reasonCode === 'control-crossing',
+    `exit=${applied.exitCode} code=${applied.rows[0].reasonCode}`,
+  );
+}
+{
+  const opts = { threshold: 4.5, allow: [], deltaMinNs: 1 };
+  const data = {
+    runs: 5,
+    samples_per_group: 20000,
+    tests: [
+      {
+        name: 'quiet',
+        t: 1,
+        t_welch_median: 1,
+        control_max: 0.5,
+        effect_ns: 0.5,
+        noise_floor_ns: 0.05,
+        status: 'pass',
+      },
+    ],
+  };
+  const applied = applyResolvedVerdict(classify(data, opts), data, opts);
+  report(
+    'neither breach + control clean -> PASS',
+    applied.exitCode === 0 && applied.rows[0].status === 'ok' && applied.rows[0].reasonCode === null,
+    `exit=${applied.exitCode} status=${applied.rows[0].status} code=${applied.rows[0].reasonCode}`,
+  );
+}
+
+// --- exit 4 is runner-environment, not leak (1) and not INCONCLUSIVE (3) ---
+{
+  const code = main([], { runHarness: () => ({ ok: false, reason: 'synthetic harness failure' }) });
+  report('harness failure exits 4 (runner-environment), not 1', code === 4, `exit=${code}`);
+}
+{
+  const code = main([], {
+    runHarness: () => ({ ok: true, report: { tests: [], runs: 3, samples_per_group: 20000 } }),
+  });
+  report('shape failure exits 4 (runner-environment), not 3', code === 4, `exit=${code}`);
+}
+
+// --- first_pass survives attempt 2 ----------------------------------------
+{
+  const out = path.join(TMP, 'first-pass.json');
+  const prev = process.env.GITHUB_RUN_ATTEMPT;
+  process.env.GITHUB_RUN_ATTEMPT = '2';
+  const reportData = {
+    runs: 3,
+    samples_per_group: 20000,
+    tests: [
+      {
+        name: 'NTT',
+        t: 1,
+        t_welch_median: 1,
+        control_max: 0.5,
+        effect_ns: 0.1,
+        noise_floor_ns: 0.01,
+        samples: 20000,
+        runs: [
+          {
+            delta_mean_ns: 0.1,
+            diag: { a: { sd_ns: 0.01, n: 20000 }, ap: { sd_ns: 0.01, n: 20000 } },
+          },
+        ],
+      },
+    ],
+  };
+  const code = main([`--json-out=${out}`], { runHarness: () => ({ ok: true, report: reportData }) });
+  let json = null;
+  try {
+    json = JSON.parse(fs.readFileSync(out, 'utf8'));
+  } catch {
+    json = null;
+  }
+  if (prev === undefined) delete process.env.GITHUB_RUN_ATTEMPT;
+  else process.env.GITHUB_RUN_ATTEMPT = prev;
+  report(
+    'attempt 2 is recorded as first_pass=false',
+    code === 0 && json !== null && json.run_attempt === 2 && json.first_pass === false,
+    `exit=${code} attempt=${json && json.run_attempt} first_pass=${json && json.first_pass}`,
+  );
+}
+
 // --- #951: resolved effect-floor controls and mutations -------------------
 const { resolvedVerdict, formatResolvedLine } = require('./tvla-effect-floor-fixture.cjs');
 {
@@ -437,8 +647,8 @@ const { resolvedVerdict, formatResolvedLine } = require('./tvla-effect-floor-fix
   );
   const out = (r.stdout || '') + (r.stderr || '');
   report(
-    'resolved controls: C1-C5 and both mutations pass',
-    r.status === 0 && /10\/10/.test(out),
+    'resolved controls: C1-C9 and both mutations pass',
+    r.status === 0 && /RESOLVED-GATE CONTROLS: \d+\/\d+ -> OK/.test(out),
     `exit=${r.status}`,
   );
 }
