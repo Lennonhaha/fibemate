@@ -94,12 +94,20 @@
 
 ### 3.1 已验证
 
-- Path C-2 握手协议级不变量（TLA+, 7 invariants, 0 violations）
+- Path C-2 握手协议级不变量（TLA+，7 条不变式 + 1 条时序性质 `L_Reach`，133,891 generated / 26,115 distinct，2026-11-14 实测，TLC EXIT 0，0 violations）
 - ML-KEM-768 KAT 兼容性（10,000/10,000）
 - SM2 常量时间标量乘法（TVLA N=5,000 通过）
 - SM4 当前为 8-bit LUT（无恒定时间声明）；2026-11-25 计时筛查 3×5000 样本 abs(t) 均 <1，仅作筛查，不是侧信道证明（见 docs/tsa/2026-11-25-tvla-sm4/）
 - NTT FPGA 硬件闭环（256/256 通过）
 - WASM 侧信道（TVLA N=500, N=10,000 掩码通过）
+
+**形式化验证覆盖边界**（引用上面「已验证」时必须同时引用本段）：
+TLA+ 只覆盖 SM2+ML-KEM C-2 混合握手的**协议逻辑**——7 条不变式（`TypeOK`、`K1_NoPrematureActive`、`K2_ServerKeyPrecondition`、`K3_StrongKeyIndependence`、`K3p_StrongKeyIndependence`、`K4_NoStateLeak`、`K5_ServerActiveRequiresClientFinish`）+ 1 条时序性质 `L_Reach`（`PROPERTY`，不是第 8 条不变式）。
+实测 133,891 generated / 26,115 distinct、TLC EXIT 0（2026-11-14）；101,467 generated 是 2026-07-14 的历史值。
+
+它**不覆盖** ML-KEM 底层运算、SM2 签名与加密、Double Ratchet 密钥更新；也**不证明** JavaScript 实现精化（refine）该模型——证明对象是手写模型，不是实现。
+
+**Fujisaki–Okamoto (FO) 转换未做形式化验证**：仓内无 EasyCrypt 证明（`.ec` = 0）、无 Coq 证明（`.v` = 0；仓内 38 个 `.v` 均为 Verilog 硬件文件）。原语级证明列为 ROADMAP 2027-Q2 第三方审计事项。
 
 ### 3.2 未覆盖
 
