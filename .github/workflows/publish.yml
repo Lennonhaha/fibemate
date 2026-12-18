@@ -17,12 +17,11 @@ name: publish
 # A tag that publishes seven surprises is worse than no automation, so the fan-out is
 # gone: there is one publishable package, and its path is written out literally.
 #
-# Required repository secret: NPM_TOKEN (automation token with publish rights).
-# Status 2026-11-15: configured (secret present since 2026-11-14T16:15Z). That the
-# secret exists is not the same as the token being able to publish: the guard below
-# asks `npm view`, which is a public read and succeeds without any credential at all.
-# The step after it is therefore `npm whoami`, the cheapest question an expired,
-# revoked or wrong-account token answers with 401 before a tarball is ever built.
+# Publishing uses npm trusted publishing (OIDC): the workflow requests an id-token
+# and npm exchanges it with the registry. No repository publish token is required.
+# The guard below asks `npm view`, which is a public read and succeeds without any
+# credential at all; the OIDC assertion before preflight proves the id-token
+# environment is available before a tarball is built.
 #
 # Usage:
 #   git tag v0.1.0-fml-dsa && git push origin v0.1.0-fml-dsa
@@ -78,7 +77,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install npm for trusted publishing
+        run: |
+          set -euo pipefail
+          npm install -g npm@11.21.3
+          npm_version="$(npm --version)"
+          echo "npm version: ${npm_version}"
+          node -e "const v=process.argv[1]; const [maj,min]=v.split('.').map(Number); if (maj < 11 || (maj === 11 && min < 15)) { console.error('npm ' + v + ' is below 11.15.0'); process.exit(1); }" "${npm_version}"
 
       - name: Resolve package identity
         id: pkg
@@ -117,8 +123,6 @@ jobs:
 
       - name: Skip when this exact version is already on the registry
         id: guard
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set +e
           name=$(node -p "require('./package.json').name")
@@ -133,36 +137,29 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Verify the registry credential identifies a publisher
-        # An expired, revoked or wrong-account token answers 401 here, before anything
-        # is packed. Without this step the first place a bad token surfaces is
-        # `npm publish`, i.e. after a tag has already been pushed, which is the most
-        # expensive moment to discover it. A dry run executes this step, so the token
-        # can be proven before a tag exists.
-        #
-        # The comparison is case-insensitive on purpose. npm normalises usernames to
-        # lower case, so an exact comparison against "Lennonhaha" rejected a perfectly
-        # valid token on run 43628410303: the registry answered "lennonhaha" and the
-        # check called it the wrong account. A guard that fails on a correct input is
-        # worse than no guard, because the next person disables it.
+      - name: Assert GitHub OIDC token request is available
         if: steps.guard.outputs.skip != 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          EXPECTED_NPM_USER: lennonhaha
         run: |
           set -euo pipefail
-          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "::error::NPM_TOKEN is empty — set it in repository secrets"
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || [ -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]; then
+            echo "::error::OIDC token request environment is missing; id-token: write is not effective"
             exit 1
           fi
-          who=$(npm whoami)
-          echo "registry identity: $who (expected: $EXPECTED_NPM_USER, compared case-insensitively)"
-          who_lc=$(printf '%s' "$who" | tr '[:upper:]' '[:lower:]')
-          exp_lc=$(printf '%s' "$EXPECTED_NPM_USER" | tr '[:upper:]' '[:lower:]')
-          if [ "$who_lc" != "$exp_lc" ]; then
-            echo "::error::token authenticates as '$who', not '$EXPECTED_NPM_USER'; refusing to publish under the wrong account"
-            exit 1
-          fi
+          echo "OIDC token request environment is present"
+
+      - name: Assert npm config has no token placeholder
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          for f in "${HOME}/.npmrc" ".npmrc" "${NPM_CONFIG_USERCONFIG:-}"; do
+            [ -n "$f" ] || continue
+            [ -f "$f" ] || continue
+            if grep -q '_authToken' "$f"; then
+              echo "::error::$f contains an _authToken entry; remove it before publishing"
+              exit 1
+            fi
+          done
+          echo "no _authToken entry found in npm config"
 
       - name: Preflight — licence and docs ship, tests do not
         if: steps.guard.outputs.skip != 'true'
@@ -247,8 +244,6 @@ jobs:
         # there is nothing to flip and nothing to remember to turn back off.
         if: steps.guard.outputs.skip != 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         working-directory: packages/fml-dsa
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --provenance --access public
 
       - name: Rehearsal - every preflight ran, nothing was published
