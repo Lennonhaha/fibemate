@@ -473,20 +473,29 @@ function runResolvedControls() {
     { id: 'C4', effect: 0.005, noiseFloor: 0.01, deltaMin: 1.0, t: 0.3, tWelch: 0.2, want: 'PASS' },
     { id: 'C4b', effect: 0.005, noiseFloor: 5.0, deltaMin: 1.0, t: 0.3, tWelch: 0.2, want: 'INCONCLUSIVE' },
     { id: 'C5', effect: 2.0, noiseFloor: 0.05, deltaMin: 1.0, t: 5.2, tWelch: 4.2, want: 'INCONCLUSIVE' },
+    // The #951 rule is not "both statistics breach -> FAIL". These four are the
+    // negative controls that make the floor and the noisy-control flag load-bearing.
+    { id: 'C6', effect: 65.8, noiseFloor: 46.2, deltaMin: 25, t: 6, tWelch: 6, controlMax: 5.1, want: 'FAIL' },
+    { id: 'C7', effect: 10.0, noiseFloor: 46.2, deltaMin: 25, t: 6, tWelch: 6, controlMax: 5.1, want: 'INCONCLUSIVE', reason: 'insufficient-resolution' },
+    { id: 'C8', effect: 2.0, noiseFloor: 0.05, deltaMin: 1.0, t: 5.2, tWelch: 4.2, controlMax: 0.5, want: 'INCONCLUSIVE', reason: 'estimator-conflict' },
+    { id: 'C9', effect: 0.5, noiseFloor: 0.05, deltaMin: 1.0, t: 1.0, tWelch: 1.0, controlMax: 5.1, want: 'INCONCLUSIVE', reason: 'control-crossing' },
   ];
   let failed = 0;
   let checks = 0;
 
-  console.log('SHAPE CHECK: OK controls=6 mutations=2 fields=effect,noise_floor,delta_min,t,t_welch');
+  console.log(`SHAPE CHECK: OK controls=${controls.length} mutations=2 fields=effect,noise_floor,delta_min,t,t_welch,control_max`);
   console.log('RESOLVED-GATE CONTROLS (#951)');
   for (const c of controls) {
     checks += 1;
     const result = resolvedVerdict(c);
     const line = formatResolvedLine(c.id, c, result);
     const legacy = c.t > 4.5 ? 'FAIL' : 'PASS';
-    const pass = result.verdict === c.want;
+    const reasonOk = c.reason === undefined || result.reasonCode === c.reason;
+    const pass = result.verdict === c.want && reasonOk;
     if (!pass) failed += 1;
-    console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${line}  expected=${c.want}  legacy_|t|>4.5=${legacy}`);
+    console.log(
+      `  ${pass ? 'PASS' : 'FAIL'}  ${line}  expected=${c.want}${c.reason ? '/' + c.reason : ''}  legacy_|t|>4.5=${legacy}`,
+    );
   }
 
   // Mutation test 1: deleting delta_min must turn C1 (a 0.1 ns effect that

@@ -84,25 +84,44 @@ unresolvable for a reason that had nothing to do with the primitive. A mean
 must be bounded by a standard error; `z = 4.5` keeps the same confidence scale
 as the t threshold.
 
-Decision:
+Decision (corrected 2026-12-17; both-breach is not sufficient for FAIL):
 
 ```text
-if effect > threshold:
-    if t > 4.5 and t_welch > 4.5:   FAIL          # a leak we can see
-    else:                           INCONCLUSIVE  # visible, not yet significant
-else:
-    if resolved:                    PASS          # small, and we could have seen it
-    else:                           INCONCLUSIVE  # we cannot resolve delta_min here
+bothBreach = t.fail and t_welch.fail          # majority of runs, not a median
+
+if bothBreach and effect >= threshold:        FAIL (noisy_control is a flag)
+if bothBreach and effect <  noiseFloor:       INCONCLUSIVE (insufficient-resolution)
+if bothBreach and noiseFloor <= effect < threshold: PASS (control C1)
+if exactly one breaches:                      INCONCLUSIVE (estimator-conflict)
+if neither breaches and effect >= threshold:  INCONCLUSIVE (ambiguous-effect)
+if neither breaches and control crossed 4.5:  INCONCLUSIVE (control-crossing)
+if neither breaches and !resolved:            INCONCLUSIVE (insufficient-resolution)
+otherwise:                                    PASS
 ```
+
+`threshold = max(noiseFloor, deltaMin)`, so `effect >= threshold` implies
+`effect >= noiseFloor`. The FAIL rule therefore has two parts, and both are
+load-bearing: the two statistics must agree, and the effect must clear the
+floor. Two statistics can breach on a sub-noise effect when `n` is large;
+calling that a leak would bypass the reason the floor exists.
 
 Truth table:
 
-| effect vs threshold | t and t_welch | resolved | verdict |
-| --- | --- | --- | --- |
-| above | both > 4.5 | any | FAIL |
-| above | one or both <= 4.5 | any | INCONCLUSIVE |
-| below | any | yes | PASS |
-| below | any | no | INCONCLUSIVE |
+| both breach | one breach | effect vs floor | control | verdict |
+| --- | --- | --- | --- | --- |
+| yes | | `effect >= threshold` | noisy or clean | FAIL (noisy_control if noisy) |
+| yes | | `effect < noiseFloor` | noisy or clean | INCONCLUSIVE (insufficient-resolution) |
+| yes | | `noiseFloor <= effect < threshold` | any | PASS (control C1) |
+| | yes | any | any | INCONCLUSIVE (estimator-conflict) |
+| no | no | `effect >= threshold` | any | INCONCLUSIVE (ambiguous-effect) |
+| no | no | `effect < threshold` | noisy | INCONCLUSIVE (control-crossing) |
+| no | no | `effect < threshold` | clean, `!resolved` | INCONCLUSIVE (insufficient-resolution) |
+| no | no | `effect < threshold` | clean, `resolved` | PASS |
+
+A noisy control is a **flag**, not a veto, once the effect clears the threshold:
+noise must not turn a real FAIL into INCONCLUSIVE any more than it may turn a
+sub-noise effect into a FAIL. When neither statistic breaches, a noisy control
+is the cause of the inconclusive verdict (`control-crossing`).
 
 Why both statistics: `t` and `t_welch` disagree when trimming changes the
 denominator's story (#950, #952). Requiring both keeps the disagreement visible
@@ -162,12 +181,42 @@ verdict:
 
 ```text
 arm=modMul effect=2.31ns noise_floor=0.42ns delta_min=1.00ns t=5.12 t_welch=4.88 resolved=true verdict=FAIL
+arm=modMul effect=10.0ns noise_floor=46.2ns delta_min=25ns t=6.0 t_welch=6.0 resolved=false verdict=INCONCLUSIVE reason=insufficient-resolution noisy_control=true
 ```
 
 If any of `effect`, `noise_floor`, `delta_min`, `t`, `t_welch` is missing, the
 gate exits non-zero with `NO CONCLUSION PRODUCED` and prints no verdict. This is
 the shape rule applied to a measurement instead of a signature: a tool must not
 answer while its own preconditions are unmet.
+
+### Reason codes and exit codes
+
+`reason_code` is machine-readable; the printed sentence is for the reader.
+Priority, highest first:
+
+1. `runner-environment` — no verdict: harness failure or shape failure, exit 4.
+2. `insufficient-resolution` — both statistics breach but `effect < noise_floor`,
+   or a clean signal the host cannot resolve (`resolved=false`).
+3. `estimator-conflict` — exactly one of `t` / `t_welch` breaches.
+4. `control-crossing` — neither statistics breaches and the control crossed 4.5.
+5. `ambiguous-effect` — neither statistics breaches but the effect is already
+   above the threshold.
+
+`insufficient-sample` is deliberately **not** a reason code. The gate has no
+statistical minimum sample count: `--samples >= 100` is a CLI usage floor, and
+missing samples/pairs are a shape failure (exit 4) before a verdict exists. A
+bucket that production can never fill is worse than no bucket.
+
+Exit codes: `0` pass / `1` undocumented leak / `2` usage / `3` INCONCLUSIVE /
+`4` runner-environment. Callers must keep 4 distinct from 1 and 3; the nightly
+gate step names each code in an annotation and re-exits with the same value.
+
+### first_pass
+
+The report carries `run_attempt` (from `GITHUB_RUN_ATTEMPT`) and `first_pass`
+(`true` when the attempt is 1, or when running locally). A green attempt 2 is
+not a first-pass green. The retry workflow is unchanged; the fact is recorded in
+the report instead of being inferred from the run history.
 
 ## 6. Open questions for review
 
@@ -195,13 +244,19 @@ answer while its own preconditions are unmet.
 ## 7. Acceptance criteria for the implementation PR
 
 1. `SHAPE CHECK: OK` (arm, sample counts, pair counts) printed before any number.
-2. C1-C5 each produce the verdict in the table, and the PR carries the run output.
+2. C1-C9 each produce the verdict in the table, and the PR carries the run output.
 3. Mutation tests: removing `delta_min` reddens C1; removing `resolved` reddens C4.
-4. Verdict line contains all five numbers; missing input produces
-   `NO CONCLUSION PRODUCED` and a non-zero exit.
-5. The old `|t| > 4.5` line is still printed, so the change can be read as a
+4. Negative controls that prove both-breach is not sufficient:
+   `both breach + effect >= floor + noisy control -> FAIL` with
+   `noisy_control=true`, and `both breach + effect < floor + noisy control ->
+   INCONCLUSIVE (insufficient-resolution)`.
+5. Verdict line contains all five numbers plus `reason_code` / `noisy_control`;
+   missing input produces `NO CONCLUSION PRODUCED` and exit 4.
+6. Exit 4 is distinct from 1 and 3 in the gate and in `nightly-phase2.yml`.
+7. `first_pass` is present in the JSON report and false on attempt 2.
+8. The old `|t| > 4.5` line is still printed, so the change can be read as a
    delta rather than a rewrite.
-6. No change to `clonePool()` or the measurement loop; this is a verdict change.
-7. `noise_floor` is a standard error of the mean (`z * se_control`), not a
-   per-sample quantile, and the PR states the triplicate aggregation rule
-   (maximum of the three runs).
+9. No change to `clonePool()` or the measurement loop; this is a verdict change.
+10. `noise_floor` is a standard error of the mean (`z * se_control`), not a
+    per-sample quantile, and the PR states the triplicate aggregation rule
+    (maximum of the three runs).
