@@ -175,6 +175,18 @@ int crypto_kem_dec(uint8_t *ss,
   const uint8_t *hpk = sk + KYBER_INDCPA_SECRETKEYBYTES + KYBER_PUBLICKEYBYTES;
   const uint8_t *z   = sk + KYBER_INDCPA_SECRETKEYBYTES + KYBER_PUBLICKEYBYTES + KYBER_SYMBYTES;
 
+  /* FIPS 203 §7.3: the stored H(ek) has to agree with the ek in the key.
+   * Checked before any use of hpk, and before the rejection key is derived, so an
+   * inconsistent key is an error rather than a plausible-looking wrong secret.
+   * verify() is constant-time and returns 0 when the two agree. */
+  {
+    uint8_t hpk_cmp[KYBER_SYMBYTES];
+    hash_h(hpk_cmp, pk, KYBER_PUBLICKEYBYTES);
+    if (verify(hpk, hpk_cmp, KYBER_SYMBYTES)) {
+      return -1;
+    }
+  }
+
   /* dkPKE is stored directly (no re-derivation from d) */
   memcpy(indcpa_sk, sk, KYBER_INDCPA_SECRETKEYBYTES);
 
