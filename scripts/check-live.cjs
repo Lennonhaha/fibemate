@@ -675,6 +675,18 @@ async function checkCitations(opts) {
         result.failures.push({ id: c.id, stage: 'unreachable', detail: why + '; ' + err.message });
         continue;
       }
+      // A 403 from undici is not yet a verdict about the citation: orcid.org answers
+      // 403 to Node's TLS fingerprint and 200 to curl carrying the identical
+      // PROBE_UA (measured 2026-12-18: four header variants from fetch all 403,
+      // curl 200 twice). Re-ask through curl once; a real 403 stays 403.
+      if (res.status === 403) {
+        try {
+          const viaCurl = fetchViaCurl(c.url, opts.timeout);
+          if (viaCurl.status === 200) res = viaCurl;
+        } catch (_err) {
+          /* keep the 403 from fetch */
+        }
+      }
       if (res.status !== 200) {
         result.failures.push({ id: c.id, stage: 'resolve', detail: 'HTTP ' + res.status + ' (expected 200)' });
         continue;
