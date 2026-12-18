@@ -219,7 +219,14 @@ static napi_value Decaps(napi_env env, napi_callback_info info) {
     uint8_t* sk = get_buf_exact(env, args[1], KYBER_SECRETKEYBYTES, "decaps secretKey");
     if (!sk) return NULL;
     uint8_t ss[KYBER_SSBYTES];
-    crypto_kem_dec(ss, ct, sk);
+    /* FIPS 203 §7.3: a secret key whose stored H(ek) disagrees with the embedded ek
+   * is not a usable key. Report it instead of returning a rejection key that looks
+   * like a successful decapsulation. */
+  if (crypto_kem_dec(ss, ct, sk) != 0) {
+    napi_throw_error(env, "ERR_KEY_INCONSISTENT",
+                     "decapsulate: secret key is inconsistent (H(ek) mismatch, FIPS 203 7.3)");
+    return NULL;
+  }
     napi_value buf_ss;
     napi_create_buffer_copy(env, KYBER_SSBYTES, ss, NULL, &buf_ss);
     return buf_ss;

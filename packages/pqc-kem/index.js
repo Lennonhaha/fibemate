@@ -109,6 +109,18 @@ function generateKeypair() {
 }
 
 function encapsulate(publicKey) {
+    // Boundary validation, before either backend. A non-canonical ek is refused by
+    // FIPS 203 §7.2; the native backend would otherwise read whatever the caller
+    // passed as if it were a well-formed key.
+    if (!(publicKey instanceof Uint8Array)) {
+        throw new TypeError(`encapsulate: publicKey must be a Uint8Array, got ${publicKey === null ? 'null' : typeof publicKey}`);
+    }
+    if (publicKey.length !== JS.PUBLIC_KEY_BYTES) {
+        throw new RangeError(`encapsulate: public key must be ${JS.PUBLIC_KEY_BYTES} bytes, got ${publicKey.length}`);
+    }
+    if (!JS.encapsKeyCheck(publicKey)) {
+        throw new Error('encapsulate: public key is not canonical (FIPS 203 7.2)');
+    }
     if (!native) return JS.encapsulate(publicKey);
     const [ct, ss] = native.encaps(publicKey);
     return {
@@ -133,6 +145,11 @@ function decapsulate(secretKey, ciphertext) {
     }
     if (ciphertext.length !== JS.CIPHERTEXT_BYTES) {
         throw new RangeError(`decapsulate: ciphertext must be ${JS.CIPHERTEXT_BYTES} bytes, got ${ciphertext.length}`);
+    }
+    // FIPS 203 §7.3: the stored H(ek) has to agree with the embedded ek, otherwise
+    // the key is inconsistent and decapsulation would silently return a wrong secret.
+    if (!JS.decapsKeyCheck(secretKey)) {
+        throw new Error('decapsulate: secret key is inconsistent (H(ek) mismatch, FIPS 203 7.3)');
     }
     if (!native) return JS.decapsulate(secretKey, ciphertext);
     const buf = native.decaps(ciphertext, secretKey);
