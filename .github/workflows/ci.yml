@@ -29,19 +29,21 @@ env:
 
 jobs:
 
-  # ─── 国密跨语言 KAT 验证 (JS only, multi-platform) ──
+  # ─── 国密跨语言 KAT 验证 (JS only, Linux/Windows) ──
+  # The macOS leg used to sit in this matrix and inside all-checks.needs. Every
+  # step here is `node scripts/ci-gm-*.cjs` - pure JavaScript over fixed vectors,
+  # with no toolchain, syscall or endianness surface that ubuntu + windows do not
+  # already exercise. GitHub's hosted macOS runners kept cancelling it after ~15
+  # minutes queued (2026-12-18: #982 and #984, both `conclusion=cancelled`, both
+  # blocking merge through all-checks), so the leg cost merges without adding
+  # coverage. Same reasoning as the mlkem-kat / node-test macOS advisory split in
+  # #959; dropped rather than made advisory because a second copy of the same six
+  # steps would be all cost and no signal.
   gm-crossval:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [18, 22]
-        # macOS runners are scarce, and a job cancelled while still queued shows
-        # up as a red run with no steps executed (2026-11-16, twice on main).
-        # Node 18 on macOS adds no coverage that ubuntu + windows do not have,
-        # so keep one macOS configuration per job instead of two.
-        exclude:
-          - os: macos-latest
-            node: 18
       fail-fast: false
     runs-on: ${{ matrix.os }}
     steps:
