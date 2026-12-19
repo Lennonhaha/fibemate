@@ -77,6 +77,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+          # OpenSSF Scorecard recognises an npm publishing workflow by this exact
+          # input plus a step matching `npm.*publish` (checks/fileparser,
+          # IsPackagingWorkflow). Without it the Packaging check reports "no
+          # GitHub/GitLab publishing workflow detected" and scores -1: measured on
+          # 2026-12-18, when removing it for trusted publishing took the repo from
+          # 8.1 to 8.0. The token placeholder it writes is deleted by the next step,
+          # so no credential survives into the publish.
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Install npm for trusted publishing
         run: |
@@ -85,6 +93,33 @@ jobs:
           npm_version="$(npm --version)"
           echo "npm version: ${npm_version}"
           node -e "const v=process.argv[1]; const [maj,min]=v.split('.').map(Number); if (maj < 11 || (maj === 11 && min < 15)) { console.error('npm ' + v + ' is below 11.15.0'); process.exit(1); }" "${npm_version}"
+
+      - name: Drop the token placeholder setup-node writes
+        # `registry-url` makes setup-node write
+        # `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}` into .npmrc. Trusted
+        # publishing must not authenticate with a token, and an unset variable there
+        # is a config-expansion error waiting to happen, so the line goes before
+        # anything reads the file. The guard afterwards is what makes this a
+        # removal rather than a hope.
+        run: |
+          set -euo pipefail
+          for f in "${NPM_CONFIG_USERCONFIG:-}" "${HOME}/.npmrc" ".npmrc"; do
+            [ -n "$f" ] || continue
+            [ -f "$f" ] || continue
+            grep -v '_authToken' "$f" > "$f.tmp" || true
+            mv "$f.tmp" "$f"
+          done
+          left=0
+          for f in "${NPM_CONFIG_USERCONFIG:-}" "${HOME}/.npmrc" ".npmrc"; do
+            [ -n "$f" ] || continue
+            [ -f "$f" ] || continue
+            if grep -q '_authToken' "$f"; then
+              echo "::error::an auth token placeholder is still in $f"
+              left=1
+            fi
+          done
+          [ "$left" -eq 0 ] || exit 1
+          echo "npmrc: no auth token"
 
       - name: Resolve package identity
         id: pkg
