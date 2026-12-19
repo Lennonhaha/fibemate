@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "note": "docs/<path> is the canonical, human-edited copy; www/docs/<path> is what nginx serves. Listed pairs must be byte-identical. The list is explicit because docs/ and www/docs/ are a published subset/superset by design (298 names in common, 269 identical, 29 different - 5 pinned inside docs/tsa, 2 delivery-denied .sh files), so globbing the root would report legitimate differences as failures. docs/tsa/ keeps its own gate, scripts/sync-www-tsa.cjs.",
+  "copies": [
+    {
+      "canonical": "docs/TSR-MANIFEST-20261029.md",
+      "published": "www/docs/TSR-MANIFEST-20261029.md",
+      "reason": "scripts/check-live.cjs uses the canonical bytes as the expectation for the served page, so a stale published copy makes live:manifest unsatisfiable (issue #1000)"
+    }
+  ]
+}

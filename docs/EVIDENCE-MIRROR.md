@@ -115,3 +115,31 @@ nginx answers 403 before a byte comparison is possible. The expected output on
 5. A pin must match both sides; changing either side is `DRIFT`.
 6. The ledger is append-only in spirit: removing a pin requires a separate
    change that explains why the bytes are now identical.
+
+## 8. Published copies outside `docs/tsa/`
+
+`docs/tsa/` is not the only place where a canonical file has a published twin.
+`docs/TSR-MANIFEST-20261029.md` is the one `scripts/check-live.cjs` uses as the
+expectation for the page nginx serves, and until 2026-12-19 its published copy
+under `www/docs/` had never been updated after it was first written. The check
+compared live bytes against the canonical file, so it could not pass - and
+nothing in the deploy path ran it, which is why the red state went unnoticed for
+five days (issue #1000).
+
+The rule now has a second gate: `docs/PUBLISHED-COPIES.json` lists pairs, and
+`scripts/check-published-copies.cjs` asserts both files exist and are
+byte-identical. It is an explicit list rather than a glob over the two roots,
+because `docs/` and `www/docs/` are a published subset/superset by design - 298
+names in common, 269 identical, 29 different - so a glob would report two dozen
+legitimate differences as failures.
+
+```sh
+node scripts/check-published-copies.cjs
+```
+
+Exit codes: `0` identical, `1` `DRIFT` or `MISSING`, `2` usage or malformed
+list. The list is validated before anything is counted: an entry that escapes
+the tree, repeats a path, or omits a reason fails with `SHAPE CHECK: FAILED`
+and prints no verdict, and an empty list is rejected because it asserts nothing.
+`scripts/test-published-copies.cjs` exercises all four failure shapes plus the
+happy path, including that a deleted copy reports `MISSING` and not `DRIFT`.
