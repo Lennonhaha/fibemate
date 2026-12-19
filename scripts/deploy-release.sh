@@ -56,8 +56,14 @@ PM2_CMD="${PM2_CMD:-pm2}"
 HEALTH_JSON_URL="${HEALTH_JSON_URL:-http://127.0.0.1:3001/health}"
 MLKEM_REQUIRE_NATIVE="${MLKEM_REQUIRE_NATIVE:-1}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-60}"
+LIVE_CHECK_SCRIPT="${LIVE_CHECK_SCRIPT:-$SCRIPT_DIR/check-live.cjs}"
 
 harden_noninteractive
+
+# A gate pointed at a missing file is a broken gate, not a skipped one. Checked here,
+# before a single byte is extracted: failing at step 9 would leave the new tree current
+# and make the operator roll back a deploy that never had a chance.
+[ -f "$LIVE_CHECK_SCRIPT" ] || die "LIVE_CHECK_SCRIPT=$LIVE_CHECK_SCRIPT does not exist; refusing to deploy unverified"
 
 SHA=""
 ARTIFACT_DIR=""
@@ -416,9 +422,6 @@ fi
 # because $REPO_DIR is a checkout that may already have moved on.
 echo "[9/9] checking the delivered site"
 BASE_URL="${BASE_URL:-https://fibemate.net}"
-LIVE_CHECK_SCRIPT="${LIVE_CHECK_SCRIPT:-$SCRIPT_DIR/check-live.cjs}"
-# A path that does not exist is a broken gate, not a skipped one.
-[ -f "$LIVE_CHECK_SCRIPT" ] || die "LIVE_CHECK_SCRIPT=$LIVE_CHECK_SCRIPT does not exist; refusing to deploy unverified"
 if ! LIVE_OUT="$(node "$LIVE_CHECK_SCRIPT" --repo "$TARGET" --base "$BASE_URL" \
       --expect-commit "$FULL_SHA" 2>&1)"; then
   printf '%s\n' "$LIVE_OUT" >&2
