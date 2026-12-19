@@ -36,8 +36,18 @@ on:
   workflow_dispatch:
   pull_request:
 
+# Per pull request and per ref, not one global group. A global group keeps one
+# running and one pending run in total: a new run entering the group cancels the
+# pending one, so a batch of PRs opened together can only ever see the first run
+# (2026-12-19, four Dependabot PRs cancelled at 01:02; see issue #993). Cancelled
+# runs never report `KAT-Regression`, and a required check that never reports
+# blocks every one of those PRs while `mergeable` still says MERGEABLE.
+#
+# Scoping the group to the PR number (and the ref for schedule/dispatch) keeps
+# the serialisation that matters -- pushes to the same PR still supersede each
+# other -- while letting different PRs run independently.
 concurrency:
-  group: kat-regression
+  group: kat-regression-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 env:
