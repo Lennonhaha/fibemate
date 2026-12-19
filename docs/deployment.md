@@ -202,6 +202,8 @@ echo "脏工作区文件:  $(cd /opt/fibemate-repo && git status --porcelain | w
 规则：`scripts/deploy-release.sh` 的第 `[9/9]` 步跑
 `check-live.cjs --repo <新 release> --base $BASE_URL --expect-commit <sha>`，非 0 即部署失败。
 
+- 跑的是**新树自带**的 `scripts/check-live.cjs`，不是部署脚本旁边那份：它 `require` 同树的
+  `../src/lib/tree-hash`，放在树外会直接加载失败；这也让判断某个 commit 的是该 commit 自己的检查器；
 - `--repo` 指向新 release 目录：那里没有 `.git`，权威是构建清单，逐文件重新哈希；
 - `--expect-commit` 防止清单属于另一次部署（`$REPO_DIR` 是可能已前进的 checkout）；
 - 失败**不自动回滚**，只打印 `rollback-release.sh --to <上一棵> --apply`：从服务器这一侧
