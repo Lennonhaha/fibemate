@@ -111,6 +111,7 @@ TLA+ 形式化验证仅覆盖 SM2+ML-KEM C-2 混合握手协议逻辑（7 条不
 **历史数据（2026-11-18，旧协议，作废但保留）**：NTT 51.68 – 85.65；invNTT 0.92 – 25.12（CI 25.79 / 83.15）；modMul 0.37 – 5.25；ctAdd+ctSub 3.32 – 6.55。旧数字的主因不是这些原语「本质上做不到」，而是**块状采样把 CPU 频率漂移当成了信号**：同输入对照组在旧协议下就有 |t| = 8–16。交错采样后对照组降到 0.3–3.3，泄漏才被稳定测出来，修复也才有可验证的判据（#780）。
 
 - **门禁现状（2026-11-30）**：`scripts/tvla-live-gate.cjs` 的允许清单为**空**；任原语中位数 |t| ≥ 4.5（3 次里至少 2 次越线）判 FAIL，对照组越线判 INCONCLUSIVE（exit 3，不得当通过）。`scripts/tvla-summary.js` 与 nightly 已同步去掉 `--allow-leak`。
+- **INCONCLUSIVE 不是通过（#970 D-02，2026-12-19）**：verdict 分三种——`PASS`、`FAIL`（效应在泄露方向且越过噪声地板）、`INCONCLUSIVE`（对照组本身越 4.5，或两个统计量给出相反结论）。`INCONCLUSIVE` 的语义是 **unresolved**：读数照常产出、照常打印 `TVLA: INCONCLUSIVE (advisory)`、照常进月度统计，但**不判定代码失败**，nightly 的该 job 按 advisory 处理（`exit 3` → job success；`exit 1` 泄露与 `exit 4` 环境失败仍然红）。阈值、样本量、泄露定义三者未改动。反转条件写在 #970：连续 10 次 nightly 中对照组 |t| < 4.5、噪声地板低于可分辨效应、且注入的正控被检出，才把它改回必需失败门。
 - **残留风险**：纯 JS 仍无法给出「机器码级恒定时间」的证明；本节结论是**在新协议下三个原语都落在噪声带内**，且对照组证明量尺本身可用。V8 版本或 CPU 架构变化后需重测。
 - **元数据**：`constant_time: false` / `production_ready: false` 保持不变，直到有外部审计复核（见 `docs/ai-context-primer.md`）。
 

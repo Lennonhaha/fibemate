@@ -219,7 +219,9 @@ function explainInconclusive(row, threshold) {
 
 function formatInconclusive(rows, threshold) {
   return [
-    '\nTVLA LIVE GATE: INCONCLUSIVE',
+    // #970 D-02: greppable, and never mistakable for a pass. The exit code stays
+    // 3; mapping it to "job success" is the caller's job (nightly-phase2.yml).
+    '\nTVLA: INCONCLUSIVE (advisory) - unresolved, not a pass',
     ...rows.filter((r) => r.status === 'inconclusive').map((r) => `  ${explainInconclusive(r, threshold)}`),
   ];
 }

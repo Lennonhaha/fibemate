@@ -724,6 +724,51 @@ const { resolvedVerdict, formatResolvedLine } = require('./tvla-effect-floor-fix
   }
 }
 
+// #970 D-02: INCONCLUSIVE is an advisory verdict - not a pass and not a code
+// failure. The gate says so in a greppable line and keeps exit 3; only the
+// nightly maps that one code to job success.
+{
+  const { formatInconclusive, EXIT } = require('./tvla-live-gate.cjs');
+  const text = formatInconclusive(
+    [{ name: 'modMul (Barrett)', status: 'inconclusive', controlMax: 5.1 }],
+    4.5,
+  ).join('\n');
+  report(
+    'gate prints a greppable INCONCLUSIVE advisory line',
+    /TVLA: INCONCLUSIVE \(advisory\)/.test(text),
+    text.split('\n')[1] || '',
+  );
+  report(
+    'INCONCLUSIVE keeps its own exit code (3) instead of borrowing 0 or 1',
+    EXIT.INCONCLUSIVE === 3 && EXIT.PASS === 0 && EXIT.LEAK === 1,
+    `pass=${EXIT.PASS} leak=${EXIT.LEAK} inconclusive=${EXIT.INCONCLUSIVE}`,
+  );
+  report(
+    'advisory wording never reports the run as passed',
+    !/INCONCLUSIVE[^\n]*\bpassed\b/i.test(text),
+    'INCONCLUSIVE must read as unresolved',
+  );
+}
+
+{
+  const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'nightly-phase2.yml'), 'utf8');
+  report(
+    'nightly maps exit 3 to job success (advisory)',
+    /if \[ "\$rc" -eq 3 \]; then exit 0; fi/.test(wf),
+    'expected the rc=3 -> exit 0 mapping',
+  );
+  report(
+    'nightly still exits with the gate code for leak and runner-environment',
+    /exit "\$rc"/.test(wf),
+    'expected a trailing exit "$rc"',
+  );
+  report(
+    'nightly records the advisory verdict in the step summary',
+    /TVLA: INCONCLUSIVE \(advisory\)[^\n]*>> "\$GITHUB_STEP_SUMMARY"/.test(wf),
+    'expected the step summary append',
+  );
+}
+
 try {
   fs.rmSync(TMP, { recursive: true, force: true });
 } catch {
