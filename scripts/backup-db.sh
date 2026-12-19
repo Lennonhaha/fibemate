@@ -11,18 +11,32 @@
 # Method: `sqlite3 .backup` copies a live database under a read lock, producing a
 # consistent snapshot even while the API is writing. `cp` on a live SQLite file
 # can capture a torn page and is not used here.
+#
+# Retention: three tiers, because 3 days of hourly snapshots is shorter than the
+# time it took to notice both incidents we have had. Hourly files cover the last
+# three days; one file per UTC day is kept for KEEP_DAILY days; one file per ISO
+# week is kept for KEEP_WEEKLY weeks. Tiers B and C are hard links to the hourly
+# file, so they cost no extra disk while the hourly name still exists, and they
+# survive its pruning because the inode stays referenced. Only the promotion
+# directories are rotated here; rejected-* is never removed.
 set -euo pipefail
 
 DB="${DB:-/opt/fibemate/shared/data/fibemate.db}"
 DIR="${DIR:-/opt/backups/db}"
 LOG="${LOG:-/var/log/fibemate-backup-db.log}"
 KEEP="${KEEP:-72}"                      # 72 hourly snapshots = 3 days
+KEEP_DAILY="${KEEP_DAILY:-21}"          # one promoted copy per UTC day
+KEEP_WEEKLY="${KEEP_WEEKLY:-12}"        # one promoted copy per ISO week
 MIN_USERS="${MIN_USERS:-65}"            # tripwire: fail closed on empty or truncated databases
 PROD_EVIDENCE_DIR="${PROD_EVIDENCE_DIR:-/opt/backups/db}"
 ALLOW_PROD="${ALLOW_PROD:-0}"           # reaching the evidence directory requires an explicit opt-in
 KEEP_REJECTED="${KEEP_REJECTED:-1}"     # 1 = retain and count; 0 = retain and warn. Neither deletes.
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+DAY="${DAY:-$(date -u +%Y%m%d)}"        # overridable so the retention test can pin a date
+WEEK="${WEEK:-$(date -u +%G-W%V)}"      # ISO week, same reason
 OUT="$DIR/fibemate-$STAMP.db.gz"
+DAILY_DIR="$DIR/daily"
+WEEKLY_DIR="$DIR/weekly"
 TMP=""
 
 log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG"; }
@@ -103,6 +117,35 @@ reject() {
   fail "$why"
 }
 
+promote() {
+  local src="$1" dest="$2" tier="$3"
+  [ -f "$dest" ] && { log "$tier already promoted: $dest"; return 0; }
+  mkdir -p "$(dirname "$dest")"
+  if ln "$src" "$dest" 2>/dev/null; then
+    log "$tier promoted (hard link): $dest"
+  elif cp --reflink=auto "$src" "$dest" 2>/dev/null; then
+    log "$tier promoted (copy, reflink): $dest"
+  elif cp "$src" "$dest" 2>/dev/null; then
+    log "$tier promoted (copy): $dest"
+  else
+    fail "could not promote $tier: $dest"
+  fi
+}
+
+# Rotation of the promotion tiers only. Both name shapes start with a zero-padded
+# date, so lexical order is chronological and the newest names sort last.
+prune_tier() {
+  local dir="$1" keep="$2" tier="$3" removed=0 f
+  [ -d "$dir" ] || return 0
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    rm -f "$f"
+    removed=$((removed + 1))
+  done < <(ls -1 "$dir"/fibemate-*.db.gz 2>/dev/null | sort | head -n -"$keep")
+  [ "$removed" -gt 0 ] && log "$tier pruned: $removed file(s) beyond ${keep}"
+  return 0
+}
+
 sqlite3 "$DB" ".backup '$TMP'" || fail "sqlite3 .backup failed"
 
 # Prove the snapshot before trusting it. A 4 KB empty file passes neither check,
@@ -136,3 +179,9 @@ while IFS= read -r old; do
 done < <(ls -1t "$DIR"/fibemate-*.db.gz 2>/dev/null | tail -n +$((KEEP + 1)))
 
 log "ok: $OUT ($SIZE, sha256=$SHA, users=$COUNT, pruned=$REMOVED)"
+
+promote "$OUT" "$DAILY_DIR/fibemate-$DAY.db.gz" "daily"
+promote "$OUT" "$WEEKLY_DIR/fibemate-$WEEK.db.gz" "weekly"
+prune_tier "$DAILY_DIR" "$KEEP_DAILY" "daily"
+prune_tier "$WEEKLY_DIR" "$KEEP_WEEKLY" "weekly"
+log "retention: hourly keep=$KEEP daily keep=$KEEP_DAILY weekly keep=$KEEP_WEEKLY"
