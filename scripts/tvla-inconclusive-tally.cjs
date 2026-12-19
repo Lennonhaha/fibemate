@@ -115,7 +115,9 @@ function tally(runs, logFor) {
   const counts = { pass: 0, inconclusive: 0, leak: 0, usage: 0, environment: 0, unknown: 0 };
   const rows = [];
   for (const run of runs) {
-    let verdict = 'unknown';
+    // CodeQL flagged the initialiser as dead: both paths below assign before
+    // the value is read. Leave it undefined and let the try/catch decide.
+    let verdict;
     try {
       verdict = verdictFromLog(logFor(run.id));
     } catch (e) {
