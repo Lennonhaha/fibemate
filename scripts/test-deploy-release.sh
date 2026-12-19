@@ -193,6 +193,26 @@ export PATH="$SANDBOX/bin:$PATH"
 export NGINX_LOG="$SANDBOX/nginx.log"
 export NGINX_SNIPPET="$SANDBOX/nginx/x-app-version.conf"
 export NGINX_FAIL_T="$SANDBOX/health/nginx-fail-t"
+
+# The live acceptance step is a network call to the public site; the sandbox has no
+# site. Point it at a stub whose exit code a case can flip, and keep the default a
+# pass so the earlier cases still describe deploy mechanics.
+export LIVE_CHECK_SCRIPT="$SANDBOX/bin/check-live-stub.cjs"
+export LIVE_STUB_RC_FILE="$SANDBOX/health/live-rc"
+printf '0' > "$LIVE_STUB_RC_FILE"
+cat > "$LIVE_CHECK_SCRIPT" <<'NODE'
+const fs = require("fs");
+let code = 0;
+try { code = Number(fs.readFileSync(process.env.LIVE_STUB_RC_FILE, "utf8").trim()); } catch { code = 0; }
+if (code === 0) {
+  console.log("[PASS] live:tree commit sandbox packages/ stub (1 files)");
+  console.log("DEPLOY VERIFY: PASS (1 checks, 1 ms)");
+} else {
+  console.log("[FAIL] live:manifest: byte mismatch: live deadbeef (1 B) vs committed cafe (2 B)");
+  console.log("DEPLOY VERIFY: FAIL (1 checks, 1 ms)");
+}
+process.exit(code);
+NODE
 : > "$PM2_LOG"
 
 deploy() {
@@ -222,6 +242,29 @@ deploy --sha "$B"
 rc=$?
 [ "$rc" -eq 0 ] && [ "$(readlink -f "$SANDBOX/fibemate/current")" = "$SANDBOX/fibemate/releases/$B" ]
 check "second deploy moves current to the new release" "$?"
+
+# ---------------------------------------------------------------- case 3b
+# A live-acceptance failure must fail the deploy and must NOT roll back on its own:
+# the site is serving the new tree, and "the expectation is stale" is a plausible
+# cause that a rollback would hide. The operator gets the command instead.
+printf '1' > "$LIVE_STUB_RC_FILE"
+deploy --sha "$C"
+rc=$?
+printf '0' > "$LIVE_STUB_RC_FILE"
+current_after="$(readlink -f "$SANDBOX/fibemate/current")"
+printf '      rc=%s current=%s (expected %s, not rolled back)\n' "$rc" "$current_after" "$SANDBOX/fibemate/releases/$C"
+[ "$rc" -ne 0 ] && [ "$current_after" = "$SANDBOX/fibemate/releases/$C" ] \
+  && grep -q "checking the delivered site" "$SANDBOX/deploy.log" \
+  && grep -q "not rolling back automatically" "$SANDBOX/deploy.log" \
+  && grep -q "rollback-release.sh --to" "$SANDBOX/deploy.log"
+check "live-acceptance failure exits non-zero and does not roll back" "$?"
+
+# ---------------------------------------------------------------- case 3c
+# A gate pointed at a script that does not exist must refuse to deploy at all.
+LIVE_CHECK_SCRIPT="$SANDBOX/bin/nope.cjs" deploy --sha "$C"
+rc=$?
+[ "$rc" -ne 0 ] && grep -q "refusing to deploy unverified" "$SANDBOX/deploy.log"
+check "a missing live-check script fails closed" "$?"
 
 # ---------------------------------------------------------------- case 4
 out="$(MLKEM_REQUIRE_NATIVE=0 MLKEM_EXPECT_BACKEND="" bash "$HERE/rollback-release.sh" --to "$A" --apply 2>&1 </dev/null)"

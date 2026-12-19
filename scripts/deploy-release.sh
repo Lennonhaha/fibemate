@@ -34,6 +34,8 @@
 # Overridable: FIBEMATE_ROOT (default /opt/fibemate), REPO_DIR, ENV_SOURCE,
 #              SHARED_DATA, MIN_USERS (default 1; 0 only on a genuinely new host),
 #              PM2_APP, PM2_CMD, HEALTH_JSON_URL, MLKEM_REQUIRE_NATIVE (default 1).
+#              LIVE_CHECK_SCRIPT (default scripts/check-live.cjs; the test harness
+#              points it at a stub - it is a path, and a missing path fails the deploy).
 #
 # Exit: 0 deployed, healthy and delivered; 1 failed - a health or alignment failure
 # restores the previous release, a live-acceptance failure leaves the new tree current
@@ -414,7 +416,10 @@ fi
 # because $REPO_DIR is a checkout that may already have moved on.
 echo "[9/9] checking the delivered site"
 BASE_URL="${BASE_URL:-https://fibemate.net}"
-if ! LIVE_OUT="$(node "$SCRIPT_DIR/check-live.cjs" --repo "$TARGET" --base "$BASE_URL" \
+LIVE_CHECK_SCRIPT="${LIVE_CHECK_SCRIPT:-$SCRIPT_DIR/check-live.cjs}"
+# A path that does not exist is a broken gate, not a skipped one.
+[ -f "$LIVE_CHECK_SCRIPT" ] || die "LIVE_CHECK_SCRIPT=$LIVE_CHECK_SCRIPT does not exist; refusing to deploy unverified"
+if ! LIVE_OUT="$(node "$LIVE_CHECK_SCRIPT" --repo "$TARGET" --base "$BASE_URL" \
       --expect-commit "$FULL_SHA" 2>&1)"; then
   printf '%s\n' "$LIVE_OUT" >&2
   printf 'FAIL: check-live did not confirm %s at %s\n' "${FULL_SHA:0:7}" "$BASE_URL" >&2
