@@ -193,6 +193,21 @@ echo "脏工作区文件:  $(cd /opt/fibemate-repo && git status --porcelain | w
 人工复核口径：`df -h /` + `ls -1 /opt/fibemate/releases | wc -l`，两个数一起看；
 只看 `df` 会因为别的目录变动而误判，只看数量会漏掉单棵树变大。
 
+### R9 — release 路径必须带公网交付核验（P1，2026-12-19 新增，issue #1000）
+
+`/health` 与 commit 对齐只说明**进程**跑的是这棵树，不说明**站点**在交付它。旧的六步
+部署把 `check-live.cjs` 作为第 [6/6] 步硬门禁；换成 release 化路径后这一步丢了，于是
+`live:manifest` 连红五天，而每次部署都打印 `DEPLOY OK`。
+
+规则：`scripts/deploy-release.sh` 的第 `[9/9]` 步跑
+`check-live.cjs --repo <新 release> --base $BASE_URL --expect-commit <sha>`，非 0 即部署失败。
+
+- `--repo` 指向新 release 目录：那里没有 `.git`，权威是构建清单，逐文件重新哈希；
+- `--expect-commit` 防止清单属于另一次部署（`$REPO_DIR` 是可能已前进的 checkout）；
+- 失败**不自动回滚**，只打印 `rollback-release.sh --to <上一棵> --apply`：从服务器这一侧
+  看，“期望值过期”和“这次发布真坏了”长得一样，按过期期望回滚会掩盖这道门要抓的漂移；
+- 网络出口抖动导致的外链探测失败可用 `--no-external`，但那是需要单独说明的降级，默认不开。
+
 ---
 
 ## 三、部署流程（deploy-fibemate.sh）

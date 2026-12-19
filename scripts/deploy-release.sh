@@ -17,7 +17,14 @@
 #
 # The order matters and is deliberate:
 #   archive -> env link -> npm ci -> native artifact -> manifest -> tree gate ->
-#   load test -> rename -> switch -> restart -> health
+#   load test -> rename -> switch -> restart -> health -> live acceptance
+#
+# The last step is check-live for a reason: /health agreeing with the commit says the
+# process runs this tree, not that the site delivers it. The legacy six-step deploy
+# ended with that check; the release path dropped it, and live:manifest stayed red for
+# five days while every deploy printed DEPLOY OK (#1000). A failure there does not roll
+# back on its own: a stale expectation and a bad release look identical from here, and
+# rolling back on a stale expectation would hide the drift this check exists to find.
 # Everything that can fail runs before the symlink moves, so a failure leaves the
 # previous release serving. The switch itself is one rename(2).
 #
@@ -28,7 +35,9 @@
 #              SHARED_DATA, MIN_USERS (default 1; 0 only on a genuinely new host),
 #              PM2_APP, PM2_CMD, HEALTH_JSON_URL, MLKEM_REQUIRE_NATIVE (default 1).
 #
-# Exit: 0 deployed and healthy, 1 failed (previous release still current), 2 usage.
+# Exit: 0 deployed, healthy and delivered; 1 failed - a health or alignment failure
+# restores the previous release, a live-acceptance failure leaves the new tree current
+# and prints the rollback command; 2 usage.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -196,17 +205,17 @@ trap on_error ERR
 
 # ---------------------------------------------------------------- build the tree
 if [ -d "$TARGET" ]; then
-  echo "[1/8] reusing the existing release tree"
+  echo "[1/9] reusing the existing release tree"
   NEW_DIR="$TARGET"
 else
-  echo "[1/8] extracting $FULL_SHA from the repository"
+  echo "[1/9] extracting $FULL_SHA from the repository"
   rm -rf "$TMP"
   mkdir -p "$TMP"
   git -C "$REPO_DIR" archive "$FULL_SHA" | tar -x -C "$TMP"
   NEW_DIR="$TMP"
 fi
 
-echo "[2/8] linking the environment file"
+echo "[2/9] linking the environment file"
 if [ -e "$ENV_SOURCE" ]; then
   [ -e "$NEW_DIR/.env" ] || ln -s "$ENV_SOURCE" "$NEW_DIR/.env"
   log ".env -> $(readlink "$NEW_DIR/.env" 2>/dev/null || echo "$ENV_SOURCE")"
@@ -220,7 +229,7 @@ fi
 # /api/auth/login answered 401 in 1 ms (before bcrypt ever ran) for all 65 existing
 # accounts. A deploy that creates an empty database looks completely healthy; only the
 # login is broken. So the link is not an optimisation, it is part of being deployed.
-echo "[2b/8] linking the shared data directory"
+echo "[2b/9] linking the shared data directory"
 SHARED_DATA="${SHARED_DATA:-$ROOT/shared/data}"
 if [ ! -d "$SHARED_DATA" ]; then
   die "shared data directory is missing: $SHARED_DATA (a release must never create its own empty one; set SHARED_DATA=... only if it was moved on purpose)"
@@ -255,7 +264,7 @@ fi
 # without that key answers every TOTP login with a refusal, so the key is a deploy
 # precondition, not a runtime detail. Mode 0644 or a non-root owner is refused here for
 # the same reason the API refuses to boot with it (#773).
-echo "[2c/8] asserting the 2FA master key"
+echo "[2c/9] asserting the 2FA master key"
 TOTP_KEY_FILE="${TOTP_KEY_FILE:-$ROOT/shared/secrets/totp-master.key}"
 TOTP_KEY_DIR="$(dirname "$TOTP_KEY_FILE")"
 if [ ! -f "$TOTP_KEY_FILE" ]; then
@@ -269,7 +278,7 @@ if [ "$(id -u)" = "0" ]; then
 fi
 log "2FA key -> $TOTP_KEY_FILE (0600 root)"
 
-echo "[3/8] installing production dependencies"
+echo "[3/9] installing production dependencies"
 if [ "$SKIP_NPM" -eq 1 ]; then
   log "skipped (--skip-npm)"
 elif [ -d "$NEW_DIR/node_modules" ]; then
@@ -278,7 +287,7 @@ else
   (cd "$NEW_DIR" && npm ci --omit=dev --no-audit --no-fund)
 fi
 
-echo "[4/8] placing the native ML-KEM addon"
+echo "[4/9] placing the native ML-KEM addon"
 NATIVE_REL="packages/pqc-kem/native/build/Release"
 if [ "$MLKEM_REQUIRE_NATIVE" = "1" ]; then
   if [ ! -f "$NEW_DIR/$NATIVE_REL/mlkem.node" ]; then
@@ -322,10 +331,10 @@ else
   log "skipped (MLKEM_REQUIRE_NATIVE=0): the JS backend will be used"
 fi
 
-echo "[5/8] writing and verifying the build manifest"
+echo "[5/9] writing and verifying the build manifest"
 node "$SCRIPT_DIR/write-build-manifest.cjs" --repo "$REPO_DIR" --commit "$FULL_SHA" --out "$NEW_DIR" --verify
 
-echo "[6/8] verifying every tracked file against $FULL_SHA"
+echo "[6/9] verifying every tracked file against $FULL_SHA"
 node "$SCRIPT_DIR/verify-tree-sha.cjs" --repo "$REPO_DIR" --commit "$FULL_SHA" \
   --tree src --tree packages --tree www --target "$NEW_DIR"
 
@@ -335,7 +344,7 @@ node "$SCRIPT_DIR/verify-tree-sha.cjs" --repo "$REPO_DIR" --commit "$FULL_SHA" \
 # to /opt/fibemate/releases/<sha>), so it reported on files nobody downloads.
 # The file list comes from the commit itself, which is the same source of truth
 # as the build manifest; the scanner raises if the list is empty.
-echo "[6b/8] checking encoding in the new tree"
+echo "[6b/9] checking encoding in the new tree"
 ENC_LIST="$NEW_DIR/.encoding-filelist.$$"
 git -C "$REPO_DIR" ls-tree -r -z --name-only "$FULL_SHA" | tr '\0' '\n' > "$ENC_LIST"
 mapfile -t ENC_FILES < "$ENC_LIST"
@@ -345,7 +354,7 @@ ENC_OUT="$(cd "$NEW_DIR" && node "$SCRIPT_DIR/check-encoding.cjs" "${ENC_FILES[@
   || die "encoding check failed in the new tree: $ENC_OUT"
 log "$ENC_OUT"
 
-echo "[7/8] loading the addon from the new tree"
+echo "[7/9] loading the addon from the new tree"
 if [ "$MLKEM_REQUIRE_NATIVE" = "1" ]; then
   LOAD_OUT="$(node -e '
 const pk = require(process.argv[1]);
@@ -367,7 +376,7 @@ if [ "$NEW_DIR" = "$TMP" ]; then
   CLEANED=1
 fi
 
-echo "[8/8] switching current and restarting $PM2_APP"
+echo "[8/9] switching current and restarting $PM2_APP"
 switch_current "$TARGET"
 log "current -> $TARGET"
 
@@ -398,6 +407,23 @@ if ! ALIGN="$(wait_for_alignment "${FULL_SHA:0:7}" "$HEALTH_TIMEOUT")"; then
   restore_previous
   exit 1
 fi
+
+# Delivery is checked from outside, against the tree just switched to. --repo points at
+# the release directory (the build manifest is the authority there, and every file is
+# re-hashed); --expect-commit makes sure the manifest is the commit this run deployed,
+# because $REPO_DIR is a checkout that may already have moved on.
+echo "[9/9] checking the delivered site"
+BASE_URL="${BASE_URL:-https://fibemate.net}"
+if ! LIVE_OUT="$(node "$SCRIPT_DIR/check-live.cjs" --repo "$TARGET" --base "$BASE_URL" \
+      --expect-commit "$FULL_SHA" 2>&1)"; then
+  printf '%s\n' "$LIVE_OUT" >&2
+  printf 'FAIL: check-live did not confirm %s at %s\n' "${FULL_SHA:0:7}" "$BASE_URL" >&2
+  printf 'the new tree is current and nginx is serving it; not rolling back automatically.\n' >&2
+  printf 'decide: roll back with  bash scripts/rollback-release.sh --to %s --apply\n' "${CURRENT_BEFORE:-<sha>}" >&2
+  printf 'or keep it, if the failing assertion is a stale expectation rather than the release.\n' >&2
+  exit 1
+fi
+log "$LIVE_OUT"
 
 echo
 echo "DEPLOY OK: $FULL_SHA is current, mlkem.backend=$SEEN, $ALIGN"
