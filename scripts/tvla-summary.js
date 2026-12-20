@@ -48,7 +48,12 @@ function parseArgs(argv) {
     strict: !argv.includes('--warn'),
     inconclusiveFatal: true,
     minSamples: 10,
-    allow: ['NTT'],
+    // #1012: empty on purpose. tvla-live-gate.cjs has used `allow: []` since
+    // 2026-11-30 and the nightly passes no --allow-leak, so this default was
+    // the only place still treating NTT as a declared leak: a status-less
+    // breach named NTT came out EXPECTED (exit 0) while the gate called the
+    // same run unlisted. Opting back in is --allow-leak=NTT, not a default.
+    allow: [],
     include: [],
     help: false,
   };

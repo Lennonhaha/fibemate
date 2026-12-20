@@ -104,6 +104,13 @@ console.log('TVLA gate self-test\n');
   report('summary passes a documented leak with enough samples', r.code === 0 && /EXPECTED/.test(r.out), `exit=${r.code}`);
 }
 
+// --- summary: NTT is not excused by default (#1012) -------------------------
+{
+  const f = writeJson('ntt-default.json', [{ name: 'NTT', samples: 5000, t: 60 }]);
+  const r = runSummary([`--include=${f}`, '--min-samples=100']);
+  report('summary fails an NTT breach nobody declared', r.code === 1 && /THRESHOLD BREACHED/.test(r.out) && !/EXPECTED/.test(r.out), `exit=${r.code}`);
+}
+
 // --- summary: undocumented leak fails --------------------------------------
 {
   const f = writeJson('leak.json', [{ name: 'ctAdd+ctSub', samples: 5000, t: 50 }]);
