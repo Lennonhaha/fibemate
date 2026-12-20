@@ -3,7 +3,7 @@ name: deploy-apply
 # Issue #617, day 4: the first workflow that can really publish a release.
 #
 # It never names --apply. It asks the host to `deploy <sha>` over a key whose forced
-# command is /usr/local/bin/fibemate-deploy-forced, and that script - root-owned,
+# command is /usr/local/bin/fibemate-deploy-forced.sh, and that script - root-owned,
 # reviewed, and the only writer in the system - adds --apply after validating the sha.
 # So the workflow cannot choose the command, cannot pass a flag, and cannot run anything
 # else with that key.
@@ -132,8 +132,12 @@ jobs:
           ssh -i "$HOME/.ssh/id_ed25519_deploy" -p "$DEPLOY_PORT" \
               -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
               "$DEPLOY_USER@$DEPLOY_HOST" "deploy $TARGET" 2>&1 | tee deploy.log
-          if ! grep -q "DEPLOY OK" deploy.log; then
-            echo "::error::no DEPLOY OK in the deployer output"
+          # Two outcomes are success. A real deploy ends with DEPLOY OK. Asking for the
+          # commit that is already current ends with the deployer's documented no-op
+          # line: it exits 0 before the DEPLOY OK line is reached, and "deploy what is
+          # already live" is an honest success. Anything else still fails here.
+          if ! grep -qE "DEPLOY OK|already deployed; nothing to do" deploy.log; then
+            echo "::error::no DEPLOY OK and no no-op confirmation in the deployer output"
             exit 1
           fi
 
