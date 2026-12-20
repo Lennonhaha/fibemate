@@ -20,9 +20,19 @@
  *   node scripts/tvla-summary.js --warn
  *   node scripts/tvla-summary.js --min-samples=100 --allow-leak=NTT \
  *        --include="$RUNNER_TEMP/live-tvla.json"
+ *   node scripts/tvla-summary.js --inconclusive=warn --min-samples=100 \
+ *        --include="$RUNNER_TEMP/live-tvla.json"
  *
- * Exit codes: 0 all good / 1 threshold breach, inconclusive measurement or
- * insufficient evidence / 2 usage
+ * INCONCLUSIVE vs the other two failure classes (#970):
+ *   "the environment could not be measured" is not evidence of a leak and not
+ *   evidence of safety. #999 made the live gate exit 3 advisory; this script
+ *   re-reads the same report, so it must not turn that verdict back into a hard
+ *   failure. --inconclusive=warn reports it as a ::warning:: and exits 0 while a
+ *   threshold breach and thin evidence stay fatal. The default stays fatal so
+ *   callers that never opted in keep the old contract.
+ *
+ * Exit codes: 0 all good / 1 threshold breach, thin evidence, or INCONCLUSIVE
+ * (the last one only when --inconclusive=warn was not passed) / 2 usage
  */
 
 'use strict';
@@ -36,6 +46,7 @@ const THRESHOLD = 4.5;
 function parseArgs(argv) {
   const opts = {
     strict: !argv.includes('--warn'),
+    inconclusiveFatal: true,
     minSamples: 10,
     allow: ['NTT'],
     include: [],
@@ -43,6 +54,12 @@ function parseArgs(argv) {
   };
   for (const arg of argv) {
     if (arg === '--warn') opts.strict = false;
+    else if (arg === '--inconclusive=warn') opts.inconclusiveFatal = false;
+    else if (arg === '--inconclusive=fail') opts.inconclusiveFatal = true;
+    else if (arg.startsWith('--inconclusive=')) {
+      console.error(`--inconclusive must be warn or fail, got: ${arg.slice('--inconclusive='.length)}`);
+      process.exit(2);
+    }
     else if (arg === '--help' || arg === '-h') opts.help = true;
     else if (arg.startsWith('--min-samples=')) opts.minSamples = Number(arg.slice('--min-samples='.length));
     else if (arg.startsWith('--allow-leak=')) {
@@ -94,7 +111,7 @@ function recordsFromJson(content, label) {
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log('node scripts/tvla-summary.js [--warn] [--min-samples=N] [--allow-leak=NAME,...] [--include=<file>]');
+    console.log('node scripts/tvla-summary.js [--warn] [--inconclusive=warn|fail] [--min-samples=N] [--allow-leak=NAME,...] [--include=<file>]');
     return 0;
   }
 
@@ -222,13 +239,27 @@ function main() {
     return opts.strict ? 1 : 0;
   }
 
-  if (failed > 0 || inconclusive > 0 || insufficient > 0) {
+  const advisoryInconclusive = inconclusive > 0 && !opts.inconclusiveFatal;
+
+  if (failed > 0 || insufficient > 0 || (inconclusive > 0 && opts.inconclusiveFatal)) {
     const reasons = [];
     if (failed > 0) reasons.push('THRESHOLD BREACHED');
-    if (inconclusive > 0) reasons.push('INCONCLUSIVE MEASUREMENT');
+    if (inconclusive > 0 && opts.inconclusiveFatal) reasons.push('INCONCLUSIVE MEASUREMENT');
     if (insufficient > 0) reasons.push('INSUFFICIENT EVIDENCE');
+    // Advisory INCONCLUSIVE stays visible even when something else is failing,
+    // otherwise the run reports only the breach and the unmeasured state is lost.
+    if (advisoryInconclusive) {
+      console.log('::warning::TVLA: INCONCLUSIVE (advisory) - unresolved, not a pass; see #970');
+    }
     console.error(`\nTVLA SUMMARY: ${reasons.join(' AND ')}`);
     return opts.strict ? 1 : 0;
+  }
+
+  if (advisoryInconclusive) {
+    console.log('  (--inconclusive=warn: reported as a warning, not a failure)');
+    console.log('::warning::TVLA: INCONCLUSIVE (advisory) - unresolved, not a pass; see #970');
+    console.log('TVLA SUMMARY: INCONCLUSIVE MEASUREMENT (advisory) - unresolved, not a pass; see #970');
+    return 0;
   }
 
   console.log('TVLA SUMMARY PASSED');

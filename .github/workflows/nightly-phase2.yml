@@ -121,8 +121,15 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          # #970: the live gate above already treats rc=3 (INCONCLUSIVE) as an
+          # advisory verdict. This step re-reads the same report, so it has to use
+          # the same policy - otherwise the advisory is turned back into a red run
+          # by the second reader (nightly 50621812903, attempt 2). A threshold
+          # breach and thin evidence stay fatal: only the unmeasured verdict is
+          # downgraded.
           node scripts/tvla-summary.js \
             --min-samples=100 \
+            --inconclusive=warn \
             --include="$RUNNER_TEMP/live-tvla.json" 2>&1 | tee "$RUNNER_TEMP/tvla.log"
 
       # The ruler runs in this job on purpose. Hosted runners are per-job VMs, so a
