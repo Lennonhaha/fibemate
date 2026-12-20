@@ -126,6 +126,61 @@ console.log('TVLA gate self-test\n');
   report('summary fails an inconclusive measurement', r.code === 1 && /INCONCLUSIVE/.test(r.out), `exit=${r.code}`);
 }
 
+// --- summary: --inconclusive=warn keeps an unmeasured run green (#970 D-02) --
+{
+  const f = writeJson('inconclusive-advisory.json', [
+    { name: 'NTT', samples: 100000, t: 0.18, status: 'inconclusive' },
+  ]);
+  const r = runSummary([`--include=${f}`, '--min-samples=100', '--inconclusive=warn']);
+  report(
+    '--inconclusive=warn exits 0 and keeps the warning visible',
+    r.code === 0 && /::warning::TVLA: INCONCLUSIVE \(advisory\)/.test(r.out) && /unresolved, not a pass/.test(r.out),
+    `exit=${r.code}`,
+  );
+}
+
+// --- negative control: the same flag must not downgrade a real breach --------
+{
+  const f = writeJson('leak-advisory.json', [{ name: 'ctAdd+ctSub', samples: 5000, t: 50 }]);
+  const r = runSummary([`--include=${f}`, '--min-samples=100', '--allow-leak=NTT', '--inconclusive=warn']);
+  report(
+    '--inconclusive=warn still fails a threshold breach',
+    r.code === 1 && /THRESHOLD BREACHED/.test(r.out),
+    `exit=${r.code}`,
+  );
+}
+
+// --- negative control: thin evidence stays fatal under the same flag --------
+{
+  const f = writeText('thin-advisory.txt', 'threshold |t|=4.50 at N>=1749\n');
+  const r = runSummary([`--include=${f}`, '--min-samples=10', '--inconclusive=warn']);
+  report(
+    '--inconclusive=warn still fails thin evidence',
+    r.code === 1 && /INSUFFICIENT/.test(r.out),
+    `exit=${r.code}`,
+  );
+}
+
+// --- visibility: a breach keeps its exit, the advisory stays reported -------
+{
+  const f = writeJson('mixed-advisory.json', [
+    { name: 'modMul (Barrett)', samples: 5000, t: 1.2, status: 'inconclusive' },
+    { name: 'ctAdd+ctSub', samples: 5000, t: 50 },
+  ]);
+  const r = runSummary([`--include=${f}`, '--min-samples=100', '--allow-leak=NTT', '--inconclusive=warn']);
+  report(
+    'a breach exits 1 while the advisory inconclusive is still warned about',
+    r.code === 1 && /THRESHOLD BREACHED/.test(r.out) && /::warning::TVLA: INCONCLUSIVE/.test(r.out),
+    `exit=${r.code}`,
+  );
+}
+
+// --- shape: an unknown --inconclusive value is a usage error ----------------
+{
+  const r = runSummary(['--inconclusive=bogus']);
+  report('--inconclusive rejects an unknown value', r.code === 2, `exit=${r.code}`);
+}
+
 // --- live gate: classifier, #547 plan A protocol ---------------------------
 const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, main } = require('./tvla-live-gate.cjs');
 const opts = { threshold: 4.5, allow: ['NTT'] };
@@ -711,6 +766,15 @@ const { resolvedVerdict, formatResolvedLine } = require('./tvla-effect-floor-fix
     'probe samples derive from TVLA_TARGET_SAMPLES (half, rounded up)',
     /--samples\s*=\s*"\$\(\(\s*\(\s*TVLA_TARGET_SAMPLES\s*\+\s*1\s*\)\s*\/\s*2\s*\)\)"/.test(wf),
     'expected --samples="$(( (TVLA_TARGET_SAMPLES + 1) / 2 ))"',
+  );
+  // #970: the summary step re-reads the same report as the live gate, so it has
+  // to carry the same INCONCLUSIVE policy. Without this argument it exits 1 on
+  // an unmeasured run and turns the advisory verdict back into a red nightly
+  // (run 50621812903, attempt 2).
+  report(
+    'summary step passes --inconclusive=warn',
+    /- name: TVLA summary check[\s\S]{0,600}?--inconclusive=warn/.test(wf),
+    'expected --inconclusive=warn inside the TVLA summary check step',
   );
   if (declared !== null) {
     // Bash integer arithmetic: (n + 1) / 2 is ceil(n / 2) for positive n.
