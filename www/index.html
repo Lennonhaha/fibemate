@@ -1166,6 +1166,7 @@
                 <div class="layer-desc">
                     每次上线后核对三件事：线上 <code>/health</code> 的 <code>build.commit</code> 与 <code>served.commit</code> 相同、且等于仓库 HEAD；页面字节与仓库文件逐字节一致；对齐检查给出 <code>debt=0</code>。<br>
                     核对路径：<code>curl -s https://fibemate.net/health</code> 看两个 commit 字段；<code>node scripts/check-live.cjs</code> 比对线上与本地字节。<br>
+                    2026-12-20 更新：部署脚本末步 <code>[9/9]</code>（交付站点黑盒验收）在新语义下首次真跑通过（<code>5defbd65</code>，5 项检查 PASS）：引用账本缺失仍判红，外部探针不可达只记 <code>[WARN]</code> 不判死——本次 orcid 探针返回 403 即按此处理。<br>
                     ⚠️ <strong>诚实标注</strong>：对齐脚本按"服务端 manifest 与构建产物一致"判定，它证明的是"线上跑的就是这份产物"，不证明产物本身正确。
                 </div>
             </div>
