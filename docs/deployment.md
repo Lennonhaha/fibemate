@@ -208,6 +208,12 @@ echo "脏工作区文件:  $(cd /opt/fibemate-repo && git status --porcelain | w
 - `--expect-commit` 防止清单属于另一次部署（`$REPO_DIR` 是可能已前进的 checkout）；
 - 失败**不自动回滚**，只打印 `rollback-release.sh --to <上一棵> --apply`：从服务器这一侧
   看，“期望值过期”和“这次发布真坏了”长得一样，按过期期望回滚会掩盖这道门要抓的漂移；
+- `live:citations` 分两半计分：**页面账本**（`<section id="citation">` 在、每个条目的
+  `href` 与 `anchor` 仍在首页）是硬门，缺失即失败并点名；**外部探针**（DOI handle、resolve、
+  identity）失败只推入 `advisories`，打印一行 `[WARN] live:citations: …`（带 stage 与 reason），
+  保留在 `--json` 结果与部署日志里，但不再让 `[9/9]` 失败。理由见 2026-12-11（github.com
+  连不通而 `gh api` 正常）与 2026-12-20（orcid.org 对本站返回 Cloudflare 403，旧树自带检查器
+  同样红）：**外部不可达不等于账本损坏**，而不能因此把账本也一起降级；
 - 网络出口抖动导致的外链探测失败可用 `--no-external`，但那是需要单独说明的降级，默认不开。
 
 ---

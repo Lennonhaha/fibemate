@@ -1127,7 +1127,7 @@ PR 里必须写清三件事：这次改了什么语义、**没有**证明什么�
 
 ## 51. FAIL 要分成「通道性失败」与「证据性失败」
 
-**怎么发生的（2026-12-11）**：部署 157003cd 后跑 `check-live.cjs`：4 PASS / 1 FAIL。唯一 FAIL 是 `live:citations` 里两条 github.com URL `UND_ERR_CONNECT_TIMEOUT`（`vwz-formalization`、`fibemate-core`），而同一台机器上 `gh api` 正常。被测对象没变，是取它的那条路断了。
+**怎么发生的（2026-12-11）**：部署 157003cd 后跑 `check-live.cjs`：4 PASS / 1 FAIL。唯一 FAIL 是 `live:citations` 里两条 github.com URL `UND_ERR_CONNECT_TIMEOUT`（`vwz-formalization`、`fibemate-core`），而同一台机器上 `gh api` 正常。被测对象没变，是取它的那条路断了。（2026-12-20 起：外链探测降为 advisory，页面账本仍为硬门；见 #1004 与 `docs/deployment.md` R9。）
 
 **判据**：
 
