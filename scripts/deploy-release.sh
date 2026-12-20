@@ -230,8 +230,31 @@ echo "[2/9] linking the environment file"
 if [ -e "$ENV_SOURCE" ]; then
   [ -e "$NEW_DIR/.env" ] || ln -s "$ENV_SOURCE" "$NEW_DIR/.env"
   log ".env -> $(readlink "$NEW_DIR/.env" 2>/dev/null || echo "$ENV_SOURCE")"
+elif [ "${ENV_ALLOW_MISSING:-0}" = "1" ]; then
+  log "WARN: $ENV_SOURCE is absent and ENV_ALLOW_MISSING=1; the API will start without it" >&2
 else
-  log "WARN: $ENV_SOURCE is absent; the API will start without it" >&2
+  die "environment file is missing: $ENV_SOURCE (src/index.js cannot boot without JWT_SECRET; set ENV_ALLOW_MISSING=1 only on a genuinely new host)"
+fi
+
+# An empty .env is worse than a missing one: the release looks deployed, the process
+# starts, and src/index.js throws on "JWT_SECRET is only N characters" a second later.
+# On 2026-12-20 a hard-linked copy of this file was shredded; the link's other name
+# (/opt/fibemate/shared/.env) went to 0 bytes while the running process kept the value
+# in memory, so /health stayed green and the next restart would have been the outage.
+# A deploy must therefore refuse an env file it cannot hand to a cold start.
+ENV_FILE="$NEW_DIR/.env"
+if [ -L "$ENV_FILE" ] && [ ! -e "$ENV_FILE" ]; then
+  die "$ENV_FILE is a dangling symlink (points at '$(readlink "$ENV_FILE" 2>/dev/null)')"
+fi
+if [ -e "$ENV_FILE" ]; then
+  ENV_BYTES="$(wc -c < "$ENV_FILE" | tr -d ' ')"
+  [ "${ENV_BYTES:-0}" -gt 0 ] || die "environment file $ENV_FILE is 0 bytes; refusing to deploy a release that cannot boot"
+  JWT_LINE="$(grep -E '^JWT_SECRET=' "$ENV_FILE" | tail -1 || true)"
+  [ -n "$JWT_LINE" ] || die "$ENV_FILE has no JWT_SECRET line; src/index.js refuses to boot without one"
+  JWT_LEN="$(printf '%s' "$JWT_LINE" | wc -c | tr -d ' ')"
+  JWT_LEN=$(( JWT_LEN - 11 ))
+  [ "$JWT_LEN" -ge 32 ] || die "JWT_SECRET in $ENV_FILE is only $JWT_LEN characters; src/index.js requires at least 32"
+  log ".env ok: ${ENV_BYTES} bytes, JWT_SECRET ${JWT_LEN} chars"
 fi
 
 # The database lives outside the release tree on purpose. Every release is a fresh
