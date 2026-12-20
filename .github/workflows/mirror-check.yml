@@ -30,6 +30,7 @@ on:
       - 'docs/PUBLISHED-COPIES.json'
       - 'scripts/check-published-copies.cjs'
       - 'scripts/test-published-copies.cjs'
+      - 'scripts/test-check-live-citations.cjs'
       - 'www/docs/TSR-MANIFEST-20261029.md'
   pull_request:
     paths:
@@ -44,6 +45,7 @@ on:
       - 'docs/PUBLISHED-COPIES.json'
       - 'scripts/check-published-copies.cjs'
       - 'scripts/test-published-copies.cjs'
+      - 'scripts/test-check-live-citations.cjs'
       - 'www/docs/TSR-MANIFEST-20261029.md'
   workflow_dispatch:
 
@@ -68,3 +70,9 @@ jobs:
         run: node scripts/test-published-copies.cjs
       - name: published copies outside docs/tsa are byte-identical
         run: node scripts/check-published-copies.cjs
+      # The live:citations check has two halves that must fail independently: a ledger
+      # row that disappeared is red, a citation target this host cannot reach is
+      # [WARN]. Both branches are executed here - a gate whose failing path was never
+      # run is a gate nobody can trust.
+      - name: negative tests - citation ledger is hard, an unreachable citation is advisory
+        run: node scripts/test-check-live-citations.cjs

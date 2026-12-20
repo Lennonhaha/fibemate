@@ -50,6 +50,11 @@
  *     (bak|config|sql|...|sh|...)). For those the gate requires the refusal: a
  *     200 would mean the deny rule stopped working.
  *
+ * One asymmetry is deliberate: live:citations fails on a ledger row that disappeared
+ * from the homepage, but an outbound citation probe that cannot be reached from this
+ * host is advisory ([WARN]) - recorded, never silently skipped, never a verdict on the
+ * delivered bytes. See checkCitations for the two measurements that forced the split.
+ *
  * Exit codes: 0 = delivered, 1 = delivery failed, 2 = usage/config error.
  */
 
@@ -122,10 +127,11 @@ const CITATIONS = [
   { id: 'orcid', url: 'https://orcid.org/0009-0009-1407-686X', token: '0009-0009-1407-686X' },
 ];
 
-// Deterministic negative control for this gate: with CHECK_LIVE_TEST_UNREACHABLE set,
+// Deterministic control for the advisory half: with CHECK_LIVE_TEST_UNREACHABLE set,
 // the probe list gains one entry that points at an address nothing listens on. The
-// gate must then go red and name reason=timeout_or_unreachable. Without the variable
-// the list is exactly CITATIONS, so a normal run proves nothing extra.
+// gate must then stay green, print [WARN] and name reason=timeout_or_unreachable -
+// advisory means recorded, never silent. The hard half has its own control in
+// scripts/test-check-live-citations.cjs (a missing ledger row must go red).
 const CITATION_PROBES = process.env.CHECK_LIVE_TEST_UNREACHABLE
   ? CITATIONS.concat([{ id: '__test_unreachable__', url: process.env.CHECK_LIVE_TEST_UNREACHABLE, token: 'TEST-UNREACHABLE' }])
   : CITATIONS;
@@ -603,6 +609,7 @@ async function checkCitations(opts) {
     resolved: 0,
     unresolved: [],
     failures: [],
+    advisories: [],
   };
 
   let home;
@@ -617,8 +624,8 @@ async function checkCitations(opts) {
     return result;
   }
 
-  // Half one: every row of the ledger is still there. This is the half that fails
-  // when someone edits index.html, which is the case that actually happens.
+  // Half one (hard): every row of the ledger is still there. This is the half that
+  // fails when someone edits index.html, which is the case that actually happens.
   if (!opts.probeOnly) {
     const section = sliceCitationSection(home.buf.toString('utf8'), CITATION_SECTION_ID);
     if (!section) {
@@ -640,9 +647,21 @@ async function checkCitations(opts) {
     }
   }
 
-  // Half two: each target still resolves and still carries its identifier. A DOI
-  // that 404s or a repository that was renamed is worse than no citation, because
-  // the row still looks like proof.
+  // Half two (advisory): each target still resolves and still carries its identifier,
+  // and each DOI still has a handle record. This half is worth watching - a withdrawn
+  // DOI is worse than no citation, because the row still looks like proof - but it is
+  // not a statement about what this release contains, so it may not fail a deploy.
+  //
+  // Measured twice: 2026-12-11, two github.com URLs timed out while the same host
+  // answered `gh api`; 2026-12-20, orcid.org answered HTTP 403 with
+  // `cf-mitigated: challenge` to undici, to curl, to a browser UA, over HTTP/1.1 and
+  // over IPv4. Both times the ledger and every delivered byte were intact, and the
+  // deploy still went red on an address it does not control.
+  //
+  // Advisory is not silence: every failure is pushed to `advisories`, printed as
+  // [WARN] with its stage and reason, and carried in the --json result. A probe that
+  // cannot be reached from this host and a ledger that lost a row stay distinguishable
+  // in the log, which is the whole point of the split.
   if (opts.external) {
     for (const c of CITATION_PROBES) {
       if (isDoi(c)) {
@@ -650,17 +669,13 @@ async function checkCitations(opts) {
         try {
           verdict = await probeDoi(c, opts);
         } catch (err) {
-          // fetchWithRetry already spent 3 attempts plus the curl fallback. What is
-          // left is a target that could not be verified at all, and "could not
-          // verify" may not be spent as a pass: from here an unreachable citation
-          // and a withdrawn one look identical, so it fails and names the reason.
           const why = isTransportError(err) ? 'reason=timeout_or_unreachable' : 'reason=probe_error';
           result.unresolved.push({ id: c.id, detail: err.message });
-          result.failures.push({ id: c.id, stage: 'unreachable', detail: why + '; ' + err.message });
+          result.advisories.push({ id: c.id, stage: 'unreachable', detail: why + '; ' + err.message });
           continue;
         }
         if (!verdict.ok) {
-          result.failures.push({ id: c.id, stage: verdict.stage, detail: verdict.detail });
+          result.advisories.push({ id: c.id, stage: verdict.stage, detail: verdict.detail });
           continue;
         }
         result.resolved += 1;
@@ -672,13 +687,14 @@ async function checkCitations(opts) {
       } catch (err) {
         const why = isTransportError(err) ? 'reason=timeout_or_unreachable' : 'reason=probe_error';
         result.unresolved.push({ id: c.id, detail: err.message });
-        result.failures.push({ id: c.id, stage: 'unreachable', detail: why + '; ' + err.message });
+        result.advisories.push({ id: c.id, stage: 'unreachable', detail: why + '; ' + err.message });
         continue;
       }
       // A 403 from undici is not yet a verdict about the citation: orcid.org answers
       // 403 to Node's TLS fingerprint and 200 to curl carrying the identical
       // PROBE_UA (measured 2026-12-18: four header variants from fetch all 403,
-      // curl 200 twice). Re-ask through curl once; a real 403 stays 403.
+      // curl 200 twice). Re-ask through curl once; a real 403 stays 403 - and since
+      // 2026-12-20 even that answer is advisory rather than a verdict on the ledger.
       if (res.status === 403) {
         try {
           const viaCurl = fetchViaCurl(c.url, opts.timeout);
@@ -688,11 +704,11 @@ async function checkCitations(opts) {
         }
       }
       if (res.status !== 200) {
-        result.failures.push({ id: c.id, stage: 'resolve', detail: 'HTTP ' + res.status + ' (expected 200)' });
+        result.advisories.push({ id: c.id, stage: 'resolve', detail: 'HTTP ' + res.status + ' (expected 200)' });
         continue;
       }
       if (!identityOk(c, res)) {
-        result.failures.push({
+        result.advisories.push({
           id: c.id,
           stage: 'identity',
           detail: 'resolved to ' + (res.url || c.url) + ' which does not carry ' + c.token,
@@ -705,18 +721,22 @@ async function checkCitations(opts) {
     result.skipped = 'link probes skipped (--no-external)';
   }
 
-  // A transport failure is not "broken", but it may not become a pass either: an
-  // unreachable citation and a dead one are indistinguishable from here, so both are
-  // red. The retry budget is fetchWithRetry's (3 attempts plus the curl fallback),
-  // which is more than the single retry this gate promises.
+  // Only the ledger half can fail this check. The advisory half is summed into
+  // `advisoryReason` so the deploy log states it in one line even when green.
   result.ok = result.failures.length === 0;
   if (result.ok) {
     result.reason = '';
   } else {
     result.reason =
       result.failures.length +
-      ' citation assertion(s) failed: ' +
+      ' citation ledger assertion(s) failed: ' +
       result.failures.map((f) => f.id + ' [' + f.stage + '] ' + f.detail).join('; ');
+  }
+  if (result.advisories.length > 0) {
+    result.advisoryReason =
+      result.advisories.length +
+      ' external citation probe(s) did not resolve: ' +
+      result.advisories.map((f) => f.id + ' [' + f.stage + '] ' + f.detail).join('; ');
   }
   return result;
 }
@@ -837,7 +857,8 @@ async function main() {
   checks.push(await checkTree(opts));
   const ok = checks.every((c) => c.ok);
 
-  if (!opts.quiet || !ok) {
+  const advisoryRows = checks.filter((c) => c.advisories && c.advisories.length > 0);
+  if (!opts.quiet || !ok || advisoryRows.length > 0) {
     process.stdout.write('check-live: ' + opts.base + ' (expected ' + head + ' via ' + sourceKind + ')\n');
     for (const c of checks) {
       if (c.ok) {
@@ -853,7 +874,11 @@ async function main() {
             ? ' ' + c.onPage + '/' + c.checked + ' ledger rows present [' + c.skipped + ']'
             : ' ' + c.resolved + '/' + c.checked + ' citation links resolve'
           : '';
-        process.stdout.write('[PASS] ' + c.id + hash + counted + tree + cited + '\n');
+        const advisory = c.advisories && c.advisories.length ? ' (' + c.advisories.length + ' link probe(s) advisory)' : '';
+        process.stdout.write('[PASS] ' + c.id + hash + counted + tree + cited + advisory + '\n');
+        if (c.advisories && c.advisories.length > 0) {
+          process.stdout.write('[WARN] ' + c.id + ': ' + c.advisoryReason + ' - advisory, not a ledger failure\n');
+        }
       } else {
         process.stdout.write('[FAIL] ' + c.id + ': ' + c.reason + '\n');
       }
@@ -884,7 +909,7 @@ async function main() {
 // Exported so the live:tree check can be exercised against a stub server in CI
 // (scripts/test-tree-hash.cjs). A gate whose failing path was never executed is a
 // gate nobody can trust - the same lesson as scripts/test-verify-tree-sha.cjs.
-module.exports = { checkTree, treeHash };
+module.exports = { checkCitations, checkTree, treeHash, CITATIONS, CITATION_PROBES };
 
 if (require.main === module) {
   main().catch((err) => {
