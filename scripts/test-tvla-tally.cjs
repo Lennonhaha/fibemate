@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
 
-const { verdictFromLog, parseArgs } = require(path.join(__dirname, 'tvla-inconclusive-tally.cjs'));
+const { verdictFromLog, parseArgs, assertNumericIds } = require(path.join(__dirname, 'tvla-inconclusive-tally.cjs'));
 
 test('reads the machine token the workflow prints', () => {
   assert.strictEqual(verdictFromLog('...\ntvla-verdict=pass\n...'), 'pass');
@@ -23,6 +23,8 @@ test('falls back to the legacy prose for runs older than the token', () => {
   assert.strictEqual(verdictFromLog('TVLA: PASS'), 'pass');
   assert.strictEqual(verdictFromLog('TVLA: INCONCLUSIVE (advisory) - unresolved, not a pass; see #970'), 'inconclusive');
   assert.strictEqual(verdictFromLog('::error::TVLA gate exit 1: undocumented timing leak'), 'leak');
+  // Pre-#999 nightly runs (2026-12-16..12-19) print this exit-3 form.
+  assert.strictEqual(verdictFromLog('tvla-summary\tUNKNOWN STEP\t2026-12-19T11:53:17.9119525Z TVLA LIVE GATE: INCONCLUSIVE'), 'inconclusive');
 });
 
 test('ambiguous or empty logs are unknown, never a guessed pass', () => {
@@ -51,4 +53,60 @@ test('argument handling rejects a non-positive limit', () => {
   assert.strictEqual(good.failIfAllInconclusive, false);
   const flagged = parseArgs(['--limit=5', '--fail-if-all-inconclusive']);
   assert.strictEqual(flagged.failIfAllInconclusive, true);
+});
+
+// --- the two bugs that the first real nightly exposed (run 50621812903) -----
+
+test('the workflow source echoed into the log is not a verdict', () => {
+  // `gh run view --log` prefixes every line with `job\tstep\t<ISO>Z ` and also
+  // echoes the `case` branches the workflow runs. Before the strict pattern the
+  // run produced six distinct tokens and every verdict collapsed to `unknown`.
+  const p = 'tvla-summary\tTVLA live gate (current code)\t2026-12-20T11:59:20.3067713Z ';
+  const echo = [
+    p + '\u001b[36;1m  0) echo "TVLA: PASS"; echo "[TVLA] tvla-verdict=pass" ;;\u001b[0m',
+    p + '\u001b[36;1m  1) echo "::error::TVLA gate exit 1: undocumented timing leak"; echo "[TVLA] tvla-verdict=leak" ;;\u001b[0m',
+    p + '\u001b[36;1m  3) echo "[TVLA] tvla-verdict=inconclusive"\u001b[0m',
+    'tvla-summary\tTVLA live gate (current code)\t2026-12-20T12:00:15.6803647Z [TVLA] tvla-verdict=inconclusive',
+  ].join('\n');
+  assert.strictEqual(verdictFromLog(echo), 'inconclusive');
+});
+
+test('a runtime token without the [TVLA] marker still counts', () => {
+  // Runs recorded before the marker existed must stay countable.
+  const log = 'tvla-summary\tTVLA live gate (current code)\t2026-12-19T11:50:00.0000000Z tvla-verdict=inconclusive';
+  assert.strictEqual(verdictFromLog(log), 'inconclusive');
+});
+
+test('echo-only logs are unknown, never inferred from prose', () => {
+  const log = [
+    'tvla-summary\tTVLA live gate\t2026-12-20T11:59:20.3067713Z \u001b[36;1m  1) echo "tvla-verdict=leak" ;;\u001b[0m',
+    'tvla-summary\tTVLA live gate\t2026-12-20T11:59:20.3068445Z \u001b[36;1m  0) echo "tvla-verdict=pass" ;;\u001b[0m',
+  ].join('\n');
+  assert.strictEqual(verdictFromLog(log), 'unknown');
+});
+
+test('legacy prose ignores the workflow source echoed into the log', () => {
+  // 2026-12-18 run 50294961825: the case branches echo "TVLA gate exit 1" and
+  // the runtime line says INCONCLUSIVE. Counting the echo made it ambiguous.
+  const log = [
+    'tvla-summary\tUNKNOWN STEP\t2026-12-18T12:30:31.5584065Z \u001b[36;1m  1) echo "::error::TVLA gate exit 1: undocumented timing leak" ;;\u001b[0m',
+    'tvla-summary\tUNKNOWN STEP\t2026-12-18T12:30:31.5584831Z \u001b[36;1m  3) echo "::warning::TVLA gate exit 3: INCONCLUSIVE - not a pass" ;;\u001b[0m',
+    'tvla-summary\tUNKNOWN STEP\t2026-12-18T12:31:19.7071558Z TVLA LIVE GATE: INCONCLUSIVE',
+  ].join('\n');
+  assert.strictEqual(verdictFromLog(log), 'inconclusive');
+});
+
+test('the run list shape check refuses ids that are not numbers', () => {
+  assert.deepStrictEqual(assertNumericIds([{ id: 1 }, { id: 2 }]), { ok: true, bad: 0, total: 2 });
+  assert.deepStrictEqual(assertNumericIds([{ id: NaN }, { id: 2 }]), { ok: false, bad: 1, total: 2 });
+  // The old REST bug in one line: `.databaseId` is absent, so the field parses
+  // to null and `Number(null)` is NaN for every run.
+  assert.strictEqual(assertNumericIds([{ id: Number('null') }]).ok, false);
+});
+
+test('--limit accepts both the documented forms', () => {
+  assert.strictEqual(parseArgs(['--limit', '7']).limit, 7);
+  assert.strictEqual(parseArgs(['--limit=7']).limit, 7);
+  assert.strictEqual(parseArgs(['--limit']).error, true);
+  assert.strictEqual(parseArgs(['--limit', '--fail-if-all-inconclusive']).error, true);
 });

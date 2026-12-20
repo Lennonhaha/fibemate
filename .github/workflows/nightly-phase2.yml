@@ -94,9 +94,9 @@ jobs:
             --runs=5 --samples="${TVLA_TARGET_SAMPLES}" \
             --json-out="$RUNNER_TEMP/live-tvla.json" 2>&1 | tee "$RUNNER_TEMP/tvla-live.log" || rc=$?
           case "$rc" in
-            0) echo "TVLA: PASS"; echo "tvla-verdict=pass" ;;
-            1) echo "::error::TVLA gate exit 1: undocumented timing leak"; echo "tvla-verdict=leak" ;;
-            2) echo "::error::TVLA gate exit 2: usage error"; echo "tvla-verdict=usage" ;;
+            0) echo "TVLA: PASS"; echo "[TVLA] tvla-verdict=pass" ;;
+            1) echo "::error::TVLA gate exit 1: undocumented timing leak"; echo "[TVLA] tvla-verdict=leak" ;;
+            2) echo "::error::TVLA gate exit 2: usage error"; echo "[TVLA] tvla-verdict=usage" ;;
             3)
               # #970 D-02: INCONCLUSIVE means the instrument could not resolve the
               # effect (control above 4.5, or the two statistics disagree). It is
@@ -106,10 +106,10 @@ jobs:
               echo "TVLA: INCONCLUSIVE (advisory) - unresolved, not a pass; see #970" >> "$GITHUB_STEP_SUMMARY"
               # One machine-readable token per run, so scripts/tvla-inconclusive-tally.cjs
               # can count the verdict distribution instead of reading prose (#970 D-02).
-              echo "tvla-verdict=inconclusive"
+              echo "[TVLA] tvla-verdict=inconclusive"
               ;;
-            4) echo "::error::TVLA gate exit 4: runner-environment (harness/shape failure) - not a leak"; echo "tvla-verdict=environment" ;;
-            *) echo "::error::TVLA gate exit ${rc}: unexpected"; echo "tvla-verdict=unknown" ;;
+            4) echo "::error::TVLA gate exit 4: runner-environment (harness/shape failure) - not a leak"; echo "[TVLA] tvla-verdict=environment" ;;
+            *) echo "::error::TVLA gate exit ${rc}: unexpected"; echo "[TVLA] tvla-verdict=unknown" ;;
           esac
           # A leak (1), a usage error (2) and an unmeasurable runner (4) still fail
           # the nightly. Only the advisory verdict is mapped to success, and the

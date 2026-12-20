@@ -14,12 +14,27 @@
  *   - reversal needs 10 consecutive runs with control |t| < 4.5.
  *
  * Usage (needs a token: GITHUB_TOKEN or an authenticated `gh`):
- *   node scripts/tvla-inconclusive-tally.cjs --limit 30
+ *   node scripts/tvla-inconclusive-tally.cjs --limit=30
  *   node scripts/tvla-inconclusive-tally.cjs --limit 30 --fail-if-all-inconclusive
  *
+ * Two things this file got wrong on its first real run (#970 follow-up,
+ * nightly 50621812903):
+ *
+ *   1. it asked the REST API for `.databaseId`, which only exists in GraphQL.
+ *      The field came back null, `Number(null)` became NaN, `gh run view NaN`
+ *      answered 404, and every run was caught and counted as `unknown`. The id
+ *      is now `.id`, and a run list without numeric ids stops the report
+ *      instead of printing a share derived from nothing.
+ *   2. `tvla-verdict=` was matched anywhere in the log. `gh run view --log`
+ *      also echoes the workflow's own `case` branches, so one run produced six
+ *      different tokens and every verdict became `unknown`. A runtime token is
+ *      now only the whole message body (optionally behind `[TVLA] `).
+ *
  * Exit codes: 0 report printed; 1 --fail-if-all-inconclusive and every counted
- * run was INCONCLUSIVE (n >= 5); 2 usage or API failure. It never exits non-zero
- * merely because some runs were inconclusive - that is information, not a gate.
+ * run was INCONCLUSIVE (n >= 5); 2 usage, API failure, or a shape check that
+ * could not produce a conclusion (no numeric id / no runs). It never exits
+ * non-zero merely because some runs were inconclusive - that is information,
+ * not a gate.
  */
 'use strict';
 
@@ -30,12 +45,23 @@ const VERDICTS = ['pass', 'inconclusive', 'leak', 'usage', 'environment'];
 // Primary source: the workflow prints exactly one `tvla-verdict=<v>` token per
 // run, from the case branch it actually took. Counting anything else would mean
 // inferring the verdict from prose that other steps also print.
-const TOKEN = /tvla-verdict=([a-z]+)/g;
+//
+// A runtime token is the entire message body: either at the start of the line or
+// right after the `gh run view --log` prefix (job, step, ISO timestamp, space),
+// optionally behind the `[TVLA]` marker, and nothing else on the rest of the
+// line. The workflow's own source is echoed into the same log, and those lines
+// look like `... ^[[36;1m  0) echo "TVLA: PASS"; echo "tvla-verdict=pass" ;;` -
+// a token in the middle of a shell source line is not a verdict.
+const TOKEN = /(?:^|\t\d{4}-\d\d-\d\dT[\d:.]+Z )(?:\[TVLA\] )?tvla-verdict=([a-z]+)[ \t\r]*$/gm;
 
 // Fallback for runs recorded before that token existed, so an older 30-run
 // window still yields a number instead of 30 unknowns.
 const LEGACY = [
   { verdict: 'inconclusive', re: /TVLA: INCONCLUSIVE \(advisory\)/ },
+  // Pre-#999 runs printed this form and failed the job with exit code 3. Without
+  // it the whole window before the token existed counts as `unknown`, and an
+  // 80%-unknown window is not a measurement either.
+  { verdict: 'inconclusive', re: /TVLA LIVE GATE: INCONCLUSIVE/ },
   { verdict: 'leak', re: /TVLA gate exit 1|TVLA LIVE GATE: FAIL/ },
   { verdict: 'usage', re: /TVLA gate exit 2/ },
   { verdict: 'environment', re: /TVLA gate exit 4|HARNESS FAILURE \(runner-environment/ },
@@ -53,7 +79,16 @@ function verdictFromLog(text) {
   }
   if (seen.size > 1) return 'unknown';
 
-  const hits = LEGACY.filter((m) => m.re.test(body)).map((m) => m.verdict);
+  // The legacy patterns have the same echo problem as the token: `gh run view
+  // --log` prints the workflow's own `case` branches, so "TVLA gate exit 1"
+  // appears in the source even when the run took the exit-3 branch. Rank only
+  // prose lines, and let two markers that agree count as one verdict instead of
+  // declaring the log ambiguous.
+  const runtime = body
+    .split(/\r?\n/)
+    .filter((line) => !line.includes('echo "') && !line.includes(';;') && !/\u001b\[36;1m/.test(line))
+    .join('\n');
+  const hits = [...new Set(LEGACY.filter((m) => m.re.test(runtime)).map((m) => m.verdict))];
   if (hits.length === 1) return hits[0];
   // When several legacy markers fire, the log is not one unambiguous verdict -
   // "unknown" is more honest than picking one.
@@ -67,8 +102,20 @@ function parseArgs(argv) {
     repo: process.env.GITHUB_REPOSITORY || 'Lennonhaha/fibemate',
     workflow: 'nightly-phase2.yml',
   };
-  for (const arg of argv) {
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
     if (arg.startsWith('--limit=')) opts.limit = Number(arg.slice('--limit='.length));
+    // The usage line documented `--limit 30` while only `--limit=30` parsed, so
+    // the documented command exited 2. Accept both.
+    else if (arg === '--limit') {
+      const next = argv[i + 1];
+      if (next === undefined || next.startsWith('--')) {
+        console.error('--limit needs a value');
+        return { error: true };
+      }
+      opts.limit = Number(next);
+      i += 1;
+    }
     else if (arg === '--fail-if-all-inconclusive') opts.failIfAllInconclusive = true;
     else if (arg.startsWith('--repo=')) opts.repo = arg.slice('--repo='.length);
     else if (arg.startsWith('--workflow=')) opts.workflow = arg.slice('--workflow='.length);
@@ -100,15 +147,25 @@ function listRuns(opts) {
     'api',
     `repos/${opts.repo}/actions/workflows/${opts.workflow}/runs?per_page=${opts.limit}`,
     '--jq',
-    '.workflow_runs[] | "\\(.databaseId)\\t\\(.created_at)\\t\\(.conclusion // .status)\\t\\(.head_branch // "")"',
+    '.workflow_runs[] | "\\(.id)\\t\\(.created_at)\\t\\(.conclusion // .status)\\t\\(.head_branch // "")"',
   ]);
   return raw
     .split(/\r?\n/)
     .filter(Boolean)
     .map((line) => {
       const [id, createdAt, conclusion, branch] = line.split('\t');
-      return { id: Number(id), createdAt, conclusion, branch };
+      return { id: id === undefined ? NaN : Number(id), createdAt, conclusion, branch };
     });
+}
+
+/**
+ * Shape check for the run list. A NaN id used to travel into `gh run view`,
+ * fail with 404 and be counted as `unknown` - after which the report still
+ * printed a 0.0% share that read like a measurement.
+ */
+function assertNumericIds(runs) {
+  const bad = runs.filter((r) => !Number.isFinite(r.id));
+  return { ok: bad.length === 0, bad: bad.length, total: runs.length };
 }
 
 function tally(runs, logFor) {
@@ -143,8 +200,16 @@ function main(argv) {
   }
   if (runs.length === 0) {
     console.error(`no runs found for ${opts.workflow} in ${opts.repo}`);
+    console.error('NO CONCLUSION PRODUCED');
     return 2;
   }
+  const shape = assertNumericIds(runs);
+  if (!shape.ok) {
+    console.error(`SHAPE CHECK: FAIL - ${shape.bad}/${shape.total} run(s) carry no numeric id`);
+    console.error('NO CONCLUSION PRODUCED (run list is not usable; refusing to print a share)');
+    return 2;
+  }
+  console.error(`SHAPE CHECK: OK runs=${shape.total} ids=numeric`);
   const { counts, rows } = tally(runs, (id) => gh(['run', 'view', String(id), '--repo', opts.repo, '--log']));
 
   const total = rows.length;
@@ -167,6 +232,6 @@ function main(argv) {
   return 0;
 }
 
-module.exports = { verdictFromLog, parseArgs, tally, main, VERDICTS };
+module.exports = { verdictFromLog, parseArgs, tally, main, assertNumericIds, VERDICTS };
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
