@@ -13,6 +13,7 @@ repository. Cross-repo conventions for the tooling repository live in
 | `src/` | API server |
 | `scripts/` | CI helpers, parity gates, benchmark and evidence generators |
 | `docs/` | Design notes, audits, standards work |
+| `docs/INSPECTION-BASELINE.md` | Settled facts a status report must not re-argue — read before writing one |
 | `evidence/` | Machine-generated verification records |
 | `tools/` | Schemas and per-release tooling |
 | `.github/workflows/` | CI |
