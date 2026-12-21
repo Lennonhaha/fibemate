@@ -107,8 +107,12 @@ Software/Firmware Integrity: ✓
 
 ## Related
 
-- Production integrity monitoring: `scripts/integrity-check.sh`
-  (baseline at `/opt/fibemate-full/logs/integrity-baseline.sha256` + alerting)
+- Production integrity monitoring: `scripts/integrity-check.sh` was retired on
+  2026-12-21 (#1014). Its scan root `/opt/fibemate-full/www` no longer exists and
+  its alert path only reached a revoked webhook, so it could not detect or
+  report a change. Release artefacts are verified by the deploy assertions
+  (`/health`, `check-live`, `check-site-versions`) and by this manifest plus its
+  TSR pairs.
 - TSR verification: `scripts/tsr-verify.sh`, `tools/tsr-verify/`
 - Full test harness: `test/test-fibemate.js` (36 checks: KAT, round-trip,
   pairwise consistency, continuous RNG, bypass, integrity)

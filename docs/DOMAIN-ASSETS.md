@@ -73,10 +73,22 @@ today". Configuration that has never been exercised is a guess.
 warning window (30 days by default, 7 days hard). It is meant to run daily from
 cron with `--notify`.
 
-One thing to know about the notification path: DingTalk returns **HTTP 200 even
-when it rejects the message**, with `{"errcode":300005,"errmsg":"token is not
-exist"}` in the body. A sender that checks only the status code will report
-success for a dead channel. The script requires `"errcode":0`; on 2026-11-26 the
-webhook stored in `/opt/fibemate/shared/.env` returned `300005`, so the channel
-is currently dead and the script exits 3 rather than claiming delivery. Fixing
-that needs a fresh webhook URL from the DingTalk admin console.
+The notification path moved from a DingTalk webhook to SMTP on 2026-12-21
+(#1014). The old channel answered **HTTP 200 even when it rejected the message**,
+with `{"errcode":300005,"errmsg":"token is not exist"}` in the body, so a sender
+that checked only the status code reported success for a dead channel — and
+after the token was revoked that is exactly what it would have done. SMTP
+replaces it because the reply is per recipient: an unreachable server, a rejected
+login or a refused address each surface as an error.
+
+The script reads its channel settings from `/opt/fibemate/shared/.env`:
+`SMTP_HOST` (default `smtp.qq.com`), `SMTP_PORT` (default `465`),
+`SMTP_USER`, `SMTP_PASS` (the SMTP authorisation code, not the account
+password) and `ALERT_EMAIL_TO`. Credentials are never passed on the command
+line, so they cannot leak into a process list.
+
+**Current state (2026-12-21):** those three values are not in the file yet, so
+`--notify` prints `mail channel not configured ... missing SMTP_USER SMTP_PASS
+ALERT_EMAIL_TO` and exits 3. That is the honest state — an alert channel that is
+known to be down must not look green. The 30-day window for `fibemate.net` opens
+on 2027-01-14, so the values need to be in place before then.

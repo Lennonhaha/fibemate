@@ -54,8 +54,11 @@ provide **no cryptographic security guarantees** and are default-off.
 - TLS via nginx (Let's Encrypt, auto-renew)
 - Server: key-based SSH only, `PasswordAuthentication=no`, production dirs
   read-only (`chattr +i`)
-- Production integrity monitoring: `scripts/integrity-check.sh`
-  (baseline sha256 + alerting)
+- Production integrity monitoring: retired 2026-12-21 (#1014).
+  `scripts/integrity-check.sh` scanned `/opt/fibemate-full/www`, a tree that no
+  longer exists, and its `CHANGED_COUNT` was never assigned, so it could only
+  report a number it did not have. Release artefacts are verified today by the
+  deploy assertions and the TSR manifests instead.
 
 ## Residual Risk & Known Gaps
 
