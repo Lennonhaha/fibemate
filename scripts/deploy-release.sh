@@ -45,6 +45,8 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=scripts/lib/release-common.sh
 . "$SCRIPT_DIR/lib/release-common.sh"
+# shellcheck source=scripts/lib/link-guard.sh
+. "$SCRIPT_DIR/lib/link-guard.sh"
 
 ROOT="${FIBEMATE_ROOT:-/opt/fibemate}"
 RELEASES="$ROOT/releases"
@@ -228,6 +230,14 @@ fi
 
 echo "[2/9] linking the environment file"
 if [ -e "$ENV_SOURCE" ]; then
+  # A hardlink is a second name for the same inode, so a delete or an overwrite
+  # through any name changes all of them. On 2026-12-20 a shred ran on an archived
+  # copy of this file, the copy was a hardlink of the production one, and the live
+  # .env went to 0 bytes. The process kept the value in memory, so /health stayed
+  # green and the boot failure waited for the next restart. Refuse a second name.
+  ENV_GUARD_PATH="$(readlink -f "$ENV_SOURCE" 2>/dev/null || printf '%s' "$ENV_SOURCE")"
+  guard_nlink_one "$ENV_GUARD_PATH" "environment file" \
+    || die "environment file $ENV_GUARD_PATH has more than one hard link; break the extra name first (find -xdev -samefile '$ENV_GUARD_PATH')"
   [ -e "$NEW_DIR/.env" ] || ln -s "$ENV_SOURCE" "$NEW_DIR/.env"
   log ".env -> $(readlink "$NEW_DIR/.env" 2>/dev/null || echo "$ENV_SOURCE")"
 elif [ "${ENV_ALLOW_MISSING:-0}" = "1" ]; then

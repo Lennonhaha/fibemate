@@ -802,6 +802,22 @@ jobs:
       - name: The served bundle passes the NIST vectors in a browser
         run: node scripts/test-www-kem-browser.cjs
 
+  # --- Destructive-operation guards --------------------------------------
+  # On 2026-12-20 a shred ran on an archived copy of the environment file; the copy
+  # was a hardlink of /opt/fibemate/shared/.env, so the production file went to 0
+  # bytes and every session was invalidated. scripts/lib/link-guard.sh now refuses a
+  # file with more than one name, and deploy-release.sh calls it before linking env.
+  # The self-test is here so the guard cannot rot: its negative controls are the
+  # cases that leaked through on 12-20.
+  link-guard:
+    name: link-guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Link-count guard refuses a hardlinked config file
+        run: bash scripts/test-link-guard.sh
+
   # --- Aggregate gate: did the jobs that were supposed to run, run? -------
   # GitHub counts a skipped required check as a pass, and only blocks on
   # cancelled when that exact context is required. On 2026-11-25 PR #703
