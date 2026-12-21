@@ -3,7 +3,7 @@
 # FIBEMATE daily backup — runs at 03:00 via cron
 set -e
 
-SRC="/opt/fibemate-repo"
+SRC="${SRC:-/opt/fibemate/current}"
 DST="/opt/backups/code/fibemate-full_$(date +%Y%m%d_030001).tar.gz"
 LOG="/var/log/fibemate/backup.log"
 
@@ -19,7 +19,7 @@ tar --exclude='node_modules' \
     --exclude='shared/secrets' \
     --exclude='totp-master.key' \
     -czf "$DST" \
-    -C /opt/fibemate-repo .
+    -C "$SRC" .
 
 # The key lives outside SRC today (/opt/fibemate/shared/secrets), so the two excludes
 # above are belt-and-braces. If this archive ever starts including that tree, the
