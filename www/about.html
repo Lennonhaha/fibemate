@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>关于 FIBEMATE - 隐私增强即时通讯</title>
+  <title>关于 FIBEMATE - 后量子密码工程验证平台</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -146,106 +146,103 @@
 </head>
 <body>
   <div class="container">
-    <a href="/" class="back-btn">← 返回应用</a>
-    
+    <a href="/" class="back-btn">← 返回首页</a>
+
     <div class="header">
       <div class="logo">🔒</div>
       <h1>FIBEMATE</h1>
-      <p>隐私增强即时通讯系统</p>
-      <span class="version-badge">v2.0.0-alpha · 合规版</span>
+      <p>后量子密码工程验证平台 · 可复现证据链</p>
+      <span class="version-badge">v3.3.5 · 工程验证平台（非认证产品）</span>
     </div>
-    
+
     <div class="section">
-      <h2>产品定位</h2>
+      <h2>这是什么</h2>
       <p style="color: rgba(255,255,255,0.8); font-size: 16px;">
-        FIBEMATE 采用端到端加密技术，使通信内容在传输与存储过程中以密文形式存在；具体保护范围以 <a href="docs/security-limitations.html">安全限制说明</a> 为准。
-        服务器仅作为加密数据的转发节点，无法解密任何消息内容。
+        本站是一个后量子密码（PQC）工程验证平台：把 FIPS 203 / 204 / 205 与国密 SM2/SM3/SM4 的实现、向量核验、侧信道测量、文档-代码一致性核查和 RFC 3161 时间戳存证放在一起，让每个对外声明的数字都能在本机重跑。具体保护范围与已知限制以
+        <a href="docs/security-limitations.html" style="color:#00E5C3;">安全限制说明</a> 为准。
+      </p>
+      <p style="margin-top:14px;color: rgba(255,255,255,0.6); font-size: 15px;">
+        它不是即时通讯产品，也不是经过认证的密码模块：没有第三方安全审计，没有 FIPS 140-3 / 密评认证，实验组件默认关闭。
       </p>
     </div>
-    
+
     <div class="section">
-      <h2>核心功能</h2>
+      <h2>核心内容</h2>
       <div class="feature-grid">
         <div class="feature-card">
-          <h3>🔐 端到端加密</h3>
-          <p>所有消息在发送端加密，接收端解密。服务器仅传输密文，无法读取内容。</p>
+          <h3>🧪 可复现的向量核验</h3>
+          <p>ML-KEM-768 由本仓 public entry point 执行 ACVP 样本向量 keyGen 25/25、encapsulation 25/25、decapsulation 10/10；三参数集合计 75 条 keyGen 向量。复现命令写在 README 与 CI 日志里。</p>
         </div>
         <div class="feature-card">
-          <h3>🛡️ 前向安全</h3>
-          <p>即使密钥泄露，历史消息仍然安全。每次会话使用独立密钥。</p>
+          <h3>🧾 时间戳证据链</h3>
+          <p>368 份受版本管理的 <code>.tsr</code>（2026-12-22 复测；258 个不同 basename、95 个 lg-NNN 令牌）。其中 105 份内嵌签名证书可离线 <code>-CAfile</code> 验证，263 份不含内嵌证书；<code>Status: Granted</code> 是令牌内字段，不等于验签通过。</p>
         </div>
         <div class="feature-card">
-          <h3>🔥 阅后即焚</h3>
-          <p>消息阅读后自动删除，不留痕迹。适合敏感信息传输。</p>
+          <h3>📊 文档-代码一致性</h3>
+          <p>verifact 把文档里的硬数字绑定到真实产物，漂移即红。2026-11-27 口径：code-artifact 1,410 条中 105 条 verified（7.45%），其余按 ambiguous / unbound / denied 如实列出，不靠换分母抬高比例。该口径记在 <code>docs/EFFECTIVENESS-AUDIT.md</code>（2026-11-27 实测）；复算需要 <code>fibemate-tools</code> 的 verifact 产物，本仓不复现该次扫描。</p>
         </div>
         <div class="feature-card">
-          <h3>📸 截图检测</h3>
-          <p>检测并告警截图行为，增强通信安全意识。</p>
+          <h3>🛡️ 合规自查（非认证）</h3>
+          <p>按 GB/T 39786 第三级口径生成国密合规自查报告，每条判断回指文件与行号；不打分，看不清的地方写「无法判定」，不替代密评或法律意见。</p>
         </div>
       </div>
     </div>
-    
+
     <div class="section">
-      <h2>技术架构</h2>
+      <h2>证据如何产生</h2>
       <div class="architecture">
-┌─────────────┐         ┌─────────────┐         ┌─────────────┐
-│   客户端 A   │ ◄─────► │   服务器    │ ◄─────► │   客户端 B   │
-│  (加密发送)  │  密文   │  (仅转发)   │  密文   │  (解密接收)  │
-└─────────────┘         └─────────────┘         └─────────────┘
+源码提交 (git commit)
+   ↓  CI：向量核验 / TVLA / 构建门禁
+产物与日志 (artifact + 运行记录)
+   ↓  摘要写入清单，逐条 RFC 3161 时间戳
+.tsr 令牌 (可下载、可离线复核)
+   ↓  verifact：文档数字 ←→ 产物
+一致性报告（漂移即红）
       </div>
       <p style="margin-top: 15px; color: rgba(255,255,255,0.6);">
-        <strong>服务器零知识架构：</strong>不存储消息明文，不解密密文内容，仅验证身份和转发数据。
+        <strong>可复核优先：</strong>站点上的每个数字都附带复现命令或 as-of 提交；拿不到的，标注「未记录」而不是补一个看起来合理的值。
       </p>
     </div>
-    
+
     <div class="section">
-      <h2>合规声明</h2>
+      <h2>边界与声明</h2>
       <ul class="compliance-list">
-        <li>遵守《网络安全法》</li>
-        <li>遵守《数据安全法》</li>
-        <li>遵守《个人信息保护法》</li>
-        <li>本节点为标准加密通讯服务，不提供匿名注册</li>
-        <li>配合合法合规的监管要求</li>
+        <li>本站为开源技术站点，不提供注册、即时通讯或匿名通信服务</li>
+        <li>许可分层：主仓 GPL-3.0-only；可嵌入式 core / tools 为 Apache-2.0；fml-dsa 为 GPL-3.0-only</li>
+        <li>合规文档为技术自查文本，未经执业律师审核，不构成法律意见</li>
+        <li>ML-KEM 本身不提供前向保密：会话密钥泄露即可解历史密文，前向保密依赖上层棘轮，且该通道为实验性</li>
+        <li>欢迎独立复现与指错：数字对不上时，以可复现命令的输出为准</li>
       </ul>
     </div>
-    
+
     <div class="section">
-      <h2>使用场景</h2>
+      <h2>适合 / 不适合</h2>
       <div class="feature-grid">
         <div class="feature-card">
-          <h3>✅ 个人隐私通信</h3>
-          <p>保护日常聊天隐私，防止第三方窥探。</p>
+          <h3>✅ 适合</h3>
+          <p>复现论文与 KAT、评估 PQC 迁移路径、做 CBOM 与合规自查的参考实现、教学演示。</p>
         </div>
         <div class="feature-card">
-          <h3>✅ 商业机密传输</h3>
-          <p>安全传输商业敏感信息，保护知识产权。</p>
-        </div>
-        <div class="feature-card">
-          <h3>✅ 学术研究交流</h3>
-          <p>保护研究成果和未公开数据。</p>
-        </div>
-        <div class="feature-card">
-          <h3>❌ 规避法律监管</h3>
-          <p>本服务不支持任何非法用途。</p>
+          <h3>❌ 不适合</h3>
+          <p>直接当作生产环境的密码依赖、当作已认证模块、当作任何形式的合规结论。</p>
         </div>
       </div>
     </div>
-    
+
     <div class="warning-box">
       <h3>⚠️ 免责声明</h3>
       <p>
-        本系统为学术研究项目，处于 alpha 测试阶段。不建议用于生产环境或高度敏感通信。
-        用户需遵守当地法律法规。开发者保留随时修改或终止服务的权利。
+        本项目为工程验证平台，未经第三方安全审计，不附带任何担保。用于生产或高敏感场景前请自行评估，并以仓库内 LICENSE、NOTICE 与安全限制说明为准。
       </p>
     </div>
-    
+
     <div class="footer">
-      <p><strong>FIBEMATE</strong> — 让隐私回归个人掌控</p>
+      <p><strong>FIBEMATE</strong> — 让每个密码学声明都可复现</p>
       <p style="margin-top: 10px;">
-        版本: 2.0.0-alpha | 作者: Anonymous | 邮箱: support@fibemate.net
+        版本: v3.3.5 | 维护者: 刘天赫 | 邮箱: research@fibemate.net
       </p>
       <p style="margin-top: 5px; font-size: 12px;">
-        隐私增强通讯项目
+        后量子密码工程验证平台 · 非商业运营
       </p>
     </div>
   </div>
