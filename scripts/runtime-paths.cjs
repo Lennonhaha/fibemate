@@ -17,9 +17,17 @@
 //
 // Adding a runtime path: change deploy-release.sh's `--tree` arguments and this list in the
 // same commit. The self-test will tell you if you forgot one of them.
+//
+// Why `scripts` is in the set (added 2026-12-22, #1027): scripts are not build inputs, they are
+// what the host runs. Root's crontab executes backup-daily.sh, backup-db.sh and tsr-verify.sh
+// out of /opt/fibemate/current, the cert expiry job runs out of the same tree, and a deploy
+// executes fetch-native-artifact.sh from the commit being shipped. Leaving scripts out meant a
+// scripts-only merge left `check-deploy-alignment` reporting ALIGNED while the release tree
+// still held the old bytes: the reading said "aligned" about a tree that was not. A path whose
+// content changes what production executes belongs here, whether or not a bundler reads it.
 
 'use strict';
 
-const RUNTIME_PATHS = Object.freeze(['src', 'packages', 'www']);
+const RUNTIME_PATHS = Object.freeze(['src', 'packages', 'www', 'scripts']);
 
 module.exports = { RUNTIME_PATHS };

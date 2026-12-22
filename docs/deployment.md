@@ -58,7 +58,7 @@ pm2 startup
 
 ### R2 — 部署脚本必须覆盖全部代码（P0）
 
-部署脚本必须解锁/同步**所有**代码目录（`src` + `packages` + `www`），不能只解 `www/`。
+部署脚本必须解锁/同步**所有**代码目录（`src` + `packages` + `www` + `scripts`），不能只解 `www/`。`scripts/` 一并计入的理由不是“它是代码”，而是主机 cron 与部署过程直接执行 release 树里的脚本：`backup-daily.sh`、`backup-db.sh`、`tsr-verify.sh`、`cert-expiry-check.sh`、`fetch-native-artifact.sh`。脚本没换，服务就在跑旧逻辑（2026-12-22 的 #1027 / #1023 都踩过这一点）。
 
 ```bash
 #!/bin/bash

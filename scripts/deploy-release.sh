@@ -380,7 +380,7 @@ node "$SCRIPT_DIR/write-build-manifest.cjs" --repo "$REPO_DIR" --commit "$FULL_S
 
 echo "[6/9] verifying every tracked file against $FULL_SHA"
 node "$SCRIPT_DIR/verify-tree-sha.cjs" --repo "$REPO_DIR" --commit "$FULL_SHA" \
-  --tree src --tree packages --tree www --target "$NEW_DIR"
+  --tree src --tree packages --tree www --tree scripts --target "$NEW_DIR"
 
 # Encoding is checked on the tree that is about to become current, not on the
 # repository checkout. The old cron job scanned /opt/fibemate-repo every three
