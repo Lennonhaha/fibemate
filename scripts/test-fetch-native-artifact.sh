@@ -125,6 +125,20 @@ else
   bad "the release path asks for no credential" "a credential error appeared on the release path"
 fi
 
+# 7. every download carries a deadline. A bare `curl -fsSL` can sit in SYN-SENT until the
+# job timeout, which is what #1027 was: the step had no limit of its own, so the only
+# evidence was "step 6 took 11 minutes". Count the call sites instead of trusting review.
+BARE=$(grep -c 'curl -fsSL' "$FETCH" || true)
+GUARDED=$(grep -c 'curl -fsSL "${CURL_NET\[@\]}"' "$FETCH" || true)
+# Every curl line, not just the total: 3 could be one guarded call and two bare ones.
+UNGUARDED=$(grep -n 'curl -fsSL' "$FETCH" | grep -vc '${CURL_NET\[@\]}' || true)
+if [ "$BARE" = "3" ] && [ "$GUARDED" = "3" ] && [ "$UNGUARDED" = "0" ] && grep -q -- '--connect-timeout 15' "$FETCH" \
+   && grep -q -- '--retry-max-time 120' "$FETCH"; then
+  ok "all $GUARDED downloads carry a timeout and a bounded retry"
+else
+  bad "all downloads carry a timeout and a bounded retry" "curl sites=$BARE guarded=$GUARDED unguarded=$UNGUARDED"
+fi
+
 echo
 if [ "$FAIL" = "0" ]; then
   echo "all $PASS fetch cases behaved as expected"
