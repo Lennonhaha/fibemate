@@ -355,6 +355,19 @@ function extractResolvedInputs(test, deltaMin, report, statThreshold) {
 }
 
 /**
+ * #960 candidate 4: the run-level noise label. Any arm with a control crossing
+ * makes the run "control-noisy"; that says the host was noisy during this run,
+ * not that a primitive leaked. Pure, so the fixture controls can pin it.
+ */
+function noiseLabelFor(rows) {
+  if (rows.some((r) => r.noisyControl === true)) return 'control-noisy';
+  // A row whose verdict could not be computed made no noise claim. Reporting
+  // "clean" there would turn a shape failure into a quiet host.
+  if (rows.some((r) => r.noiseState === 'unknown')) return 'unknown';
+  return 'clean';
+}
+
+/**
  * #951 integration: apply the resolved effect-floor verdict to the rows the
  * legacy classifier produced.
  *
@@ -391,6 +404,8 @@ function applyResolvedVerdict(verdict, report, opts) {
       row.resolvedReason = error.message;
       row.reasonCode = REASON.RUNNER_ENVIRONMENT;
       row.noisyControl = false;
+      // No measurement was produced, so no noise claim is made either.
+      row.noiseState = 'unknown';
       row.status = 'inconclusive';
       inconclusive.push(row.name);
       continue;
@@ -404,6 +419,7 @@ function applyResolvedVerdict(verdict, report, opts) {
     row.resolvedReason = resolved.reason;
     row.reasonCode = resolved.reasonCode;
     row.noisyControl = resolved.noisyControl;
+    row.noiseState = resolved.noiseState;
 
     // The resolved verdict decides, not the legacy status. A noisy control is
     // a flag on the row, not a veto: if both statistics breach and the effect
@@ -612,6 +628,9 @@ function main(argv = process.argv.slice(2), deps = {}) {
               resolved_reason: r.resolvedReason,
               reason_code: r.reasonCode,
               noisy_control: r.noisyControl === true,
+              // #960 candidate 4: a label, not a verdict. Consumers that do not
+              // know this key keep working (no strict schema in-repo).
+              noise_state: r.noiseState || null,
               t_welch_breaches: src.t_welch_breaches === undefined ? null : src.t_welch_breaches,
               verdict_conflict: r.conflict,
               verdict_reason: r.reason,
@@ -645,6 +664,17 @@ function main(argv = process.argv.slice(2), deps = {}) {
     );
   }
 
+  // #960 candidate 4: one run-level label so "the host was too noisy to
+  // resolve delta_min" can be counted apart from "we could not tell". It is a
+  // separate token because scripts/tvla-inconclusive-tally.cjs reads logs, not
+  // this JSON file, and the verdict token must keep exactly one meaning.
+  const noisyRows = verdict.rows.filter((r) => r.noisyControl === true);
+  const noiseLabel = noiseLabelFor(verdict.rows);
+  console.log(
+    `  noise:     ${noiseLabel}${noisyRows.length ? ` (${noisyRows.map((r) => r.name).join(', ')})` : ''}`,
+  );
+  console.log(`[TVLA] tvla-noise=${noiseLabel}`);
+
   if (verdict.unexpected.length > 0) {
     console.error(`\nTVLA LIVE GATE: FAIL - undocumented timing leak in ${verdict.unexpected.join(', ')}`);
     console.error('  If this is expected, declare it in docs/security-limitations.md and add it to the allowlist.');
@@ -668,6 +698,7 @@ module.exports = {
   extractResolvedInputs,
   explainInconclusive,
   formatInconclusive,
+  noiseLabelFor,
   parseArgs,
   main,
   EXIT,
