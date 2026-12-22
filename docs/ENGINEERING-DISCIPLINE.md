@@ -419,9 +419,9 @@ README、站点与 PR 描述里的"published <timestamp> at commit <sha>"每 pus
 
 规则
 
-1. `R = git log -1 --format=%H origin/main -- src packages www`。这三个路径必须与 `deploy-release.sh` 的 `verify-tree-sha.cjs --tree` 完全一致，门禁与部署读同一处定义。
+1. `R = git log -1 --format=%H origin/main -- src packages www scripts`。这四个路径必须与 `deploy-release.sh` 的 `verify-tree-sha.cjs --tree` 完全一致，门禁与部署读同一处定义。`scripts` 自 2026-12-22 起在集合内：主机 cron 与部署过程执行的正是 release 树里的这些脚本，它们改了就是运行时改了（#1027）。
 2. 判据是祖先关系，不是相等：对齐当且仅当 `git merge-base --is-ancestor "$R" "$SERVED"`。相等判据在中间夹了文档提交时恒红。
-3. 债务计数必须带路径过滤：`git rev-list --count "$SERVED".."$R" -- src packages www`。不带过滤会把文档提交记到运行时头上（分母错觉）。
+3. 债务计数必须带路径过滤：`git rev-list --count "$SERVED".."$R" -- src packages www scripts`。不带过滤会把文档提交记到运行时头上（分母错觉）。
 4. 四态，且只有 DRIFT 允许红：`ALIGNED`（debt=0）、`BEHIND`（debt 在预算内，退 0 但日志留痕）、`DRIFT`（debt 超预算）、`UNKNOWN`（传输失败、响应不可解析、SERVED 不属于本仓、两端已分叉）。UNKNOWN 不阻断合并，否则一次生产重启会冻结整个仓库。
 5. 读取 `/health` 必须破缓存：加 `?v=<ts>`，并在响应带 `X-Cache: HIT` 或 `Age` 时判 UNKNOWN、重试。缓存过的负响应与缓存过的旧 JSON 都会制造假红或假绿（D24）。
 6. 不把当日的 SHA 写进纪律（D25）。本节只写命令，实测值进证据文件或 PR。
