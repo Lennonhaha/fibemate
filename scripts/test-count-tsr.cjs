@@ -17,7 +17,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { classify, summarize } = require('./count-tsr.cjs');
+const { classify, summarize, lgNNNOf, tokenOf } = require('./count-tsr.cjs');
 
 const cases = [];
 const check = (name, fn) => {
@@ -44,6 +44,36 @@ check('plain-text TSA error is invalid', () => assert.strictEqual(classify(textE
 check('empty file is invalid', () => assert.strictEqual(classify(Buffer.alloc(0)), 'empty'));
 check('non-DER text is invalid', () => assert.strictEqual(classify(Buffer.from('not a token at all\n')), 'not_der'));
 check('truncated DER-looking blob is invalid', () => assert.strictEqual(classify(Buffer.from([0x30, 0x03, 0x02, 0x01])), 'truncated'));
+
+// The two token definitions must stay apart: "lg-NNN 令牌" is the strict count,
+// and the loose count exists only to keep the legacy aliases auditable.
+check('lg-NNN vs loose token definitions', () => {
+  assert.strictEqual(lgNNNOf('lg-118'), 'lg-118');
+  assert.strictEqual(lgNNNOf('lg-056_v5_3_20260707'), 'lg-056', 'underscore suffix is allowed');
+  assert.strictEqual(lgNNNOf('lg-057_v5_3_lgv2_1_20260707'), 'lg-057', 'suffix keeps the number');
+  assert.strictEqual(lgNNNOf('lg047'), null, 'no hyphen is an alias, not lg-NNN');
+  assert.strictEqual(tokenOf('lg047'), 'lg-047', 'the loose counter still counts the alias');
+  assert.strictEqual(lgNNNOf('lg-1188'), null, 'four digits is not lg-NNN');
+});
+
+check('summarize reports strict, loose and aliases', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'count-tsr-aliases-'));
+  const names = [
+    'lg-001.tsr',
+    'lg-056_v5_3_20260707.tsr',
+    'lg-057_v5_3_lgv2_1_20260707.tsr',
+    'lg047.tsr',
+    'lg048.tsr',
+  ];
+  for (const name of names) fs.writeFileSync(path.join(dir, name), derStub);
+  const r = summarize(dir, names);
+  assert.strictEqual(r.lgNNNTokens, 3, 'lg-001, lg-056, lg-057');
+  assert.strictEqual(r.tokens, 5, 'loose adds lg047 and lg048');
+  assert.deepStrictEqual(r.aliases, ['lg047', 'lg048']);
+  assert.strictEqual(r.aliasTokens, 2);
+  assert.strictEqual(r.untokened, 0);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 // End-to-end on a scratch tree: raw = invalid + valid, and the token count keeps
 // counting every tracked file (published numbers must stay reproducible), while
