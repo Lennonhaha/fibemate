@@ -15,12 +15,12 @@ Every number below can be re-measured with the command next to it. If it does no
 | 锚点 | 值 | 测量时间 | 复核命令 |
 | :-- | :-- | :-- | :-- |
 | ML-KEM-768 KAT | **100/100 向量（500 断言）** | 2026-11-17 | `node scripts/ci-mlkem-kat.cjs` |
-| 时间戳证据链 | **368 个 `.tsr`**（258 个不同 basename，95 个 `lg-NNN` 令牌） | 2026-12-05 | `node scripts/count-tsr.cjs` |
+| 时间戳证据链 | **368 个 `.tsr`**（258 个不同 basename，95 个 `lg-NNN` 令牌） | 2026-12-22 | `node scripts/count-tsr.cjs` |
 | 文档-证据一致 | **drift 0**（denied 10） | 2026-11-27 · fibemate-tools `38d469a` | `verifact verify --no-cache` |
 
 > 第三个锚点的意思：仓库里 1,410 条“文档声称的代码数字”被逐条评估，105 条已绑定到真实产物（drift 0）。被拒绑的 10 条不是“关掉了”，每条的“真值在哪、候选为什么不算”都写在 `verifact.json` 的 `note` 里。
 >
-> **核验率按真实口径写**：verified 105 / code-artifact 1,410 = **7.45%**（对全部受判 1,498 条为 7.01%）。剩下的 135 ambiguous + 1,160 unbound 是**待补的工作量**，不当作已完成，也不靠换分母把它做高。2026-11-27 复测。
+> **核验率按真实口径写**：code-artifact 1,410 条中 105 条 verified = **7.45%**，余下 135 ambiguous + 1,160 unbound + 10 denied = 1,305 条是**待补的工作量**，不当作已完成，也不靠换分母把它做高（2026-11-27 复测）。跨仓快照 `fibemate-tools/verifact/evidence-latest.json`（generated 2026-12-11、source commit 1804b5bc）为 claims 1,665 / verified 109 / drift 0；两个口径不同，不合并计算。
 >
 > 🧭 **安全左移 / Shift-left security.** 侧信道威胁模型不是"以后补"的文档，是架构资产：[Falcon 侧信道威胁模型](docs/research/falcon-sidechannel-threat-model.md)。每条威胁都带可复现的判据与测量记录；测不出的写 `unquantified`，不写"安全"。
 >
@@ -53,7 +53,7 @@ Every number below can be re-measured with the command next to it. If it does no
 
 > **五条设计原则** → [不假装完整 · 证据链优先 · 边界公开 · 发布前预检 · 诚实纠错](PRINCIPLES.md)
 
-**v3.3.3** · 2026-11-14 · TSR 令牌 `lg-001`~`lg-117`（空号不回收；94 个令牌、257 个 basename，口径见 `scripts/count-tsr.cjs`）· [fibemate.net](https://fibemate.net) · [PQC Readiness](https://fibemate.net/docs/pqc-readiness.html) · [TSR Manifest 2026-10-29](docs/TSR-MANIFEST-20261029.md)（冻结快照；更早的 [TSR-MANIFEST.md](docs/TSR-MANIFEST.md) 是 2026-09-04 快照，其摘要被封存在时间戳包内）
+**v3.3.5** · 2026-12-03 · TSR 令牌 `lg-001`~`lg-118`（空号不回收；95 个令牌、258 个 basename，口径见 `scripts/count-tsr.cjs`，2026-12-22 复测）· [fibemate.net](https://fibemate.net) · [PQC Readiness](https://fibemate.net/docs/pqc-readiness.html) · [TSR Manifest 2026-10-29](docs/TSR-MANIFEST-20261029.md)（冻结快照；更早的 [TSR-MANIFEST.md](docs/TSR-MANIFEST.md) 是 2026-09-04 快照，其摘要被封存在时间戳包内）
 
 > **Engineering evaluation platform — not production ready**: 🟢 Verified (default-on, self-tested) | 🔬 Experimental (default-off, no security guarantees). Experimental components are **never in the production encryption path**. See [Security Model](#security-model).
 >
@@ -396,7 +396,7 @@ All claims in Core Features are backed by runnable test scripts in `scripts/`:
 | [`ci-gm-sm3.cjs`](scripts/ci-gm-sm3.cjs) | SM3 hash CI | 30 |
 | [`ci-gm-sm4.cjs`](scripts/ci-gm-sm4.cjs) | SM4-GCM AEAD CI | 30 |
 | [`ci-mlkem-kat.cjs`](scripts/ci-mlkem-kat.cjs) | ML-KEM-768 roundtrip CI | 100 |
-| [`vwz-148-test.js`](../../tree/experimental/vwz-lg/scripts/vwz-148-test.js) | VWZ 148 extended functional tests (in experimental/vwz-lg branch) | 15 groups, 148 tests |
+| [`vwz-148-test.js`](https://github.com/Lennonhaha/fibemate/blob/experimental/vwz-lg/scripts/vwz-148-test.js) | VWZ 148 extended functional tests (in experimental/vwz-lg branch) | 15 groups, 148 tests |
 | [`fpga-l8l9-43-test.js`](scripts/fpga-l8l9-43-test.js) | FPGA L8+L9 cross-validation behavioral model | 43/43 PASS |
 | [`kat-quick.js`](scripts/kat-quick.js) | ML-KEM-768 KAT quick sampling (supports --samples 10000) | 100/10,000 encap/decap roundtrips |
 | [`kat-bench.js`](scripts/kat-bench.js) | KAT performance benchmark | Throughput & latency |
@@ -433,7 +433,7 @@ fibemate/
 ├── www/                 # Frontend resources
 │   ├── index.html       # Main site
 │   ├── crypto/          # Browser crypto modules (ML-KEM, SM2, SM3, SM4, PQC hybrid)
-│   └── docs/            # Documentation + TSR evidence (lg-001~lg-117, gaps not reused)
+│   └── docs/            # Documentation + TSR evidence (lg-001~lg-118, gaps not reused)
 ├── fpga/rtl/            # FPGA RTL (Verilog) — 26 modules, published in full
 │   └── (bitstreams: release fpga-bitstreams-v4, SHA-256 in README.md)
 ├── c-stm32/             # STM32 C framework
