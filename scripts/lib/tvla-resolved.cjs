@@ -120,6 +120,11 @@ function resolvedVerdict(input, opts = {}) {
     reason = 'below threshold and delta_min is resolvable';
   }
 
+  // #960 candidate 4: `noisyControl` stays a boolean because callers already
+  // read it, and `noiseState` states the same fact as a label. It is derived
+  // from the control crossing only: it never changes `verdict`, `reasonCode`
+  // or the caller's exit code. `unknown` is reserved for callers whose inputs
+  // failed the shape check (they never reach this function).
   return {
     verdict,
     reason,
@@ -130,6 +135,7 @@ function resolvedVerdict(input, opts = {}) {
     tFail,
     wFail,
     noisyControl,
+    noiseState: noisyControl ? 'control-noisy' : 'clean',
   };
 }
 

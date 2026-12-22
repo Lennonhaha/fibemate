@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
 
-const { verdictFromLog, parseArgs, assertNumericIds } = require(path.join(__dirname, 'tvla-inconclusive-tally.cjs'));
+const { verdictFromLog, noiseFromLog, parseArgs, assertNumericIds } = require(path.join(__dirname, 'tvla-inconclusive-tally.cjs'));
 
 test('reads the machine token the workflow prints', () => {
   assert.strictEqual(verdictFromLog('...\ntvla-verdict=pass\n...'), 'pass');
@@ -17,6 +17,25 @@ test('reads the machine token the workflow prints', () => {
   assert.strictEqual(verdictFromLog('::error::TVLA gate exit 1: undocumented timing leak\ntvla-verdict=leak'), 'leak');
   assert.strictEqual(verdictFromLog('tvla-verdict=usage'), 'usage');
   assert.strictEqual(verdictFromLog('tvla-verdict=environment'), 'environment');
+});
+
+// #960 candidate 4: the noise label rides on its own token so a noisy host is
+// countable without touching the verdict. Absence is `unknown`, never `clean`:
+// a run recorded before the token existed must not be counted as a quiet host.
+test('reads the noise label from its own token', () => {
+  assert.strictEqual(noiseFromLog('...\n[TVLA] tvla-noise=control-noisy\n...'), 'control-noisy');
+  assert.strictEqual(noiseFromLog('tvla-noise=clean'), 'clean');
+  assert.strictEqual(noiseFromLog('tvla-verdict=inconclusive'), 'unknown');
+  assert.strictEqual(noiseFromLog(''), 'unknown');
+  assert.strictEqual(noiseFromLog('tvla-noise=clean\ntvla-noise=control-noisy'), 'unknown');
+});
+
+test('the gate source echoed into the log is not a noise label', () => {
+  const p = 'tvla-summary\tTVLA live gate\t2026-12-22T09:00:00.0000000Z ';
+  const echo = p + '\u001b[36;1m  console.log(`[TVLA] tvla-noise=${noiseLabel}`);\u001b[0m';
+  assert.strictEqual(noiseFromLog(echo), 'unknown');
+  // The runtime token, with the same prefix, does count.
+  assert.strictEqual(noiseFromLog(p + '[TVLA] tvla-noise=control-noisy'), 'control-noisy');
 });
 
 test('falls back to the legacy prose for runs older than the token', () => {

@@ -189,7 +189,7 @@ console.log('TVLA gate self-test\n');
 }
 
 // --- live gate: classifier, #547 plan A protocol ---------------------------
-const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, main } = require('./tvla-live-gate.cjs');
+const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, noiseLabelFor, main } = require('./tvla-live-gate.cjs');
 const opts = { threshold: 4.5, allow: ['NTT'] };
 
 {
@@ -839,6 +839,24 @@ const { resolvedVerdict, formatResolvedLine } = require('./tvla-effect-floor-fix
     'expected the step summary append',
   );
 }
+
+// #960 candidate 4: the run-level noise label is a label, never a verdict.
+report(
+  'noise label is clean when every control is quiet',
+  noiseLabelFor([{ noisyControl: false, noiseState: 'clean' }, { noisyControl: false, noiseState: 'clean' }]) === 'clean',
+  'expected clean',
+);
+report(
+  'noise label is control-noisy when any arm crossed',
+  noiseLabelFor([{ noisyControl: false, noiseState: 'clean' }, { noisyControl: true, noiseState: 'control-noisy' }]) ===
+    'control-noisy',
+  'expected control-noisy',
+);
+report(
+  'noise label does not call a failed shape clean',
+  noiseLabelFor([{ noisyControl: false, noiseState: 'unknown' }]) === 'unknown',
+  'expected unknown',
+);
 
 try {
   fs.rmSync(TMP, { recursive: true, force: true });
