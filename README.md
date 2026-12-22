@@ -4,9 +4,9 @@
 
 # FIBEMATE — PQC 工程验证平台 · 可执行教科书 / A PQC Engineering Verification Platform
 
-> **一句话定位 / One line.** FIBEMATE 把 FIPS 203/204/205 与 SM2/SM3/SM4 的数学、参考实现、硬件加速和证据链放进同一棵可复现的树 —— 它不是密码库，是"能被第三方重跑"的公开验证平台。同名端到端加密聊天软件是另一个项目 → [fibemate.net](https://fibemate.net)
+> **一句话定位 / One line.** FIBEMATE 把 FIPS 203/204/205 与 SM2/SM3/SM4 的数学、参考实现、硬件加速和证据链放进同一棵可复现的树 —— 它不是密码库，是"能被第三方重跑"的公开验证平台。同名端到端加密聊天服务是另一个项目（Rust 实现，不在本仓）；[fibemate.net](https://fibemate.net) 同时承载本平台官网与看板。
 >
-> **This repo is the FIBEMATE PQC engineering verification platform.** The math, the reference code, the FPGA accelerator and a timestamped evidence chain live in one reproducible tree: not a crypto library, a platform you can re-run. The chat app of the same name is a separate project.
+> **This repo is the FIBEMATE PQC engineering verification platform.** The math, the reference code, the FPGA accelerator and a timestamped evidence chain live in one reproducible tree: not a crypto library, a platform you can re-run. The chat service of the same name is a separate project (Rust, outside this repo). fibemate.net hosts this platform’s site and dashboards.
 
 ## 三个锚点 / Three anchors
 
@@ -14,7 +14,7 @@ Every number below can be re-measured with the command next to it. If it does no
 
 | 锚点 | 值 | 测量时间 | 复核命令 |
 | :-- | :-- | :-- | :-- |
-| ML-KEM-768 KAT | **100/100 向量（500 断言）** | 2026-11-17 | `node scripts/ci-mlkem-kat.cjs` |
+| ML-KEM-768 KAT | **100/100 向量（本仓 100 向量抽样集、500 断言；非 NIST 全量 ACVP 覆盖）** | 2026-11-17 | `node scripts/ci-mlkem-kat.cjs` |
 | 时间戳证据链 | **368 个 `.tsr`**（258 个不同 basename，91 个 `lg-NNN` 令牌（另有 4 个无连字符别名 lg047–lg050）） | 2026-12-22 | `node scripts/count-tsr.cjs` |
 | 文档-证据一致 | **drift 0**（denied 10） | 2026-11-27 · fibemate-tools `38d469a` | `verifact verify --no-cache` |
 
@@ -28,7 +28,7 @@ Every number below can be re-measured with the command next to it. If it does no
 >
 > ⚠️ **安全声明 / Security Notice**
 >
-> - **工程验证组件**（ML-KEM-768、SLH-DSA、SM2/SM3/SM4）通过了功能验证、KAT 与软件 TVLA，**尚未经过第三方安全审计**。
+> - **工程验证组件**（ML-KEM-768、SLH-DSA、SM2/SM3/SM4）通过了功能验证与 KAT；软件 TVLA 为分项自测：ML-KEM-768 **3/9 PASS**（N=5,000，核心 keygen/encapsulate/decapsulate 通过；6 项非核心操作超 |t|<4.5 阈值，自评不可利用）、SM2 掩码版 5/5；SM3 的 TVLA 只覆盖 HMAC-SM3，SM4 目前只做 8-bit S-box 查表计时筛查（非恒定时间证明），二者均不主张 TVLA 通过；以上均为自测、**非独立侧信道审计**，且**尚未经过第三方安全审计**。
 > - **实验组件**（VWZ、LookingGlass）**不提供任何密码学安全保证**，默认关闭，需手动启用；源码已迁至 [experimental/vwz-lg](https://github.com/Lennonhaha/fibemate/tree/experimental/vwz-lg) 分支，main 只保留文档引用。
 > - 威胁模型与已知边界见 [SECURITY.md](SECURITY.md)、[Security Model](#security-model)、[Known Limitations](#known-limitations)。
 > - **FIBEMATE is an engineering demonstration platform, not a certified product.** Full assessment: [SECURITY.md](SECURITY.md).
@@ -53,7 +53,7 @@ Every number below can be re-measured with the command next to it. If it does no
 
 > **五条设计原则** → [不假装完整 · 证据链优先 · 边界公开 · 发布前预检 · 诚实纠错](PRINCIPLES.md)
 
-**v3.3.5** · 2026-12-03 · TSR 令牌 `lg-001`~`lg-118`（空号不回收；95 个令牌、258 个 basename，口径见 `scripts/count-tsr.cjs`，2026-12-22 复测）· [fibemate.net](https://fibemate.net) · [PQC Readiness](https://fibemate.net/docs/pqc-readiness.html) · [TSR Manifest 2026-10-29](docs/TSR-MANIFEST-20261029.md)（冻结快照；更早的 [TSR-MANIFEST.md](docs/TSR-MANIFEST.md) 是 2026-09-04 快照，其摘要被封存在时间戳包内）
+**v3.3.5** · 2026-12-03 · TSR 令牌 `lg-001`~`lg-118`（空号不回收；91 个 `lg-NNN` 令牌（另有 4 个无连字符别名 lg047–lg050）、258 个 basename，口径见 `scripts/count-tsr.cjs`，2026-12-22 复测）· [fibemate.net](https://fibemate.net) · [PQC Readiness](https://fibemate.net/docs/pqc-readiness.html) · [TSR Manifest 2026-10-29](docs/TSR-MANIFEST-20261029.md)（冻结快照；更早的 [TSR-MANIFEST.md](docs/TSR-MANIFEST.md) 是 2026-09-04 快照，其摘要被封存在时间戳包内）
 
 > **Engineering evaluation platform — not production ready**: 🟢 Verified (default-on, self-tested) | 🔬 Experimental (default-off, no security guarantees). Experimental components are **never in the production encryption path**. See [Security Model](#security-model).
 >
@@ -113,7 +113,7 @@ FIBEMATE brings together several engineering dimensions that are typically addre
   The platform natively integrates NIST FIPS 203/205 standard algorithms with China's SM2/SM3/SM4 commercial cryptographic suite, and implements an application-layer hybrid key exchange protocol based on **SM2+ML-KEM-768** (IANA 4590, a code point assigned to draft-yang; not a FIBEMATE registration). This provides a genuine engineering reference for exploring **viable schemes where international PQC and national cryptographic algorithms work in concert**.
 
 - **Verifiable Systems Engineering**
-  Beyond functional delivery, the project integrates **L4 formal verification (TLA+)** into the protocol design process, mathematically verifying core handshake logic. The project also establishes clear module boundaries, strictly distinguishing **engineering-verified standardized components** from **experimental research modules**, complemented by timestamp evidence (TSR, RFC 3161 records) for the trustworthiness and reproducibility of open-source cryptographic engineering.
+  Beyond functional delivery, the project runs **engineering verification grade L4**: a TLA+ model check of the protocol layer (7 invariants + 1 liveness property, 26,115 distinct states, TLC exit 0). This is an engineering grade, **not a security certification** — it is not an operator-level formal proof and is not a production-readiness claim. The project also establishes clear module boundaries, strictly distinguishing **engineering-verified standardized components** from **experimental research modules**, complemented by timestamp evidence (TSR, RFC 3161 records) for the trustworthiness and reproducibility of open-source cryptographic engineering.
 
 ---
 
@@ -148,7 +148,7 @@ FIBEMATE brings together several engineering dimensions that are typically addre
 ┌───────────────────────────────────────────────────────────────────────────────────┐
 │ 2. Backend Server (src/)                                                           │
 │    Node.js + Express Application.                                                  │
-│    Hosts TLS 1.3 Hybrid Handshake (SM2 + ML-KEM-768, Path C-2).                    │
+│    HTTPS uses X25519; SM2+ML-KEM-768 hybrid KEX is application-layer (Path C-2).   │
 │    Manages OPK (One-Time Pre-Key) protocol for X3DH-like handshakes.               │
 └────────────────────────────────────┬──────────────────────────────────────────────┘
                                      │ Native Addon (N-API)
@@ -169,9 +169,9 @@ FIBEMATE brings together several engineering dimensions that are typically addre
                                      │
                                      ▼
 ┌───────────────────────────────────────────────────────────────────────────────────┐
-│ 5. Formal Verification Layer (L4)                                                  │
+│ 5. Formal Verification Layer (engineering grade L4)                                │
 │    TLA+ state machine (7 invariants) verifying the hybrid handshake.               │
-│    Provides mathematical guarantees for critical Path C-2 logic.                   │
+│    Model-checks critical Path C-2 logic; not a security certification.             │
 └───────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -195,7 +195,7 @@ FIBEMATE is a full-stack post-quantum cryptography engineering platform covering
 
 This section states what has been verified and how to re-run it. It is **not** a claim of production readiness: FIBEMATE is an engineering-verification and evidence-generation project, not a hosted cryptographic service.
 
-- **TLS 1.3 Hybrid PQC Handshake** - Path C-2 (SM2 + ML-KEM-768 application-layer hybrid KEX, IANA 4590 reference) ✅ 5/5 E2E, timestamped as lg-053/lg-057
+- **Application-layer hybrid KEX (Path C-2)** - SM2 + ML-KEM-768 at the application layer (IANA 4590 reference; not a TLS group) ✅ 5/5 E2E, timestamped as lg-053/lg-057
 - **Dual-track graceful degradation** - verified behaviour: standard clients fall back to classical ECDH; tested, not operated as a production endpoint
 
 ---
@@ -208,14 +208,14 @@ These components form the **trusted security foundation** of FIBEMATE. All claim
 |--------|-------------|-------------|
 | **ML-KEM-768** | C Native + WASM dual implementation, FIPS 203 compliant | 100-vector KAT (`packages/pqc-kem/test/kat/mlkem-768-KAT.rsp`) + 10,000-round round-trip (`scripts/kat-quick.js`) ✅ |
 | **SLH-DSA** | pqc_sphincsplus WASM (FIPS 205), signature 7,856B | WASM integration |
-| **fml-dsa** | FIPS 204 (ML-DSA-44/65/87) · **Phase 1 @noble backend**, cross-Noble interop verified | [bench/BENCHMARK-2026-07-31.md](packages/fml-dsa/bench/BENCHMARK-2026-07-31.md) · p50 within 30% of @noble/post-quantum |
+| **fml-dsa** | FIPS 204 (ML-DSA-44/65/87) · **Phase 1 @noble backend**, cross-Noble interop verified · **unaudited, not on the production path** | [bench/BENCHMARK-2026-07-31.md](packages/fml-dsa/bench/BENCHMARK-2026-07-31.md) · p50 within 30% of @noble/post-quantum |
 | **SM2 ECDH** | BigInt scalar masking + projective randomization · **⚠️ JS BigInt not constant-time (platform limit)** | TVLA 5/5 PASS (statistical, N=5,000) · see [Security Model](#security-model) |
 | **SM4-αGCM** | α=7.5 authenticated encryption, auto-select M2C or SM4 | 10/10 PASS |
 | **SM3 Hash** | GB/T 32905 compliant | KAT PASS |
-| **TLS 1.3 Hybrid** | Path C-2 (SM2+ML-KEM-768) application-layer ✅ | Path C-2 5/5 |
+| **Application-layer hybrid KEX** | Path C-2 (SM2+ML-KEM-768); not a TLS group | Path C-2 5/5 |
 | **OPK Pre-Keys** | X3DH async handshake, 7/7 PASS | E2E closed |
 | **FPGA v5** | NTT pipeline + LFSR PRNG + fault protection | [43/43](scripts/fpga-l8l9-43-test.js) ✅ ([evidence](evidence/fpga-l8l9-43/2026-11-14.json)) · WNS=9.755ns · ILA+L4 |
-| **L4 Formal Verification** | TLA+ state machine · Path C-2 (SM2+ML-KEM-768) · 7 invariants + 1 liveness property · 26,115 distinct states (133,891 generated, measured 2026-11-14) · TLC EXIT 0 ([evidence](evidence/tla-c2/2026-11-14.json)) · DigiCert TSR lg-069 | ✅ Engineering validation |
+| **L4 Formal Verification** | TLA+ state machine · Path C-2 (SM2+ML-KEM-768) · 7 invariants + 1 liveness property · 26,115 distinct states (133,891 generated, measured 2026-11-14) · TLC EXIT 0 ([evidence](evidence/tla-c2/2026-11-14.json)) · DigiCert TSR lg-069 | ✅ Engineering grade L4 — not a security certification |
 
 ---
 
