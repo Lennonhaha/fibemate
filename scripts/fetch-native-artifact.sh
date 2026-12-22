@@ -97,13 +97,23 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
+# Every download gets a deadline and a bounded retry. Before this, a TLS connection that
+# stalled in SYN-SENT had no limit of its own: the whole step sat there until the job
+# timeout, and the only evidence left behind was "step 6 took 11 minutes" (#1027).
+# Worst case per file is 120 s (retry-max-time), so the three release assets bound the
+# step at about six minutes instead of the 25 minute job timeout.
+# --retry-connrefused covers the other half of a transient failure: a refused connection.
+# No --retry-all-errors on purpose: a 404 must stay a single fast answer, because
+# "asset absent on a real release" is a decision the caller reads from exit 2, not a blip.
+CURL_NET=(--connect-timeout 15 --max-time 120 --retry 3 --retry-delay 5 --retry-connrefused --retry-max-time 120)
+
 api() {
   # gh when available (it carries auth and pagination), curl + token otherwise
   if command -v gh >/dev/null 2>&1; then
     gh api "$@"
   else
     : "${GH_TOKEN:?GH_TOKEN is required when gh is not installed}"
-    curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+    curl -fsSL "${CURL_NET[@]}" -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
       "https://api.github.com/$1"
   fi
 }
@@ -119,7 +129,7 @@ if [ "$RELEASE" = "1" ]; then
   echo "      channel: release $TAG (no credentials used)"
   mkdir -p "$WORK/artifact"
   for f in mlkem.node mlkem.node.sha256 build-info.txt; do
-    if curl -fsSL "$URL/$f" -o "$WORK/artifact/$f"; then
+    if curl -fsSL "${CURL_NET[@]}" "$URL/$f" -o "$WORK/artifact/$f"; then
       :
     else
       rc=$?
@@ -185,7 +195,7 @@ else
     gh api "repos/$REPO/actions/artifacts/$ART_ID/zip" > "$WORK/a.zip"
   else
     : "${GH_TOKEN:?GH_TOKEN is required}"
-    curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+    curl -fsSL "${CURL_NET[@]}" -H "Authorization: Bearer $GH_TOKEN" \
       "https://api.github.com/repos/$REPO/actions/artifacts/$ART_ID/zip" -o "$WORK/a.zip"
   fi
   ( cd "$WORK/artifact" && unzip -q ../a.zip )
