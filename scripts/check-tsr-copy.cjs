@@ -13,12 +13,15 @@
 // What it checks (public copy only):
 //   "<N> 份 ... .tsr"      -> files
 //   "<N> 个不同 basename"   -> basenames
-//   "<N> 个 lg-NNN 令牌"    -> tokens
+//   "<N> 个 lg-NNN 令牌"    -> lgNNNTokens (strict; aliases are not lg-NNN)
+//   Backticks around lg-NNN are optional: README wrote "95 个 `lg-NNN` 令牌",
+//   and the rule that required bare lg-NNN never saw it.
 //   "<N> 份为逐字节副本"     -> duplicates
 //   "<N> 个不带 lg 编号"     -> untokened
 //   "<N> timestamped evidence files" / "<N> distinct basenames" / "<N> lg-NNN tokens"
 //   "<N> byte-identical copies" / "<N> without an lg number"     (English mirror)
 //   "<N> unique tokens" / "<N> 个唯一令牌"                        (legacy phrasing)
+//   "唯一 lg-NNN 编号 …… <N>" / "唯一编号 <N>"                      (number AFTER the unit)
 //
 // The legacy rules exist because the fix for the first drift missed one line: the
 // English JSON-LD still read "372 ... 261 unique tokens" while every Chinese line
@@ -27,7 +30,10 @@
 // phrasing you just adopted protects the copy you just wrote, not the copy you
 // forgot. Both spellings now resolve to the same counter.
 //
-// Usage: node scripts/check-tsr-copy.cjs [--json]
+// Usage: node scripts/check-tsr-copy.cjs [--json] [--ref <git-rev>]
+//   --ref reads both the counter and the public files from that revision. Without
+//   it the worktree is scanned; a stale checkout passing this gate says nothing
+//   about origin/main (K28/K35).
 // Exit:  0 consistent, 1 drift found, 2 cannot measure.
 
 'use strict';
@@ -39,13 +45,24 @@ const { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const json = process.argv.includes('--json');
 
+const refFlag = process.argv.indexOf('--ref');
+const ref = refFlag >= 0 ? process.argv[refFlag + 1] : null;
+
 const counter = JSON.parse(
-  execFileSync(process.execPath, [path.join(root, 'scripts', 'count-tsr.cjs'), '--json'], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
-  }),
+  execFileSync(
+    process.execPath,
+    [path.join(root, 'scripts', 'count-tsr.cjs'), '--json', ...(ref ? ['--rev', ref] : [])],
+    { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
+  ),
 );
+
+const readTarget = (rel) =>
+  ref
+    ? execFileSync('git', ['-C', root, 'show', `${ref}:${rel}`], {
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+      })
+    : fs.readFileSync(path.join(root, rel), 'utf8');
 
 // Public copy, not archives and not historical change logs. The list lives in
 // lib/public-targets.cjs because check-measured-date.cjs must scan the same files:
@@ -67,8 +84,8 @@ const RULES = [
   { name: 'files-zh-rows', re: /(\d+)\s*行，与本节同口径/g, expect: counter.files },
   { name: 'basenames', re: /(\d+)\s*个\s*不同\s*basename/g, expect: counter.basenames },
   { name: 'basenames-en', re: /(\d+)\s+distinct\s+basenames/gi, expect: counter.basenames },
-  { name: 'tokens', re: /(\d+)\s*个\s*lg-NNN\s*令牌/g, expect: counter.tokens },
-  { name: 'tokens-en', re: /(\d+)\s+lg-NNN\s+tokens/gi, expect: counter.tokens },
+  { name: 'tokens', re: /(\d+)\s*个\s*`?lg-NNN`?\s*令牌/g, expect: counter.lgNNNTokens },
+  { name: 'tokens-en', re: /(\d+)\s+`?lg-NNN`?\s+tokens/gi, expect: counter.lgNNNTokens },
   { name: 'duplicates', re: /(\d+)\s*份为逐字节副本/g, expect: counter.duplicates },
   { name: 'untokened', re: /(\d+)\s*个不带\s*lg\s*编号/g, expect: counter.untokened },
   { name: 'files-en-alt', re: /(\d+)\s+timestamped\s+evidence\s+files/gi, expect: counter.files },
@@ -78,6 +95,11 @@ const RULES = [
   // carries is a basename count wearing a token's name.
   { name: 'tokens-legacy', re: /(\d+)\s+unique\s+tokens/gi, expect: counter.tokens },
   { name: 'tokens-legacy-zh', re: /(\d+)\s*个唯一令牌/g, expect: counter.tokens },
+  // Phrasing where the number trails the unit. The gate missed exactly this on
+  // the homepage: "唯一 lg-NNN 编号 …… 91" matched no rule because every rule
+  // expected digits first.
+  { name: 'lgNNN-num-after', re: /唯一\s*lg-NNN\s*编号[^。\n]{0,40}?(\d{1,4})/g, expect: counter.lgNNNTokens },
+  { name: 'lgNNN-num-after-short', re: /唯一编号[^。\n]{0,24}?(\d{1,4})/g, expect: counter.lgNNNTokens },
 ];
 
 const findings = [];
@@ -119,7 +141,7 @@ if (process.argv.includes('--self-test')) {
       name: 'correct English phrasing',
       line:
         `${n.files} timestamped evidence files (${n.basenames} distinct basenames, ` +
-        `${n.tokens} lg-NNN tokens, ${n.duplicates} byte-identical copies, ` +
+        `${n.lgNNNTokens} lg-NNN tokens, ${n.duplicates} byte-identical copies, ` +
         `${n.untokened} without an lg number)`,
       rules: [],
     },
@@ -127,9 +149,19 @@ if (process.argv.includes('--self-test')) {
       name: 'correct Chinese phrasing',
       line:
         `共 ${n.files} 份 .tsr 文件，其中 ${n.basenames} 个不同 basename、` +
-        `${n.tokens} 个 lg-NNN 令牌、${n.untokened} 个不带 lg 编号的 basename、` +
+        `${n.lgNNNTokens} 个 lg-NNN 令牌、${n.untokened} 个不带 lg 编号的 basename、` +
         `${n.duplicates} 件为逐字节副本`,
       rules: [],
+    },
+    {
+      name: 'backticked lg-NNN with the strict count (README shape)',
+      line: `| TSR | 368 个 \`.tsr\`（258 个不同 basename，${n.lgNNNTokens} 个 \`lg-NNN\` 令牌） |`,
+      rules: [],
+    },
+    {
+      name: 'backticked lg-NNN still rejects the loose count',
+      line: `| TSR | 368 个 \`.tsr\`（258 个不同 basename，${n.tokens} 个 \`lg-NNN\` 令牌） |`,
+      rules: ['tokens'],
     },
     {
       name: 'basename count wearing the token label',
@@ -145,6 +177,16 @@ if (process.argv.includes('--self-test')) {
       name: 'file count in the 个 form (added 2026-11-19)',
       line: `共 ${n.files} 个 \`.tsr\` 文件`,
       rules: [],
+    },
+    {
+      name: 'lg-NNN number written after the unit (the homepage shape)',
+      line: `全仓 tracked ${n.files} / 本目录 242 / 唯一 lg-NNN 编号 ${n.lgNNNTokens}`,
+      rules: [],
+    },
+    {
+      name: 'loose token count written as lg-NNN (must be rejected)',
+      line: `全仓 tracked ${n.files} / 本目录 242 / 唯一 lg-NNN 编号 ${n.tokens}`,
+      rules: ['lgNNN-num-after'],
     },
     {
       name: 'stale file count in the 个 form',
@@ -174,7 +216,14 @@ for (const rel of TARGETS) {
     findings.push({ file: rel, line: 0, rule: 'missing-file', found: '-', expected: 'present' });
     continue;
   }
-  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  let content;
+  try {
+    content = readTarget(rel);
+  } catch (err) {
+    findings.push({ file: rel, line: 0, rule: `unreadable: ${err.status || err.code || 'ERR'}`, found: '-', expected: 'present' });
+    continue;
+  }
+  const lines = content.split('\n');
   lines.forEach((line, i) => {
     checkedLines += 1;
     if (line.includes(EXEMPT)) {
@@ -190,7 +239,7 @@ if (json) {
 } else if (findings.length === 0) {
   console.log(
     `OK: ${TARGETS.length} public files, ${checkedLines} lines (${exemptLines} exempt), numbers match ` +
-      `files=${counter.files} basenames=${counter.basenames} tokens=${counter.tokens} ` +
+      `files=${counter.files} basenames=${counter.basenames} tokens=${counter.tokens} lgNNNTokens=${counter.lgNNNTokens} ` +
       `duplicates=${counter.duplicates} untokened=${counter.untokened}`,
   );
 } else {
