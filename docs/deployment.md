@@ -216,6 +216,49 @@ echo "脏工作区文件:  $(cd /opt/fibemate-repo && git status --porcelain | w
   同样红）：**外部不可达不等于账本损坏**，而不能因此把账本也一起降级；
 - 网络出口抖动导致的外链探测失败可用 `--no-external`，但那是需要单独说明的降级，默认不开。
 
+### R10 — 人工复核也必须给 `--expect-commit`（P3，2026-12-22 新增）
+
+`--expect-commit` 从 #916 起就在（`scripts/check-live.cjs` 的 USAGE 与 `lib/expected-source.cjs`
+的 `openSource({ expectCommit })`），部署脚本第 `[9/9]` 步每次都传。漏的通常是**人工复核**：
+不带参数直接跑，`expected-source` 就回落到 `gitSource()` 的 `HEAD`。
+
+squash 合并的仓库里 tree 相同、SHA 不同：PR 分支的 head 不等于 merge commit。拿 head 当期望值，
+线上报回来的 commit 自然"对不上"，门禁必假红。2026-12-22 #1026 实测：在分支 worktree
+（HEAD `6611ccaf`）里跑，`live:tree` 报 `0e8ab8f != 6611cca`；换到 `origin/main` 的 detached
+worktree 立刻 5/5 PASS，两棵树的 tree 本来就相等。
+
+人工验收按这个顺序走：
+
+```bash
+# 1) 在被验收的 commit 上开只读 worktree —— 不要用 PR 分支的 worktree
+git -C /path/to/fibemate fetch origin main
+git -C /path/to/fibemate worktree add --detach /tmp/verify origin/main
+
+# 2) 显式给出期望 commit，跑这棵树自带的检查器
+EXPECT="$(git -C /tmp/verify rev-parse HEAD)"
+node /tmp/verify/scripts/check-live.cjs --repo /tmp/verify \
+  --base https://fibemate.net --expect-commit "$EXPECT"
+
+# 3) 清掉
+git -C /path/to/fibemate worktree remove --force /tmp/verify
+```
+
+也可以直接指着线上那棵树（部署脚本自己就是这么调）：
+
+```bash
+node /opt/fibemate/current/scripts/check-live.cjs --repo /opt/fibemate/current \
+  --base https://fibemate.net --expect-commit "$(readlink -f /opt/fibemate/current | xargs basename)"
+```
+
+两条硬要求：
+
+- **不传 `--expect-commit` 不会报错**，脚本照旧以 `HEAD` 为期望。默认值不替你证明对象对不对，
+  验收的人要自己证明「cwd 在哪、期望值是哪个 commit」。
+- `check-deploy-alignment.cjs` 在非 git 目录里 `git rev-parse --verify origin/main^{commit}`
+  直接 `exit 128`。那个非零退出是"量具摆错位置"，不是数据，别当结论读。
+
+红的时候先问「期望值是不是指错了对象」，不要为了让门禁变绿去改脚本里的期望值。
+
 ---
 
 ## 三、部署流程（deploy-fibemate.sh）
