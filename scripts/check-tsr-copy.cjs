@@ -30,10 +30,13 @@
 // phrasing you just adopted protects the copy you just wrote, not the copy you
 // forgot. Both spellings now resolve to the same counter.
 //
-// Usage: node scripts/check-tsr-copy.cjs [--json] [--ref <git-rev>]
+// Usage: node scripts/check-tsr-copy.cjs [--json] [--ref <git-rev>] [--root <dir>]
 //   --ref reads both the counter and the public files from that revision. Without
 //   it the worktree is scanned; a stale checkout passing this gate says nothing
-//   about origin/main (K28/K35).
+//   about origin/main (K28/K35). A ref that does not resolve is not drift: the run
+//   exits 2 with UNKNOWN, because a gate cannot compare against a tree it never read.
+//   --root points the gate at another tree. Only the negative tests use it; the
+//   default is this script's parent repository.
 // Exit:  0 consistent, 1 drift found, 2 cannot measure.
 
 'use strict';
@@ -42,16 +45,33 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const root = path.resolve(__dirname, '..');
+const rootFlag = process.argv.indexOf('--root');
+const root = rootFlag >= 0 ? path.resolve(process.argv[rootFlag + 1]) : path.resolve(__dirname, '..');
 const json = process.argv.includes('--json');
 
 const refFlag = process.argv.indexOf('--ref');
 const ref = refFlag >= 0 ? process.argv[refFlag + 1] : null;
 
+// A ref that does not resolve used to fail inside `git show` with an unhelpful
+// message, and on a default depth-1 checkout `origin/main` simply does not exist.
+// Say UNKNOWN and stop: reporting 0 drift against a revision the gate never read
+// is worse than reporting nothing.
+if (ref) {
+  try {
+    execFileSync('git', ['-C', root, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`], {
+      encoding: 'utf8',
+    });
+  } catch {
+    console.error(`UNKNOWN: --ref ${ref} does not resolve to a commit in ${root}`);
+    console.error('No comparison was made. Fetch the ref or drop --ref; do not read this as drift.');
+    process.exit(2);
+  }
+}
+
 const counter = JSON.parse(
   execFileSync(
     process.execPath,
-    [path.join(root, 'scripts', 'count-tsr.cjs'), '--json', ...(ref ? ['--rev', ref] : [])],
+    [path.join(__dirname, 'count-tsr.cjs'), '--json', '--root', root, ...(ref ? ['--rev', ref] : [])],
     { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
   ),
 );
@@ -79,6 +99,15 @@ const RULES = [
   // because it only knew 份 + .tsr. Each rule below is a shape that really shipped.
   { name: 'files-zh-个-dot-tsr', re: /(\d+)\s*个\s*`?\.tsr/g, expect: counter.files },
   { name: 'files-zh-fen-tsr', re: /(\d+)\s*份\s*TSR/g, expect: counter.files },
+  // "364 份 RFC 3161 时间戳" shipped on architecture.html for a month while every gate
+  // read the file and said OK: the rules knew "个 + .tsr" and "份 + TSR", not "份 +
+  // RFC 3161 + 时间戳", and the count sat behind a <strong> tag with no digit before it.
+  // Inline tags between the number and the unit are part of the shape, not noise.
+  { name: 'files-zh-fen-rfc', re: /(\d+)\s*(?:<\/?(?:strong|b|em|span)[^>]*>\s*)*份\s*RFC\s*3161\s*时间戳/g, expect: counter.files },
+  // "编号段 lg-001~lg-117": the endpoint is the highest allocated number, which is not
+  // lgNNNTokens (91 tokens, because gaps are not reused) and not files. The endpoint was
+  // stale on three public pages and no rule could see the sentence at all.
+  { name: 'lgNNN-range', re: /lg-\d{1,3}\s*[~～]\s*lg-(\d{1,4})/g, expect: counter.lgMaxNumber },
   { name: 'files-zh-fen-cunzheng', re: /(\d+)\s*份存证文件/g, expect: counter.files },
   { name: 'files-zh-fen-paren', re: /(\d+)\s*份\s*（\s*\d+\s*个不同/g, expect: counter.files },
   { name: 'files-zh-rows', re: /(\d+)\s*行，与本节同口径/g, expect: counter.files },
@@ -135,7 +164,9 @@ if (process.argv.includes('--self-test')) {
     {
       name: 'legacy Chinese phrasing',
       line: `共 ${n.files - 2} 份 RFC 3161 时间戳存证（${n.basenames} 个唯一令牌）`,
-      rules: ['files-zh-alt', 'tokens-legacy-zh'],
+      // "份 RFC 3161 时间戳" is now its own rule (added for architecture.html:175), so the
+      // same stale number is legitimately reported twice; both expectations are the counter.
+      rules: ['files-zh-alt', 'files-zh-fen-rfc', 'tokens-legacy-zh'],
     },
     {
       name: 'Chinese count without the 存证 suffix (the 365 shape)',

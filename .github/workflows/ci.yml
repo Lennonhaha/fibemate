@@ -454,8 +454,15 @@ jobs:
 
       # Public TSR numbers were typed by hand for two weeks and drifted. The gate
       # reads the canonical counter and fails when any public sentence disagrees.
+      # --ref reads the committed tree instead of the worktree, so a half-written or
+      # untracked copy cannot pass. GITHUB_SHA is the object this run judges: on
+      # pull_request it is the merge commit (refs/pull/N/merge), on push the pushed
+      # commit. Not origin/main: a checkout is depth-1, so that ref does not exist,
+      # and a PR gate that reads main judges a tree other than the one under review.
+      # The gate exits 2 UNKNOWN when the ref does not resolve; it never reports drift
+      # against a revision it could not read.
       - name: Check public TSR numbers against the counter
-        run: node scripts/check-tsr-copy.cjs
+        run: node scripts/check-tsr-copy.cjs --ref "${GITHUB_SHA}"
 
       # The same claim also promises an itemised list. A list covering half the
       # files is not a weaker proof, it is a different one.

@@ -123,6 +123,10 @@ function summarize(root, files, readFile) {
   const bases = files.map(base);
   const tokens = bases.map(tokenOf).filter(Boolean);
   const lgNNNTokens = bases.map(lgNNNOf).filter(Boolean);
+  // The highest number the tree has allocated. A public sentence that names a range
+  // ("lg-001~lg-117") is claiming this number, and lgNNNTokens cannot answer for it:
+  // 91 tokens can legitimately end at lg-118, because gaps are not reused.
+  const lgMaxNumber = lgNNNTokens.reduce((max, t) => Math.max(max, Number(t.slice(3))), 0);
   // Basenames the loose regex counts but that are not lg-NNN (no hyphen).
   const aliasBases = bases.filter((b) => tokenOf(b) && !lgNNNOf(b));
   return {
@@ -133,6 +137,7 @@ function summarize(root, files, readFile) {
     valid: validCount,
     tokens: new Set(tokens).size,
     lgNNNTokens: new Set(lgNNNTokens).size,
+    lgMaxNumber,
     aliases: [...new Set(aliasBases)].sort(),
     aliasTokens: new Set(aliasBases.map(tokenOf)).size,
     basenames: new Set(bases).size,

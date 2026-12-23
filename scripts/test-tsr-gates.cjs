@@ -154,6 +154,117 @@ const manifestWith = (rows) => JSON.stringify(rows, null, 2) + '\n';
   for (const b of bad) console.log(`      ${b}`);
 }
 
+// 5e. Numbering one edit behind: a public sentence that ends at lg-117 while the tree
+// ends at lg-118. This is the shape #1044 fixed by hand; the gate must now catch it
+// without a human. The same fixture written with 118 is the positive control, so a gate
+// that is red for every reason (a missing target file, a broken counter) cannot pass.
+{
+  const TARGETS = require('./lib/public-targets.cjs');
+  const fixture = (readme, lgNNN, aliasTsr) => {
+    const files = {};
+    for (let i = 1; i <= lgNNN; i += 1) {
+      files[`docs/tsa/2026-01-01/lg-${String(i).padStart(3, '0')}.tsr`] = 'x';
+    }
+    // Aliases are the hyphen-less spelling the loose counter also accepts (lg047.tsr).
+    for (let i = 0; i < aliasTsr; i += 1) files[`docs/tsa/2026-01-01/lg9${String(i).padStart(2, '0')}.tsr`] = 'y';
+    for (const rel of TARGETS) files[rel] = '';
+    files['README.md'] = `${readme}\n`;
+    return makeRepo(files);
+  };
+  const gate = (dir) => {
+    const r = run(COPY, ['--root', dir, '--json'], { cwd: dir });
+    let parsed = null;
+    try {
+      parsed = JSON.parse(r.out);
+    } catch {
+      /* reported below */
+    }
+    if (!parsed) console.log(`      copy gate printed no JSON: ${r.out.slice(0, 200)}`);
+    return { code: r.code, findings: parsed ? parsed.findings : [], counter: parsed ? parsed.counter : null };
+  };
+
+  const stale = gate(fixture('唯一 lg-NNN 编号 117', 118, 0));
+  const staleHit = stale.findings.find((f) => f.rule === 'lgNNN-num-after');
+  const staleOk =
+    stale.counter !== null &&
+    stale.counter.lgNNNTokens === 118 &&
+    stale.code === 1 &&
+    staleHit !== undefined &&
+    staleHit.found === 117 &&
+    staleHit.expected === 118;
+  if (!staleOk) failures += 1;
+  console.log(`${staleOk ? 'PASS' : 'FAIL'} stale lg-NNN endpoint (117 while the tree ends at 118) is rejected: exit ${stale.code}`);
+  if (!staleOk) console.log(`      counter=${JSON.stringify(stale.counter)} findings=${JSON.stringify(stale.findings.slice(0, 3))}`);
+
+  const fresh = gate(fixture('唯一 lg-NNN 编号 118', 118, 0));
+  const freshOk = fresh.code === 0 && fresh.findings.length === 0;
+  if (!freshOk) failures += 1;
+  console.log(`${freshOk ? 'PASS' : 'FAIL'} correct lg-NNN endpoint (118) passes on the same tree: exit ${fresh.code}`);
+  if (!freshOk) console.log(`      findings=${JSON.stringify(fresh.findings.slice(0, 3))}`);
+
+  // 5f. The loose token count wearing the strict label: 95 .tsr files of which 91 are
+  // lg-NNN and 4 are aliases. "95 个 lg-NNN 令牌" is the sentence this gate exists for;
+  // the corrected sentence on the same tree must pass.
+  const loose = gate(fixture('| TSR | 95 个 `lg-NNN` 令牌 |', 91, 4));
+  const looseHit = loose.findings.find((f) => f.rule === 'tokens');
+  const looseOk =
+    loose.counter !== null &&
+    loose.counter.lgNNNTokens === 91 &&
+    loose.counter.tokens === 95 &&
+    loose.code === 1 &&
+    looseHit !== undefined &&
+    looseHit.found === 95 &&
+    looseHit.expected === 91;
+  if (!looseOk) failures += 1;
+  console.log(`${looseOk ? 'PASS' : 'FAIL'} loose count labelled lg-NNN (95 of 91) is rejected: exit ${loose.code}`);
+  if (!looseOk) console.log(`      counter=${JSON.stringify(loose.counter)} findings=${JSON.stringify(loose.findings.slice(0, 3))}`);
+
+  const strict = gate(fixture('| TSR | 91 个 `lg-NNN` 令牌（另有 4 个无连字符别名） |', 91, 4));
+  const strictOk = strict.code === 0 && strict.findings.length === 0;
+  if (!strictOk) failures += 1;
+  console.log(`${strictOk ? 'PASS' : 'FAIL'} strict count with aliases named separately passes: exit ${strict.code}`);
+  if (!strictOk) console.log(`      findings=${JSON.stringify(strict.findings.slice(0, 3))}`);
+
+  // 5g. The range endpoint. 118 tokens are allocated, so "lg-001~lg-117" is one edit
+  // behind; the endpoint is the highest number, not the token count (91) and not the
+  // file count. Both numbers sit next to each other in the fixture on purpose.
+  const staleRange = gate(fixture('编号段 lg-001~lg-117，空号不复用', 118, 0));
+  const rangeHit = staleRange.findings.find((f) => f.rule === 'lgNNN-range');
+  const rangeOk =
+    staleRange.counter !== null &&
+    staleRange.counter.lgMaxNumber === 118 &&
+    staleRange.code === 1 &&
+    rangeHit !== undefined &&
+    rangeHit.found === 117 &&
+    rangeHit.expected === 118;
+  if (!rangeOk) failures += 1;
+  console.log(`${rangeOk ? 'PASS' : 'FAIL'} stale range endpoint (lg-001~lg-117 of 118) is rejected: exit ${staleRange.code}`);
+  if (!rangeOk) console.log(`      counter=${JSON.stringify(staleRange.counter && staleRange.counter.lgMaxNumber)} findings=${JSON.stringify(staleRange.findings.slice(0, 3))}`);
+
+  const freshRange = gate(fixture('编号段 lg-001~lg-118，空号不复用', 118, 0));
+  const freshRangeOk = freshRange.code === 0 && freshRange.findings.length === 0;
+  if (!freshRangeOk) failures += 1;
+  console.log(`${freshRangeOk ? 'PASS' : 'FAIL'} correct range endpoint (lg-001~lg-118) passes: exit ${freshRange.code}`);
+  if (!freshRangeOk) console.log(`      findings=${JSON.stringify(freshRange.findings.slice(0, 3))}`);
+
+  // 5h. "N 份 RFC 3161 时间戳", with the number inside <strong>. The tag is the reason
+  // the old rules never matched: every rule expected the digits immediately before the
+  // unit. This is the architecture.html:175 shape.
+  const fenStale = gate(fixture('<p><strong>117</strong> 份 RFC 3161 时间戳</p>', 118, 0));
+  const fenHit = fenStale.findings.find((f) => f.rule === 'files-zh-fen-rfc');
+  const fenOk =
+    fenStale.code === 1 && fenHit !== undefined && fenHit.found === 117 && fenHit.expected === 118;
+  if (!fenOk) failures += 1;
+  console.log(`${fenOk ? 'PASS' : 'FAIL'} "N 份 RFC 3161 时间戳" behind a tag is rejected when stale: exit ${fenStale.code}`);
+  if (!fenOk) console.log(`      findings=${JSON.stringify(fenStale.findings.slice(0, 3))}`);
+
+  const fenFresh = gate(fixture('<p><strong>118</strong> 份 RFC 3161 时间戳</p>', 118, 0));
+  const fenFreshOk = fenFresh.code === 0 && fenFresh.findings.length === 0;
+  if (!fenFreshOk) failures += 1;
+  console.log(`${fenFreshOk ? 'PASS' : 'FAIL'} correct "N 份 RFC 3161 时间戳" behind a tag passes: exit ${fenFresh.code}`);
+  if (!fenFreshOk) console.log(`      findings=${JSON.stringify(fenFresh.findings.slice(0, 3))}`);
+}
+
 // 6. the copy gate's own matcher: legacy and corrected phrasings
 caseRun('copy gate self-test', 0, run(COPY, ['--self-test']));
 
