@@ -11,16 +11,29 @@
 #
 # Splitting them out keeps the signal (macOS results are still published here)
 # without letting an unassignable runner speak for the blocking suite.
+#
+# 2026-12-23: the split fixed the CI badge but not the mail. A job cancelled
+# while queued still ends the run as failure -- continue-on-error does not
+# cover cancellation, and no step ever runs (steps=0), so nothing inside the
+# job can turn it green. Measured over the workflow's first 11 runs: 9 failure,
+# 1 success. Only the trigger frequency is fixable, so this now runs once a day
+# plus workflow_dispatch, with per-ref serialisation.
 
 name: ci-macos-advisory
 permissions: read-all
 
 on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
-    types: [ opened, synchronize, reopened, labeled, unlabeled ]
+  # Per-push and per-PR triggers were removed on 2026-12-23. A cancelled job
+  # counts as a failed run even with continue-on-error, so every push produced
+  # up to four "Run failed" mails for legs that never started (see below).
+  # Daily + manual keeps the signal without the noise.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-macos-advisory-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
 
@@ -28,6 +41,7 @@ jobs:
     name: mlkem-kat (macos-latest, 22, advisory)
     runs-on: macos-latest
     continue-on-error: true
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -75,6 +89,7 @@ jobs:
     name: node-test (macos-latest, 22, advisory)
     runs-on: macos-latest
     continue-on-error: true
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
