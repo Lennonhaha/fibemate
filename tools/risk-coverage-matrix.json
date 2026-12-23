@@ -48,32 +48,6 @@
   },
   "matrix": [
     {
-      "module": "SLH-DSA",
-      "coverageScore": 65,
-      "riskLevel": "medium",
-      "riskScore": 20,
-      "tvlaPassRate": null,
-      "tvlaGenuinePassRate": null,
-      "tvlaMaxT": null,
-      "tvlaRawMaxT": null,
-      "tvlaGenuineFailures": 0,
-      "tvlaKnownFailures": 0,
-      "tvlaKnownDetail": [],
-      "tvlaFailures": [],
-      "hasKAT": true,
-      "ciPlatforms": [
-        "ubuntu",
-        "macos",
-        "windows"
-      ],
-      "hasSmoke": true,
-      "hasBenchmark": true,
-      "hasInterop": false,
-      "isHardware": false,
-      "note": "Noble @noble/post-quantum slh-dsa.js; smoke + benchmark via scripts/slh-dsa-*.mjs",
-      "summary": "FIPS 205 stateless hash-based signature (Noble JS implementation). Smoke 5/5 (keygen/sign/verify/tamper/wrongKey), benchmark keygen=489ms sign=4199ms verify=4.2ms."
-    },
-    {
       "module": "SM3",
       "coverageScore": 65,
       "riskLevel": "medium",
@@ -124,6 +98,32 @@
       "isHardware": false,
       "note": "KAT 30/30 + tamper detection + 100-round roundtrip; benchmark 10B-10KB range",
       "summary": "Chinese national standard block cipher + GCM mode. Pure JS, smoke 3/3 (100-round roundtrip, tamper, KAT 30/30). Benchmark enc=9K ops/s@10B, enc=59 ops/s@10KB."
+    },
+    {
+      "module": "SLH-DSA",
+      "coverageScore": 65,
+      "riskLevel": "medium",
+      "riskScore": 20,
+      "tvlaPassRate": null,
+      "tvlaGenuinePassRate": null,
+      "tvlaMaxT": null,
+      "tvlaRawMaxT": null,
+      "tvlaGenuineFailures": 0,
+      "tvlaKnownFailures": 0,
+      "tvlaKnownDetail": [],
+      "tvlaFailures": [],
+      "hasKAT": true,
+      "ciPlatforms": [
+        "ubuntu",
+        "macos",
+        "windows"
+      ],
+      "hasSmoke": true,
+      "hasBenchmark": true,
+      "hasInterop": false,
+      "isHardware": false,
+      "note": "Noble @noble/post-quantum slh-dsa.js; smoke + benchmark via scripts/slh-dsa-*.mjs",
+      "summary": "FIPS 205 stateless hash-based signature (Noble JS implementation). Smoke 5/5 (keygen/sign/verify/tamper/wrongKey), benchmark keygen=489ms sign=4199ms verify=4.2ms."
     },
     {
       "module": "P-256/ECDH",
