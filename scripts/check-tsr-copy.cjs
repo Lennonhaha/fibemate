@@ -73,7 +73,7 @@ const TARGETS = require('./lib/public-targets.cjs');
 const RULES = [
   { name: 'files', re: /(\d+)\s*份[^。\n]{0,16}\.tsr/g, expect: counter.files },
   // The same count is printed without the .tsr suffix, as "374 份 RFC 3161 时间戳存证".
-  { name: 'files-zh-alt', re: /(\d+)\s*份[^。\n]{0,24}时间戳存证?/g, expect: counter.files },
+  { name: 'files-zh-alt', re: /(\d+)\s*份\s*(?:RFC\s*3161\s*)?(?:真)?时间戳(?:存证)?/g, expect: counter.files },
   { name: 'files-en', re: /(\d+)\s+tracked\s+\.tsr\s+files/gi, expect: counter.files },
   // Phrasings added 2026-11-19: the gate passed while six spots still said 374,
   // because it only knew 份 + .tsr. Each rule below is a shape that really shipped.
@@ -136,6 +136,11 @@ if (process.argv.includes('--self-test')) {
       name: 'legacy Chinese phrasing',
       line: `共 ${n.files - 2} 份 RFC 3161 时间戳存证（${n.basenames} 个唯一令牌）`,
       rules: ['files-zh-alt', 'tokens-legacy-zh'],
+    },
+    {
+      name: 'Chinese count without the 存证 suffix (the 365 shape)',
+      line: `生产账本：${n.files - 3} 份时间戳在仓里（${n.basenames} 个不同 basename）`,
+      rules: ['files-zh-alt'],
     },
     {
       name: 'correct English phrasing',
