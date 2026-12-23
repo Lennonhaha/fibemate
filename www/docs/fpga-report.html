@@ -52,7 +52,7 @@
   </div>
   <div class="card" style="text-align:center;">
     <div class="num">49.5 MHz</div>
-    <div class="num-label">运行频率 · WNS +0.204ns</div>
+    <div class="num-label">运行频率 · 该次布线时序余量（口径与综合不同）</div>
   </div>
 </div>
 
@@ -78,7 +78,7 @@
 <h2>3. 时序收敛</h2>
 <div class="card">
   <table>
-    <tr><td>WNS (Worst Negative Slack)</td><td style="color:var(--accent);">+0.204 ns</td><td>✅ 通过</td></tr>
+    <tr><td>WNS (Worst Negative Slack)</td><td style="color:var(--accent);">+0.204 ns<br><small>49.5 MHz 布线，本页原始读数；仓内无对应 Vivado 报告</small></td><td>✅ 通过<br><small>综合口径 9.755 ns @ 50 MHz，与本次不可比</small></td></tr>
     <tr><td>WHS (Worst Hold Slack)</td><td style="color:var(--accent);">+0.049 ns</td><td>✅ 通过</td></tr>
     <tr><td>关键路径</td><td colspan="2">UART TX 输出路径 · 经 20.2ns 周期优化后闭合</td></tr>
   </table>
