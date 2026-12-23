@@ -28,6 +28,21 @@ test('vector file provenance', () => {
   }
 });
 
+// A `for` over an empty array generates no tests at all, so a corpus that
+// parsed to `groups: []` would report success by having nothing to run.
+// Assert the shape before generating: at least one group, and the declared
+// total must equal the sum of the group sizes.
+test('vector file shape is non-empty and internally consistent', () => {
+  assert.ok(Array.isArray(VECTORS.groups) && VECTORS.groups.length > 0,
+    'groups must be a non-empty array - an empty corpus would generate zero tests');
+  const sum = VECTORS.groups.reduce((n, g) => n + (Array.isArray(g.tests) ? g.tests.length : 0), 0);
+  assert.strictEqual(sum, VECTORS.total,
+    `group sizes (${sum}) must sum to total (${VECTORS.total})`);
+  for (const g of VECTORS.groups) {
+    assert.ok(Array.isArray(g.tests) && g.tests.length > 0, `group ${g.parameterSet} has no cases`);
+  }
+});
+
 for (const group of VECTORS.groups) {
   test(`ACVP ML-KEM-keyGen ${group.parameterSet} tgId=${group.tgId} (${group.tests.length} cases)`, () => {
     kem.loadParams(group.parameterSet);
