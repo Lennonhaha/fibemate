@@ -99,6 +99,15 @@ const RULES = [
   // because it only knew 份 + .tsr. Each rule below is a shape that really shipped.
   { name: 'files-zh-个-dot-tsr', re: /(\d+)\s*个\s*`?\.tsr/g, expect: counter.files },
   { name: 'files-zh-fen-tsr', re: /(\d+)\s*份\s*TSR/g, expect: counter.files },
+  // "364 份 RFC 3161 时间戳" shipped on architecture.html for a month while every gate
+  // read the file and said OK: the rules knew "个 + .tsr" and "份 + TSR", not "份 +
+  // RFC 3161 + 时间戳", and the count sat behind a <strong> tag with no digit before it.
+  // Inline tags between the number and the unit are part of the shape, not noise.
+  { name: 'files-zh-fen-rfc', re: /(\d+)\s*(?:<\/?(?:strong|b|em|span)[^>]*>\s*)*份\s*RFC\s*3161\s*时间戳/g, expect: counter.files },
+  // "编号段 lg-001~lg-117": the endpoint is the highest allocated number, which is not
+  // lgNNNTokens (91 tokens, because gaps are not reused) and not files. The endpoint was
+  // stale on three public pages and no rule could see the sentence at all.
+  { name: 'lgNNN-range', re: /lg-\d{1,3}\s*[~～]\s*lg-(\d{1,4})/g, expect: counter.lgMaxNumber },
   { name: 'files-zh-fen-cunzheng', re: /(\d+)\s*份存证文件/g, expect: counter.files },
   { name: 'files-zh-fen-paren', re: /(\d+)\s*份\s*（\s*\d+\s*个不同/g, expect: counter.files },
   { name: 'files-zh-rows', re: /(\d+)\s*行，与本节同口径/g, expect: counter.files },
@@ -155,7 +164,9 @@ if (process.argv.includes('--self-test')) {
     {
       name: 'legacy Chinese phrasing',
       line: `共 ${n.files - 2} 份 RFC 3161 时间戳存证（${n.basenames} 个唯一令牌）`,
-      rules: ['files-zh-alt', 'tokens-legacy-zh'],
+      // "份 RFC 3161 时间戳" is now its own rule (added for architecture.html:175), so the
+      // same stale number is legitimately reported twice; both expectations are the counter.
+      rules: ['files-zh-alt', 'files-zh-fen-rfc', 'tokens-legacy-zh'],
     },
     {
       name: 'Chinese count without the 存证 suffix (the 365 shape)',

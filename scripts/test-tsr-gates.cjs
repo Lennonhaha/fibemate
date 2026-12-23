@@ -224,6 +224,45 @@ const manifestWith = (rows) => JSON.stringify(rows, null, 2) + '\n';
   if (!strictOk) failures += 1;
   console.log(`${strictOk ? 'PASS' : 'FAIL'} strict count with aliases named separately passes: exit ${strict.code}`);
   if (!strictOk) console.log(`      findings=${JSON.stringify(strict.findings.slice(0, 3))}`);
+
+  // 5g. The range endpoint. 118 tokens are allocated, so "lg-001~lg-117" is one edit
+  // behind; the endpoint is the highest number, not the token count (91) and not the
+  // file count. Both numbers sit next to each other in the fixture on purpose.
+  const staleRange = gate(fixture('编号段 lg-001~lg-117，空号不复用', 118, 0));
+  const rangeHit = staleRange.findings.find((f) => f.rule === 'lgNNN-range');
+  const rangeOk =
+    staleRange.counter !== null &&
+    staleRange.counter.lgMaxNumber === 118 &&
+    staleRange.code === 1 &&
+    rangeHit !== undefined &&
+    rangeHit.found === 117 &&
+    rangeHit.expected === 118;
+  if (!rangeOk) failures += 1;
+  console.log(`${rangeOk ? 'PASS' : 'FAIL'} stale range endpoint (lg-001~lg-117 of 118) is rejected: exit ${staleRange.code}`);
+  if (!rangeOk) console.log(`      counter=${JSON.stringify(staleRange.counter && staleRange.counter.lgMaxNumber)} findings=${JSON.stringify(staleRange.findings.slice(0, 3))}`);
+
+  const freshRange = gate(fixture('编号段 lg-001~lg-118，空号不复用', 118, 0));
+  const freshRangeOk = freshRange.code === 0 && freshRange.findings.length === 0;
+  if (!freshRangeOk) failures += 1;
+  console.log(`${freshRangeOk ? 'PASS' : 'FAIL'} correct range endpoint (lg-001~lg-118) passes: exit ${freshRange.code}`);
+  if (!freshRangeOk) console.log(`      findings=${JSON.stringify(freshRange.findings.slice(0, 3))}`);
+
+  // 5h. "N 份 RFC 3161 时间戳", with the number inside <strong>. The tag is the reason
+  // the old rules never matched: every rule expected the digits immediately before the
+  // unit. This is the architecture.html:175 shape.
+  const fenStale = gate(fixture('<p><strong>117</strong> 份 RFC 3161 时间戳</p>', 118, 0));
+  const fenHit = fenStale.findings.find((f) => f.rule === 'files-zh-fen-rfc');
+  const fenOk =
+    fenStale.code === 1 && fenHit !== undefined && fenHit.found === 117 && fenHit.expected === 118;
+  if (!fenOk) failures += 1;
+  console.log(`${fenOk ? 'PASS' : 'FAIL'} "N 份 RFC 3161 时间戳" behind a tag is rejected when stale: exit ${fenStale.code}`);
+  if (!fenOk) console.log(`      findings=${JSON.stringify(fenStale.findings.slice(0, 3))}`);
+
+  const fenFresh = gate(fixture('<p><strong>118</strong> 份 RFC 3161 时间戳</p>', 118, 0));
+  const fenFreshOk = fenFresh.code === 0 && fenFresh.findings.length === 0;
+  if (!fenFreshOk) failures += 1;
+  console.log(`${fenFreshOk ? 'PASS' : 'FAIL'} correct "N 份 RFC 3161 时间戳" behind a tag passes: exit ${fenFresh.code}`);
+  if (!fenFreshOk) console.log(`      findings=${JSON.stringify(fenFresh.findings.slice(0, 3))}`);
 }
 
 // 6. the copy gate's own matcher: legacy and corrected phrasings
