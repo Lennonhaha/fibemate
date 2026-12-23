@@ -30,10 +30,13 @@
 // phrasing you just adopted protects the copy you just wrote, not the copy you
 // forgot. Both spellings now resolve to the same counter.
 //
-// Usage: node scripts/check-tsr-copy.cjs [--json] [--ref <git-rev>]
+// Usage: node scripts/check-tsr-copy.cjs [--json] [--ref <git-rev>] [--root <dir>]
 //   --ref reads both the counter and the public files from that revision. Without
 //   it the worktree is scanned; a stale checkout passing this gate says nothing
-//   about origin/main (K28/K35).
+//   about origin/main (K28/K35). A ref that does not resolve is not drift: the run
+//   exits 2 with UNKNOWN, because a gate cannot compare against a tree it never read.
+//   --root points the gate at another tree. Only the negative tests use it; the
+//   default is this script's parent repository.
 // Exit:  0 consistent, 1 drift found, 2 cannot measure.
 
 'use strict';
@@ -42,16 +45,33 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const root = path.resolve(__dirname, '..');
+const rootFlag = process.argv.indexOf('--root');
+const root = rootFlag >= 0 ? path.resolve(process.argv[rootFlag + 1]) : path.resolve(__dirname, '..');
 const json = process.argv.includes('--json');
 
 const refFlag = process.argv.indexOf('--ref');
 const ref = refFlag >= 0 ? process.argv[refFlag + 1] : null;
 
+// A ref that does not resolve used to fail inside `git show` with an unhelpful
+// message, and on a default depth-1 checkout `origin/main` simply does not exist.
+// Say UNKNOWN and stop: reporting 0 drift against a revision the gate never read
+// is worse than reporting nothing.
+if (ref) {
+  try {
+    execFileSync('git', ['-C', root, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`], {
+      encoding: 'utf8',
+    });
+  } catch {
+    console.error(`UNKNOWN: --ref ${ref} does not resolve to a commit in ${root}`);
+    console.error('No comparison was made. Fetch the ref or drop --ref; do not read this as drift.');
+    process.exit(2);
+  }
+}
+
 const counter = JSON.parse(
   execFileSync(
     process.execPath,
-    [path.join(root, 'scripts', 'count-tsr.cjs'), '--json', ...(ref ? ['--rev', ref] : [])],
+    [path.join(__dirname, 'count-tsr.cjs'), '--json', '--root', root, ...(ref ? ['--rev', ref] : [])],
     { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
   ),
 );
