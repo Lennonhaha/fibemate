@@ -182,6 +182,15 @@ jobs:
           process.exit(pass === 100 ? 0 : 1);
           "
 
+      # Off by default (see the TODO below). Off-by-default is a decision, but an
+      # invisible one: this notice makes the skip explicit, so "green" here never
+      # implies the C addon was checked against NIST vectors.
+      - name: State that the NIST KAT spot-check is off by default
+        if: vars.ENABLE_NIST_KAT != 'true'
+        run: |
+          echo "::notice::NIST KAT spot-check skipped by design: vars.ENABLE_NIST_KAT is not 'true'."
+          echo "This notice is not a pass: no NIST vector was compared with the C addon in this run."
+
       - name: Verify NIST KAT (100 vectors, spot-check)
         if: vars.ENABLE_NIST_KAT == 'true'  # off by default; TODO: replace with ACVP-based KAT for C addon
         run: |

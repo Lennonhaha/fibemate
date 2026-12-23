@@ -46,6 +46,16 @@ jobs:
           TLA2TOOLS_URL: https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
         run: bash scripts/tla/c2-tlc-nightly.sh   # MODEL defaults to C2
 
+      # The OPK job below is off unless vars.TLA_OPK_GATE=true. That default is
+      # deliberate (OPK.cfg has an unbounded state space and OPK.tla still has known
+      # defects), but a job that silently does not exist reads like a job that passed.
+      # This step states the skip and why, so the absence is visible in the log.
+      - name: State that the OPK gate is off by design
+        if: vars.TLA_OPK_GATE != 'true'
+        run: |
+          echo "::notice::TLC - OPK skipped by design: vars.TLA_OPK_GATE is not 'true'. OPK.cfg has an unbounded state space and OPK.tla still has known defects."
+          echo "This notice is not a pass: nothing in this run checked OPK."
+
   tlc-opk:
     name: TLC - OPK (informational - not gated yet)
     if: ${{ vars.TLA_OPK_GATE == 'true' }}
