@@ -200,103 +200,13 @@ jobs:
       - name: Self-tests fail loudly (no print-only FAIL)
         run: node scripts/check-selftest-throws.cjs
 
-  # macOS advisory jobs (#959): visible, but deliberately not in
-  # all-checks.needs. GitHub-hosted macOS runners can cancel queued legs;
-  # blocking coverage is provided by the ubuntu/windows matrix jobs above.
-  mlkem-kat-macos-advisory:
-    name: mlkem-kat (macos-latest, 22, advisory)
-    runs-on: macos-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: ML-KEM-768 roundtrip + KAT self-validation
-        shell: bash
-        run: |
-          set -o pipefail
-          node scripts/ci-mlkem-kat.cjs 2>&1 | tee "$RUNNER_TEMP/mlkem-kat.log"
-
-      - name: NIST ACVP vectors - 240 cases (keyGen, encaps, decaps, key checks)
-        shell: bash
-        run: |
-          node packages/pqc-kem/test/acvp-kat.test.cjs
-          node packages/pqc-kem/test/acvp-encapDecap.test.cjs
-
-      - name: Internal-step invariants (NTT, codec, compress, samplers)
-        shell: bash
-        run: node packages/pqc-kem/test/internal-invariants.test.js
-
-      - name: Attribute - ML-KEM KAT digest
-        if: always()
-        shell: bash
-        run: |
-          {
-            echo "### ML-KEM-768 KAT digest - macOS / node 22 (advisory)"
-            echo '```'
-            if [ -f "$RUNNER_TEMP/mlkem-kat.log" ]; then
-              grep -E 'roundtrip:|Mismatch round|Error round|KAT vectors:|KAT header|FATAL|unique' "$RUNNER_TEMP/mlkem-kat.log" \
-                || echo '(no digest lines)'
-            else
-              echo '(log missing - step did not run)'
-            fi
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  node-test-macos-advisory:
-    name: node-test (macos-latest, 22, advisory)
-    runs-on: macos-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Run unit tests
-        run: |
-          node test/test-keccak.js
-          node test/test-fibemate.js
-          node --test test/totp.test.js
-          node --test test/2fa-integration.test.js
-          node --test test/2fa-device-id.test.js
-          node --test test/ratchet-pq.test.js
-          node --test test/check-needed-results.test.js
-          node test/lockout.test.js
-          node test/smoke-backend.js
-
-      - name: Run aggregated suite (test/test-all.js)
-        run: node test/test-all.js
-
-      - name: /health never claims a match while the commits differ
-        run: node scripts/test-health-same-source.cjs
-
-      - name: Metrics registry is consistent (N3)
-        run: node scripts/check-metrics.cjs
-
-      - name: fml-dsa byte-level oracle comparison
-        run: node packages/fml-dsa/test/interop-oracle.test.js
-
-      - name: fml-dsa non-canonical signature gate
-        run: node packages/fml-dsa/test/verify-canonical-signature.test.js --strict
-
-      - name: ML-KEM-768 WASM artifact is FIPS 203 (vs noble)
-        run: node --test test/mlkem-wasm-fips.test.cjs
-
-      - name: Self-tests fail loudly (no print-only FAIL)
-        run: node scripts/check-selftest-throws.cjs
+  # macOS advisory coverage lives in .github/workflows/ci-macos-advisory.yml.
+  # It used to sit here as two continue-on-error jobs. GitHub-hosted macOS
+  # runners sometimes cancel those legs before a single step runs, and a
+  # job-level `cancelled` makes the whole run fail -- so the CI badge went red
+  # while all 25 remaining jobs, including all-checks, were green (#3054/#3056).
+  # Moving the legs to their own workflow lets this badge answer one question:
+  # did the blocking coverage pass?
 
   # ─── C 原生 addon：构建后与 JS 后端对拍 ───────────────────
   # index.js prefers the C addon whenever it is present, so this is the path

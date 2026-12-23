@@ -48,9 +48,26 @@ const { execFileSync } = require('node:child_process');
 const rootFlag = process.argv.indexOf('--root');
 const root = rootFlag >= 0 ? path.resolve(process.argv[rootFlag + 1]) : path.resolve(__dirname, '..');
 const json = process.argv.includes('--json');
+// A release directory is copied out of git and has no .git. Without this check
+// the counter below died inside `git ls-files` and the gate exited 2 with a
+// stack trace, so the tree that had just been published could not be checked at
+// all (2026-12-23, /opt/fibemate/releases/19f20219...). Counting falls back to a
+// directory walk only when there is no .git and no --ref: a ref that cannot be
+// resolved is still UNKNOWN, never a walk.
+const hasGit = (() => {
+  try {
+    execFileSync('git', ['-C', root, 'rev-parse', '--git-dir'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 const refFlag = process.argv.indexOf('--ref');
 const ref = refFlag >= 0 ? process.argv[refFlag + 1] : null;
+if (!hasGit && !ref) {
+  console.error(`SOURCE: filesystem (no .git) under ${root}; numbers come from a directory walk, not from git ls-files`);
+}
 
 // A ref that does not resolve used to fail inside `git show` with an unhelpful
 // message, and on a default depth-1 checkout `origin/main` simply does not exist.
@@ -71,7 +88,12 @@ if (ref) {
 const counter = JSON.parse(
   execFileSync(
     process.execPath,
-    [path.join(__dirname, 'count-tsr.cjs'), '--json', '--root', root, ...(ref ? ['--rev', ref] : [])],
+    [
+      path.join(__dirname, 'count-tsr.cjs'),
+      '--json',
+      '--root', root,
+      ...(ref ? ['--rev', ref] : hasGit ? [] : ['--allow-no-git']),
+    ],
     { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
   ),
 );

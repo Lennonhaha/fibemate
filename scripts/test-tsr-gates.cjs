@@ -22,6 +22,7 @@ const { spawnSync } = require('node:child_process');
 const repo = path.resolve(__dirname, '..');
 const BUILD = path.join(repo, 'scripts', 'build-tsr-manifest.cjs');
 const COPY = path.join(repo, 'scripts', 'check-tsr-copy.cjs');
+const COUNT = path.join(repo, 'scripts', 'count-tsr.cjs');
 
 let failures = 0;
 const tmpDirs = [];
@@ -53,6 +54,26 @@ function makeRepo(files) {
   }
   git('add', '-A');
   git('commit', '-q', '-m', 'fixture');
+  return dir;
+}
+
+// Same as run(), but keeps stdout and stderr apart: the no-git fallback has to
+// announce itself on stderr while still printing parseable JSON on stdout.
+function runSplit(script, args, opts = {}) {
+  const r = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', ...opts });
+  return { code: r.status, out: r.stdout || '', err: r.stderr || '' };
+}
+
+// A tree that was copied out of git: no .git, which is what a release
+// directory looks like on the server.
+function makeTree(files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tsr-tree-'));
+  tmpDirs.push(dir);
+  for (const [rel, body] of Object.entries(files)) {
+    const p = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, body);
+  }
   return dir;
 }
 
@@ -270,6 +291,57 @@ caseRun('copy gate self-test', 0, run(COPY, ['--self-test']));
 
 // 7. the copy gate against the real repository
 caseRun('copy gate on the repository', 0, run(COPY, []));
+
+// 8. the deployed tree has no .git: the counter must refuse loudly, not crash
+//    with a stack trace, and must only walk when asked to (--allow-no-git).
+{
+  const tree = makeTree({
+    'docs/tsa/2026-01-01/lg-001.tsr': 'one',
+    'docs/tsa/2026-01-01/lg-002.tsr': 'two',
+    'docs/tsa/2026-01-01/lg047.tsr': 'alias',
+  });
+  const refused = runSplit(COUNT, ['--json', '--root', tree], { cwd: tree });
+  caseRun('no-git tree without --allow-no-git is refused', 2, refused);
+  console.log(`      ${/git ls-files failed/.test(refused.err) ? 'said why' : 'DID NOT say why'}`);
+
+  const walked = runSplit(COUNT, ['--json', '--root', tree, '--allow-no-git'], { cwd: tree });
+  caseRun('no-git tree with --allow-no-git is counted', 0, walked);
+  let parsed = null;
+  try { parsed = JSON.parse(walked.out); } catch { parsed = null; }
+  const walkOk =
+    parsed !== null &&
+    parsed.files === 3 &&
+    parsed.basenames === 3 &&
+    parsed.lgNNNTokens === 2 &&
+    parsed.aliases.length === 1 &&
+    parsed.source === 'filesystem (no .git)';
+  if (!walkOk) failures += 1;
+  console.log(`${walkOk ? 'PASS' : 'FAIL'} walked counts are files=3 basenames=3 lg-NNN=2 aliases=1 source=filesystem`);
+  if (!walkOk) console.log(`      got ${JSON.stringify(parsed && { files: parsed.files, basenames: parsed.basenames, lg: parsed.lgNNNTokens, aliases: parsed.aliases, source: parsed.source })}`);
+  const saidSource = /SOURCE: filesystem \(no \.git\)/.test(walked.err);
+  if (!saidSource) failures += 1;
+  console.log(`${saidSource ? 'PASS' : 'FAIL'} the walk announces SOURCE: filesystem (no .git)`);
+}
+
+// 9. the copy gate on a no-git tree: same verdicts as on a checkout, so the
+//    deployed tree can be checked instead of skipped.
+{
+  const TARGETS = require('./lib/public-targets.cjs');
+  const good = { 'docs/tsa/2026-01-01/lg-001.tsr': 'one', 'docs/tsa/2026-01-01/lg-002.tsr': 'two', 'docs/tsa/2026-01-01/lg047.tsr': 'alias' };
+  for (const rel of TARGETS) good[rel] = '<p>3 份 RFC 3161 时间戳</p>\n';
+  const clean = makeTree(good);
+  const pass = runSplit(COPY, ['--root', clean], { cwd: clean });
+  caseRun('copy gate on a clean no-git tree passes', 0, pass);
+  const announced = /SOURCE: filesystem \(no \.git\)/.test(pass.err);
+  if (!announced) failures += 1;
+  console.log(`${announced ? 'PASS' : 'FAIL'} copy gate announces it walked instead of reading git`);
+
+  const stale = Object.assign({}, good);
+  stale[TARGETS[0]] = '<p>4 份 RFC 3161 时间戳</p>\n';
+  const dirty = makeTree(stale);
+  const fail = runSplit(COPY, ['--root', dirty], { cwd: dirty });
+  caseRun('copy gate on a stale no-git tree still finds drift', 1, fail);
+}
 
 for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true });
 
