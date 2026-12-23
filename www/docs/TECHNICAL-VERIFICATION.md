@@ -13,7 +13,7 @@
 | 🔐 后量子 | ML-KEM-768 KAT 一致性 | 10,000/10,000 ✅ | [KAT 报告](https://fibemate.net/kat-10000.html) |
 | 🔐 后量子 | ML-KEM-768 TVLA 侧信道 | N=10,000 通过 ✅ | [安全页面](https://fibemate.net/security.html) |
 | ⚡ 硬件 | FPGA NTT/INTT Round-trip | 256/256 全匹配 ✅ | [FPGA 报告](https://fibemate.net/docs/fpga-report.html) |
-| ⚡ 硬件 | 时序收敛 (WNS) | +0.204ns ✅ | [FPGA 报告](https://fibemate.net/docs/fpga-report.html) | <!-- verifact: disposition=narrative why="原始 Vivado 报告未随仓留存；仓内 timing_v5.txt 的 WNS 是 8.136ns，属另一次构建，不能为 0.204ns 作证" -->
+| ⚡ 硬件 | 时序收敛 (WNS) | 综合通过 ✅（数值口径见注） | [FPGA 报告](https://fibemate.net/docs/fpga-report.html) | <!-- verifact: disposition=narrative why="原始 Vivado 报告未随仓留存；仓内五份报告 Slack 为 8.136/8.136/9.752/9.795/8.605ns，无一为 0.204ns，故撤该数" -->
 | 🇨🇳 国密 | SM2 全栈性能 | 2.1×–8.4× 加速 | [SM2 优化报告](https://fibemate.net/docs/sm2-optimization.html) |
 | 🇨🇳 国密 | SM2 TVLA 侧信道 (v1.3, 1-4阶) | N=5,000 20/20 ✅ | [TVLA 分析](https://fibemate.net/docs/sm2-tvla-analysis.html) |
 | 🇨🇳 国密 | sm-crypto 互操作 | 100% 兼容 ✅ | [SM2 优化报告](https://fibemate.net/docs/sm2-optimization.html) |
@@ -62,7 +62,7 @@ C Native Addon  10,000     100% ✅
 ```
 FPGA 芯片    Xilinx Artix-7 xc7a35tfgg484-2
 开发板       MicroPhase A7-Lite
-时钟         49.5 MHz (WNS +0.204ns ✅)
+时钟         49.5 MHz (综合时序 MET；WNS 数值口径见注)
 通信         UART (CH340, 115200 baud)
 综合工具     Vivado (clean synthesis)
 ```
@@ -74,7 +74,7 @@ FPGA 芯片    Xilinx Artix-7 xc7a35tfgg484-2
 | NTT 256 系数变换 | 256/256 匹配 ✅ |
 | INTT 256 系数逆变换 | 256/256 匹配 ✅ |
 | NTT → INTT Round-trip | 256/256 全匹配 ✅ |
-| 时序收敛 (WNS) | +0.204ns ✅ | <!-- verifact: disposition=narrative why="同总览表，原始 Vivado 报告未随仓留存" -->
+| 时序收敛 (WNS) | 综合通过 ✅ | <!-- verifact: disposition=narrative why="同总览表；原 +0.204ns 无仓内报告支持，已撤" -->
 | 时序收敛 (WHS) | +0.049ns ✅ |
 
 ### 资源占用

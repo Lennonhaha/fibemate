@@ -423,7 +423,7 @@ const CPU = {
   "ML-DSA-87":   {keypair:649.01, sign:1095.29, verify:248.95},
 };
 
-// FPGA 资源与能效 — Artix-7 35T 综合 (Vivado 2021.1, 50MHz 约束, WNS +9.733ns)
+// FPGA 资源与能效 — Artix-7 35T 综合 (Vivado 2021.1, 50MHz 约束, WNS +9.733ns — 早期综合，与站内 9.755ns 属不同构建，不可比)
 // 延迟与功耗为"待实测"占位, 用保守估计因子标注
 const FPGA = {
   // 基于 50MHz 时钟 + NTT 流水线的理论吞吐上限 (ops/s), 非板级实测
