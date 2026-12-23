@@ -68,7 +68,7 @@ PQC 生态扫描器（`tools/pqc-ecosystem-scan.js`）提供了完整的机器�
 
 | 模块 | 平台 | 状态 |
 |------|------|------|
-| NTT 加速器 | Artix-7 FPGA | WNS 9.755ns, ~500 LUTs, ~1500 FFs, ILA 验证通过 |
+| NTT 加速器 | Artix-7 FPGA | WNS 9.755ns（综合，50 MHz）, ~500 LUTs, ~1500 FFs, ILA 验证通过 |
 | VWZ BRAM 求解器 | Artix-7 FPGA | 行为模型 5/5 PASS（实验性，默认关闭） |
 
 #### 协议组件
