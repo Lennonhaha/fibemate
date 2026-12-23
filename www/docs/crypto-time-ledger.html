@@ -46,7 +46,7 @@ footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border);col
   </div>
 </header>
 
-<blockquote>FIBEMATE 系列。此前讲过迁移动因、混合 HTTPS、CBOM、FPGA 基准、预硅侧信道、TLA+ 形式化验证。这一篇解决一个更基础的问题：你产出的每一份审计证据——TVLA 报告、TLA+ 记录、KAT 结果——怎么证明它<strong>在某个时刻就存在、此后没被改过</strong>？答案是哈希链 + RFC 3161 可信时间戳 + 可执行验证。工具已开源，仓里躺着 260 份真时间戳（截至 2026-09-27 实测，分散在 40+ 个目录）。</blockquote>
+<blockquote>FIBEMATE 系列。此前讲过迁移动因、混合 HTTPS、CBOM、FPGA 基准、预硅侧信道、TLA+ 形式化验证。这一篇解决一个更基础的问题：你产出的每一份审计证据——TVLA 报告、TLA+ 记录、KAT 结果——怎么证明它<strong>在某个时刻就存在、此后没被改过</strong>？答案是哈希链 + RFC 3161 可信时间戳 + 可执行验证。工具已开源，仓里躺着 260 份真时间戳（截至 2026-09-27 实测，分散在 40+ 个目录）。</blockquote><!-- tsr-count-exempt: dated snapshot 2026-09-27, 260 at that date; current count in section V -->
 
 <h2>一、没有时间的证据不算证据</h2>
 <p>一个典型场景：侧信道评估做完，报告落盘。三个月后有人质疑「这份报告是测试当天生成的，还是后来补的？中间改过没有？」</p>
@@ -76,8 +76,8 @@ footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border);col
 <p>RFC 3161 时间戳响应（TSR）是 CMS 结构，验签要解析 ASN.1、比对 messageImprint、验证签名证书链。手写这套解析的风险我们实测过——探索期发现多个具体 bug，ASN.1/CMS 手工解析属于高风险区。最终用 pkijs（成熟库，密码操作委托给平台 webcrypto），自己只写胶水：TSR 加载、eContentType 处理、messageImprint 的 SHA-256 十六进制比对、信任锚 pinning、fail-closed 收口。</p>
 <p>当前版本 63 个测试，分布在 7 个套件（ledger add / verify / query / export、全局旗标、stdin、错误格式），文件层面是 cli / core / storage / tsr 四个测试文件，<code>npm test</code> 一条命令跑完（实测 11.5s 全 PASS），CI 挂 ledger 专用 workflow。</p>
 
-<h2>五、生产账本：365 份时间戳在仓里（258 个不同 basename、91 个 lg-NNN 令牌）</h2>
-<p>工具之外，主仓已经攒下生产证据（origin/main 实测 365 个 <code>.tsr</code> 文件，258 个不同 basename、91 个 lg-NNN 令牌（另有 4 个无连字符别名 lg047–lg050））：</p>
+<h2>五、生产账本：368 份时间戳在仓里（258 个不同 basename、91 个 lg-NNN 令牌）</h2>
+<p>工具之外，主仓已经攒下生产证据（origin/main 实测 368 个 <code>.tsr</code> 文件，258 个不同 basename、91 个 lg-NNN 令牌（另有 4 个无连字符别名 lg047–lg050））：</p>
 <table>
 <tr><th>位置</th><th>数量</th><th>内容</th></tr>
 <tr><td><code>www/docs/tsa/</code>（按日期序列）</td><td style="text-align:right">135</td><td>线上文档快照、审计记录、FreeTSA 批次</td></tr>

@@ -49,7 +49,7 @@
 <ul>
   <li><strong>后量子密码学</strong>：ML-KEM-768（FIPS 203 标准）抵抗量子计算机攻击</li>
   <li><strong>Double Ratchet</strong>：每条消息独立密钥，历史消息不可回溯解密</li>
-  <li><strong>国密支持</strong>：SM2/SM3/SM4 全套国密算法，TVLA 侧信道全通过</li>
+  <li><strong>国密支持</strong>：SM2/SM3/SM4 全套国密算法。软件 TVLA 为分项自测（非独立审计）：ML-KEM-768 <strong>3/9 PASS</strong>（N=5,000；6 项非核心操作超 |t|&lt;4.5，自评不可利用）；SM2 掩码版 5/5；SM3 仅 HMAC-SM3；SM4 仅 8-bit S-box 查表计时筛查，非恒定时间证明。分项与原始读数见 <a href="/security.html">Security Model</a>。</li>
   <li><strong>桌面优先</strong>：Tauri v2 跨平台桌面应用（Windows/macOS/Linux）</li>
 </ul>
 
@@ -66,7 +66,7 @@
   <li>全球首个标准化后量子 KEM</li>
   <li>算法本身已被 NSA、BSI、ANSSI 等机构采纳或推荐使用（注：被认可的为 NIST FIPS 203 标准算法，非本项目的具体实现）</li>
 </ul>
-<p>FIBEMATE 的实现通过了 <strong>KAT 10,000/10,000</strong>（已知答案测试）和 <strong>TVLA 10,000</strong>（侧信道验证）。</p>
+<p>FIBEMATE 的 ML-KEM-768 实现通过 <strong>KAT 10,000/10,000</strong>（已知答案测试，自跑一致性）。侧信道不做整包结论：软件 TVLA 为分项自测，ML-KEM-768 <strong>3/9 PASS</strong>（N=5,000，6 项非核心操作超 |t|&lt;4.5，自评不可利用）、SM2 掩码版 5/5；SM3 仅 HMAC-SM3，SM4 仅 8-bit S-box 查表计时筛查。历史 N=10,000 读数属不同对象与时间，不代表当前通过率。</p>
 
 <h3>Q5: Double Ratchet 是什么？为什么需要它？</h3>
 <p>Double Ratchet 是 Signal 协议的核心机制，确保：</p>
