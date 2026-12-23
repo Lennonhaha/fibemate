@@ -64,7 +64,7 @@ Flagship PQC KEM. TVLA 8/9 pass (1 known: compress public-data operation). Full 
 **SM2** (coverage: 90%) — all critical tests passing.
 Chinese national standard ECC. jsbn verify/decrypt + BigInt verify have known JS variable-time limitations; BigInt genKey/sign/encrypt/decrypt all pass.
 **FPGA NTT** (coverage: 70%) — all critical tests passing.
-Hardware NTT accelerator (Artix-7). Timing closure passed (WNS=9.755ns). Not applicable for software CI/KAT.
+Hardware NTT accelerator (Artix-7). Timing closure passed (WNS=9.755ns, synthesis at 50 MHz: the six timing reports in fpga/releases/v4 read 8.136–9.795 ns and none of the six matches the quoted figure, so that build is not in the repository). Not applicable for software CI/KAT.
 
 ---
 

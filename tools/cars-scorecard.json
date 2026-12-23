@@ -80,7 +80,7 @@
       "hardware": {
         "ntt_accelerator": {
           "platform": "Artix-7 FPGA",
-          "status": "WNS 9.755ns, ~500 LUTs, ~1500 FFs, ILA verified"
+          "status": "WNS 9.755ns (synthesis, 50 MHz), ~500 LUTs, ~1500 FFs, ILA verified"
         },
         "vwz_bram_solver": {
           "platform": "Artix-7 FPGA",

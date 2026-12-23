@@ -218,8 +218,8 @@ function main() {
     benchmark: false,
     isHardware: true,
     hasTimingReport: fpgaTiming,
-    note: 'Hardware module — verified via Vivado timing closure (WNS=9.755ns) + ILA hardware debug',
-    summary: 'Hardware NTT accelerator (Artix-7). Timing closure passed (WNS=9.755ns). Not applicable for software CI/KAT.'
+    note: 'Hardware module — verified via Vivado timing closure (WNS=9.755ns, synthesis at 50 MHz; not silicon) + ILA hardware debug',
+    summary: 'Hardware NTT accelerator (Artix-7). Timing closure passed (WNS=9.755ns, synthesis at 50 MHz: the six timing reports in fpga/releases/v4 read 8.136–9.795 ns and none of the six matches the quoted figure, so that build is not in the repository). Not applicable for software CI/KAT.'
   };
   
   // ─── Compute Scores ──────────────────────────────────────
