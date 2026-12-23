@@ -503,6 +503,8 @@ t = ─────────────────────────
   <strong>🏆 关键成果</strong>：SM2 BigInt v1.3 三重防护（Scalar Masking + Projective Randomization + Montgomery Ladder）在 N=5,000 × 1–4 阶矩高阶 TVLA 中 <strong>20/20 全 PASS</strong>，最高 |t| = 1.24，远低于阈值 4.5。
 </div>
 
+<p>📌 2026-06-20 同日跑了两次高阶 TVLA：N=5,000（571.7 s）与 N=10,000（489.7 s），均 20/20；引用时须带 N。两份报告分别在 <code>www/docs/evidence/tvla-sm2-high-order-report.json</code>（N=5,000）与 <code>evidence/tvla/tvla-sm2-high-order-report.json</code>（N=10,000）。</p>
+
 <h3>3.8.1 为什么需要高阶 TVLA</h3>
 
 <p>一阶 TVLA（Welch's t-test on mean）仅检测 <strong>均值差异</strong>（data-dependent mean）。但侧信道泄漏可能表现为：</p>
