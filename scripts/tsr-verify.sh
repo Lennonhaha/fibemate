@@ -16,18 +16,26 @@ set -eo pipefail
 # would be logged as OK. The wrapper's whole job is passing the code through.
 
 TSA_DIR="${TSA_DIR:-/opt/fibemate/current/www/docs/tsa}"
-BACKUP_DIR="/opt/fibemate-backup/tsr"
-LOG_DIR="/var/log/fibemate"
-CA_FILE="/tmp/freetsa-ca.pem"
+BACKUP_DIR="${BACKUP_DIR:-/opt/fibemate-backup/tsr}"
+LOG_DIR="${LOG_DIR:-/var/log/fibemate}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ALLOWLIST="${ALLOWLIST:-$SCRIPT_DIR/tsr-verify-allowlist.txt}"
+# The bundle must hold every root the tokens actually chain to: FreeTSA and
+# DigiCert Trusted Root G4. Between 2026-11-20 and 2026-12-23 this line pointed
+# at /tmp/freetsa-ca.pem, a single-root file, and the explicit --ca below
+# overrode the default #600 had just fixed: eight DigiCert tokens were reported
+# BAD_CHAIN every morning for 34 days. Never narrow the bundle to one root.
+CA_FILE="${TSR_CA_FILE:-$SCRIPT_DIR/ca/tsa-roots.pem}"
 
 mkdir -p "$BACKUP_DIR" "$LOG_DIR"
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" | tee -a "$LOG_DIR/tsr-verify.log"; }
 
+# Refuse to classify at all without the full bundle: reporting every DigiCert
+# token as untrusted is worse than reporting nothing.
 if [ ! -f "$CA_FILE" ]; then
-  curl -sL https://freetsa.org/files/cacert.pem -o "$CA_FILE" 2>/dev/null || true
+  log "FAIL: no CA bundle at $CA_FILE (refusing to verify against a subset)"
+  exit 2
 fi
 
 log "======== TSR VERIFY $(date -I) ========"
