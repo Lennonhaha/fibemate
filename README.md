@@ -220,7 +220,7 @@ It is worth being explicit about what is **not** in the table above, because a h
 | Module | Status |
 |--------|--------|
 | **fml-dsa** (FIPS 204 / ML-DSA-44/65/87) | Phase 1 on the `@noble` backend, cross-Noble interop verified against an oracle, **unaudited and not on the production path**. Benchmarks: [bench/BENCHMARK-2026-07-31.md](packages/fml-dsa/bench/BENCHMARK-2026-07-31.md), p50 within 30% of `@noble/post-quantum`. ACVP coverage is keyGen 75/75 through the `@noble` backend (3 parameter sets, 25 each); sigGen and sigVer vectors are not in the tree, so nothing here claims signature-vector coverage. See [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md). |
-| **FPGA v5** — NTT pipeline + LFSR PRNG + fault protection | [43/43](scripts/fpga-l8l9-43-test.js) ✅ ([evidence](evidence/fpga-l8l9-43/2026-11-14.json)) · WNS=9.755ns · ILA+L4 |
+| **FPGA v5** — NTT pipeline + LFSR PRNG + fault protection | [43/43](scripts/fpga-l8l9-43-test.js) ✅ ([evidence](evidence/fpga-l8l9-43/2026-11-14.json)) · WNS=9.755ns（综合时序 MET @ 50 MHz；仓内六份 Vivado 报告为 8.136–9.795 ns，见 [测量登记](docs/MEASUREMENTS.md)）· ILA+L4 |
 | **L4 Formal Verification** — TLA+ state machine · Path C-2 (SM2+ML-KEM-768) · 7 invariants + 1 liveness property · 26,115 distinct states (133,891 generated, measured 2026-11-14) · TLC EXIT 0 ([evidence](evidence/tla-c2/2026-11-14.json)) · DigiCert TSR lg-069 | ✅ Engineering grade L4 — not a security certification |
 
 ---
@@ -242,7 +242,7 @@ It is worth being explicit about what is **not** in the table above, because a h
 |-------|--------|--------|
 | Software TVLA | ⚠️ 3 of 9 PASS | core ops (keygen/encapsulate/decapsulate) PASS at N=5,000, threshold \|t\|<4.5; 6 non-core ops exceed it and are argued non-exploitable — [evidence](evidence/tvla/tvla-mlkem-9ops-3pass-6fail.json) |
 | SM2 BigInt Masking | ✅ Complete | N=10,000 PASS, \|t\|<2.06 |
-| FPGA ILA+L4 Timing | ✅ Complete | WNS=9.755ns |
+| FPGA ILA+L4 Timing | ✅ Complete | WNS=9.755ns（综合口径，非硅片实测） |
 | Hardware ChipWhisperer | ⚠️ Pending | CH340G 5V level mismatch; pending CP2102/FT232 replacement |
 | Target Completion | Q4 2026 | — |
 
@@ -312,7 +312,7 @@ All measurements on the above environment. Single-run average over 10,000 rounds
 | **ECDSA P-256** | Sign | **578/s** | 1.73 ms | Node.js native |
 | **SM2** | Sign | 205/s | 4.87 ms | BigInt ECC v1.3 |
 | **VWZ** (C) | Sign | ⚠️ Experimental | — | ⚠️ EPrint submission returned · Default‑Off |
-| **FPGA NTT v5** | 256 samples | — | — | WNS 9.755ns |
+| **FPGA NTT v5** | 256 samples | — | — | WNS 9.755ns（综合） |
 
 ---
 

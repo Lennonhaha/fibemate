@@ -81,7 +81,7 @@
 | Test | Method | Result | Status |
 |:---|:---|:---|:---|
 | Verilog behavioral sim | iverilog / Vivado xsim | 256/256 | ✅ |
-| Synthesis (Vivado 2024.1) | WNS 9.755ns | MET | ✅ |
+| Synthesis (Vivado 2021.1 — every report under `fpga/releases/v4/` says 2021.1) | WNS 9.755ns (in-repo reports: 8.136–9.795 ns) | MET | ✅ |
 | NTT masked wrapper v2 | Behavioral | PASS | ✅ |
 | REMO dual butterfly | Simulation | PASS | ✅ |
 | UART physical link | Board test | CH340G 5V ↔ PGA 3.3V mismatch | ❌ |

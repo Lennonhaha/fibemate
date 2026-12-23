@@ -48,7 +48,7 @@ The name "FIBEMATE" is a coined word with no relation to any industry term in fi
 - **Web**: 14 interactive 3D visualization dashboards (Three.js)
 - **Server**: Express.js + PostgreSQL/MySQL/better-sqlite3
 - **Validation**: TLA+ formal verification (7 invariants, 101K states), TVLA side-channel testing (per-algorithm results and their as-of dates: [MEASUREMENTS.md](./MEASUREMENTS.md)), KAT 10,000-round zero-bias
-- **Hardware**: FPGA NTT accelerator (Xilinx Artix-7, WNS 9.755ns)
+- **Hardware**: FPGA NTT accelerator (Xilinx Artix-7, WNS 9.755ns — synthesis at 50 MHz, not silicon; the six Vivado 2021.1 reports in `fpga/releases/v4/` read 8.136–9.795 ns, see [MEASUREMENTS.md](MEASUREMENTS.md))
 - **Evidence Chain**: 100+ FreeTSA/DigiCert timestamped signature records (TSR)
 
 ## Scores (2026-08-03)

@@ -61,7 +61,7 @@ PQC 安全硬件 IP 核 + 跨平台 SDK——将已验证的算法模块以可�
 
 | 现有资产 | 产品化模块 |
 |----------|-----------|
-| FPGA NTT 加速器（`rtl/`）| NTT 硬件 IP：Verilog 核心，Artix-7 已验证，WNS 9.755ns |
+| FPGA NTT 加速器（`rtl/`）| NTT 硬件 IP：Verilog 核心，Artix-7 已验证，WNS 9.755ns（综合时序 MET） |
 | ML-KEM-768 实现（C + WASM + JS）| PQC 跨平台 SDK：统一的 C/WASM/JS API |
 | SM2/SM3/SM4 国密实现 | 国密合规套件：供政府 / 金融客户使用 |
 

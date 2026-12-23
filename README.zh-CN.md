@@ -14,7 +14,7 @@ FIBEMATE 是一个全栈后量子密码学工程验证平台,聚焦三条技术�
 |------|------|------|
 | **标准 PQC** | ML-KEM-768 (FIPS 203) + SLH-DSA (FIPS 205) - KAT、WASM、TLS 1.3 混合握手 | ⚠️ 工程验证/演示平台，非生产就绪 |
 | **国密混合** | SM2/SM3/SM4 + ML-KEM - IANA #4590 应用层验证 | ✅ 双轨道上线 |
-| **前沿研究** | LookingGlass v1/v2/v2.2 (群表示代数实验; v2.2 Rust源码重建可复现性闭环, 37/37+1000/1000 KAT), VWZ 格-张量签名 (归约证明: VMQ-SPARSE→EUF-CMA, 148/148), FPGA v5 硬件防护 (WNS 9.755ns, ILA+L4 确认) | 🔬 实验分支 |
+| **前沿研究** | LookingGlass v1/v2/v2.2 (群表示代数实验; v2.2 Rust源码重建可复现性闭环, 37/37+1000/1000 KAT), VWZ 格-张量签名 (归约证明: VMQ-SPARSE→EUF-CMA, 148/148), FPGA v5 硬件防护 (WNS 9.755ns 综合口径, ILA+L4 确认) | 🔬 实验分支 |
 
 ### 生产环境
 
@@ -37,7 +37,7 @@ FIBEMATE 是一个全栈后量子密码学工程验证平台,聚焦三条技术�
 | **OPK 预密钥** | X3DH 异步握手,7/7 全绿 | 端到端闭环 |
 | **LookingGlass** | v1 DMTH 📦 (已归档) + v2 群表示代数实验 🔬 + v2.2 Rust源码重建 🔬 | v1 36/36 TVLA · v2/v2.2 WASM 线性变换 · v2.2 37/37 单测 + 1000/1000 KAT |
 | **VWZ 签名** | Vandermonde-Wang-Zhang 格-张量方案 (k=16, NIST-1 128-bit, 归约证明 §6.5) | WASM 7/7 · 归约 148/148 |
-| **FPGA v5** | NTT 流水线 + LFSR PRNG + 故障保护 | Artix-7 合成通过 · WNS 9.755ns · ILA+L4 确认闭环 · UART 未外调通 ⚠️ |
+| **FPGA v5** | NTT 流水线 + LFSR PRNG + 故障保护 | Artix-7 合成通过 · WNS 9.755ns（综合时序 MET；仓内报告 8.136–9.795 ns，见 docs/MEASUREMENTS.md） · ILA+L4 确认闭环 · UART 未外调通 ⚠️ |
 | **L4 形式化验证** | TLA+ 状态机 · Path C-2 (SM2+ML-KEM-768) · 7 不变式 + 1 条时序性质 · 26,115 distinct states（133,891 generated，2026-11-14 实测）· TLC EXIT 0 · DigiCert TSR lg-069 | ✅ 工程验证 |
 
 ---
