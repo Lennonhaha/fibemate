@@ -15,7 +15,7 @@
 |------|:----:|------|
 | ML-KEM-768 (FIPS 203) | ✅ | NTT 域实现，KAT 10k / Noble 200/200 / liboqs 10k/10k / C addon 15-31x 加速 |
 | SLH-DSA (FIPS 205) | ✅ | pqc_sphincsplus WASM 集成 |
-| SM2 ECDH | ✅ | v1.3 wNAF+Comb 6.19x / TVLA N=10K 5/5 PASS / Mersenne 快速模约减 1.8x |
+| SM2 ECDH | ✅ | v1.3 wNAF+Comb 6.19x / TVLA 分次记录：masked v1.2 为 5/5（N=5,000），ladder v1.3 为 20/20（N=10,000，归档）；v1.4 verify-blinding 的 post-fix 报告缺失 / Mersenne 快速模约减 1.8x |
 | SM3 Hash | ✅ | 跨语言验证 30/30 PASS |
 | SM4-GCM AEAD | ✅ | α=7.5 认证加密，10/10 PASS |
 | 双棘轮 PQ Hybrid | ✅ | ML-KEM-768 + P-256 混合 X3DH → 双向 4 轮消息加密解密全通 |
