@@ -16,11 +16,11 @@ Every number below can be re-measured with the command next to it. If it does no
 | :-- | :-- | :-- | :-- |
 | ML-KEM-768 KAT | **100/100 向量（本仓 100 向量抽样集、500 断言；非 NIST 全量 ACVP 覆盖）** | 2026-11-17 | `node scripts/ci-mlkem-kat.cjs` |
 | 时间戳证据链 | **368 个 `.tsr`**（258 个不同 basename，91 个 `lg-NNN` 令牌（另有 4 个无连字符别名 lg047–lg050）） | 2026-12-22 | `node scripts/count-tsr.cjs` |
-| 文档-证据一致 | **drift 0**（denied 10） | 2026-11-27 · fibemate-tools `38d469a` | `verifact verify --no-cache` |
+| 文档-证据一致 | **该快照已绑定项 drift 0**（当次 denied 10） | 2026-11-27 · fibemate-tools `38d469a` | `verifact verify --no-cache --format json` |
 
-> 第三个锚点的意思：仓库里 1,410 条“文档声称的代码数字”被逐条评估，105 条已绑定到真实产物（drift 0）。被拒绑的 10 条不是“关掉了”，每条的“真值在哪、候选为什么不算”都写在 `verifact.json` 的 `note` 里。
+> 第三个锚点的意思：**2026-11-27 那次快照**里，仓库 1,410 条“文档声称的代码数字”被逐条评估，105 条已绑定到真实产物（该快照 drift 0，denied 10）。被拒绑的每条“真值在哪、候选为什么不算”都写在 `verifact.json` 的 `note` 里。
 >
-> **核验率按真实口径写**：code-artifact 1,410 条中 105 条 verified = **7.45%**，余下 135 ambiguous + 1,160 unbound + 10 denied = 1,305 条是**待补的工作量**，不当作已完成，也不靠换分母把它做高（2026-11-27 复测）。跨仓快照 `fibemate-tools/verifact/evidence-latest.json`（generated 2026-12-11、source commit 1804b5bc）为 claims 1,665 / verified 109 / drift 0；两个口径不同，不合并计算。
+> **核验率按真实口径写，但只写“截至某次运行”**：上面 105 / 1,410 = 7.45% 是 **2026-11-27 的历史快照**（同日 135 ambiguous + 1,160 unbound + 10 denied = 1,305 条待补）。**当前 main 的读数与该快照不同**：2026-12-23 在 `0e7ee928` 同树上重跑，code-artifact 为 1,697 条、verified 101–110 条、drift 6–11 条——区间是因为这几个数会随「纳入哪些产物根」变化，所以**本文件不再手写百分比**，一切以 `verifact verify --no-cache --format json` 的输出为准。不当作已完成，也不靠换分母把它做高。跨仓快照 `fibemate-tools/verifact/evidence-latest.json`（generated 2026-12-11、source commit 1804b5bc，claims 1,665 / verified 109 / drift 0）同属历史；三个口径不合并计算。
 >
 > 🧭 **安全左移 / Shift-left security.** 侧信道威胁模型不是"以后补"的文档，是架构资产：[Falcon 侧信道威胁模型](docs/research/falcon-sidechannel-threat-model.md)。每条威胁都带可复现的判据与测量记录；测不出的写 `unquantified`，不写"安全"。
 >
