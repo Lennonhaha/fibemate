@@ -41,7 +41,7 @@
 // Treating them as attestations inflates every number quoted downstream.
 //
 // Usage:
-//   node scripts/count-tsr.cjs [--root <dir>] [--rev <git-rev>] [--json] [--list-invalid]
+//   node scripts/count-tsr.cjs [--root <dir>] [--rev <git-rev>] [--allow-no-git] [--json] [--list-invalid]
 //   node scripts/count-tsr.cjs --write tools/tsr-count.json   # regenerate the anchor
 //   node scripts/count-tsr.cjs --check tools/tsr-count.json   # exit 1 if it drifted
 //
@@ -55,7 +55,17 @@
 // it reports them. The gate that refuses to ship a mismatched number is
 // check-tsr-copy.cjs.
 //
-// Read-only: it only runs `git ls-files`, never writes.
+// --allow-no-git exists for the deployed tree. A release directory is copied out
+// of git and has no .git, so `git ls-files` fails there and the gate exited 2
+// with a stack trace instead of a verdict (2026-12-23: the acceptance run on
+// /opt/fibemate/releases/19f20219... could not check the numbers it had just
+// published). With the flag, counting falls back to walking the directory and
+// prints `SOURCE: filesystem (no .git)`; without it, the failure stays a failure.
+// The fallback is opt-in on purpose: a silent switch between "tracked files" and
+// "files on disk" would change what the number means without saying so, and the
+// deployed tree can also carry files git would have ignored.
+//
+// Read-only: it only runs `git ls-files` or reads directories, never writes.
 
 'use strict';
 
@@ -63,17 +73,50 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-function gitFiles(root) {
+const SKIP_DIRS = new Set(['.git', 'node_modules']);
+
+// The deployed tree is not a git checkout; walk it instead. Excluding
+// node_modules matters: an installed tree can hold fixture .tsr files, and a
+// count that includes them is not the number the site publishes.
+function walkTsr(root) {
+  const out = [];
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.isDirectory()) {
+        if (SKIP_DIRS.has(ent.name)) continue;
+        walk(path.join(dir, ent.name));
+      } else if (ent.isFile() && /\.tsr$/i.test(ent.name)) {
+        out.push(path.relative(root, path.join(dir, ent.name)).split(path.sep).join('/'));
+      }
+    }
+  };
+  walk(root);
+  return out.sort();
+}
+
+// Returns an object with files and source. The source is reported with the
+// counts so a number produced from a directory walk is never mistaken for one
+// produced from the tracked file list.
+function gitFiles(root, allowNoGit) {
   try {
-    return execFileSync('git', ['-C', root, 'ls-files', '*.tsr'], {
+    // stderr is piped on purpose: on a tree without .git, git prints
+    // "fatal: not a git repository" and execFileSync would forward it to the
+    // caller's stderr, leaving a raw git line above our own diagnosis.
+    const files = execFileSync('git', ['-C', root, 'ls-files', '*.tsr'], {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
     })
       .split('\n')
       .filter(Boolean);
+    return { files, source: 'git ls-files' };
   } catch (err) {
-    console.error(`count-tsr: git ls-files failed under ${root}: ${err.message}`);
-    process.exit(2);
+    if (!allowNoGit) {
+      console.error('count-tsr: git ls-files failed under ' + root + ': ' + err.message);
+      process.exit(2);
+    }
+    console.error('SOURCE: filesystem (no .git) under ' + root);
+    return { files: walkTsr(root), source: 'filesystem (no .git)' };
   }
 }
 
@@ -212,12 +255,16 @@ function main(argv) {
   const mdPath = mdFlag >= 0 ? argv[mdFlag + 1] : null;  if (writeFlag >= 0 && !writePath) throw new Error('--write needs a path');
   if (checkFlag >= 0 && !checkPath) throw new Error('--check needs a path');
   const listInvalid = argv.includes('--list-invalid');
+  const allowNoGit = argv.includes('--allow-no-git');
   const rootFlag = argv.indexOf('--root');
   const root = rootFlag >= 0 ? argv[rootFlag + 1] : process.cwd();
 
   const revFlag = argv.indexOf('--rev');
   const rev = revFlag >= 0 ? argv[revFlag + 1] : null;
-  const files = rev ? gitFilesAt(root, rev) : gitFiles(root);
+  const listed = rev
+    ? { files: gitFilesAt(root, rev), source: 'git ls-tree ' + rev }
+    : gitFiles(root, allowNoGit);
+  const files = listed.files;
   // Reading blobs from the object database keeps the counter honest when the
   // gate scans origin/main while the worktree is a stale checkout (K28/K35).
   const r = rev
@@ -225,6 +272,7 @@ function main(argv) {
         execFileSync('git', ['-C', root, 'show', `${rev}:${rel}`], { maxBuffer: 64 * 1024 * 1024 }))
     : summarize(root, files);
   r.rev = rev || null;
+  r.source = listed.source;
 
   if (writePath) {
     fs.mkdirSync(path.dirname(path.resolve(root, writePath)), { recursive: true });
@@ -273,7 +321,7 @@ function main(argv) {
   }
 
   console.log(`root            ${r.root}`);
-  console.log(`raw             ${r.raw}   (git ls-files '*.tsr')`);
+  console.log(`raw             ${r.raw}   (${r.source})`);
   console.log(`invalid         ${r.invalid}   (content is not an RFC 3161 token)`);
   console.log(`valid           ${r.valid}   (raw - invalid; the only figure safe to quote)`);
   console.log(`tokens          ${r.tokens}   (loose: any lg[-_]?digits, includes aliases)`);
