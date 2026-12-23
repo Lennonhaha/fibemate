@@ -40,7 +40,7 @@
 | SLH-DSA-128s | WASM bridge (FIPS 205) ✅ |
 | LookingGlass | v2.2.3 cold/hot path (61/61) ✅ |
 | VWZ | 148/148 + C reference ✅ |
-| FPGA | NTT v5, WNS 9.755ns, L8+L9 43/43 ✅ |
+| FPGA | NTT v5, WNS 9.755ns（synthesis, 50 MHz）, L8+L9 43/43 ✅ |
 | TLS Hybrid | IANA #4590, Path C-2 ✅ |
 | TLA+ | Path C-2 formal (7 invariants, 0 deadlock) ✅ |
 | TSR | 131 total (lg-001~lg-100) ✅ |

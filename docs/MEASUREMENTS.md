@@ -25,6 +25,7 @@ belongs where the measurement is described.
 | TVLA, SLH-DSA | not performed | No TVLA result exists for SLH-DSA; absence of a row elsewhere must not be read as a pass | — | — |
 | fml-dsa (ML-DSA) ACVP | keyGen 75/75 | 25 vectors per parameter set, produced by the `@noble/post-quantum` backend through the Phase 1 public API. sigGen and sigVer vectors are **not** in the tree, so no signature-vector coverage is claimed | `www/crypto/test-fml-dsa.html`, `www/index.html` | not recorded |
 | Rust test suite | 182 tests, 0 `#[ignore]` | The publishing page states the as-of date is not recorded; treat the figure as "as of the most recent CI report", not as a current count | `www/index.html` | not recorded |
+| FPGA v5 timing (WNS) | 9.755 ns @ 50 MHz | Synthesis timing only, **not silicon**. Six Vivado v.2021.1 reports under `fpga/releases/v4/` read 8.136 / 8.136 / 8.136 / 9.752 / 9.795 / 8.605 ns — none of them is 9.755, so that figure belongs to a build that is not in this repository. It is also **not** comparable to the 0.204 ns place-and-route slack on `www/docs/fpga-report.html`: 50 MHz is a 20.00 ns period and 49.5 MHz is 20.20 ns, so the looser constraint cannot yield the smaller slack | `README.md`, `README.zh-CN.md`, `ARCHITECTURE.md`, `PROGRESS.md`, `RELEASE.md`, `docs/facts.md`, `docs/platform-matrix.md`, `docs/pqc-readiness.md`, `docs/PRODUCT-ROADMAP.md` | not recorded |
 
 ## Rules for this register
 
@@ -38,3 +39,7 @@ belongs where the measurement is described.
 4. **One number, one scope.** When two pages quote different values for the same thing, that is a
    defect in the copy, not two acceptable readings. The register is where the intended scope is
    settled first.
+5. **Two flows are two numbers.** A synthesis slack and a place-and-route slack come from
+   different stages of different builds. Quoting them side by side invites a comparison the
+   numbers cannot support; the register records the flow with the figure, and copy that needs
+   both must say they are not comparable.

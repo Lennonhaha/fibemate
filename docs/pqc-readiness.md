@@ -64,7 +64,7 @@ ML-KEM-768（FIPS 203）完整实现，通过全套合规验证，密码学模�
 ### FPGA硬件协同原型（v5）
 
 - NTT运算单元完成硬件设计，ML-KEM与SM2共享同一NTT流水线
-- 时序收敛 WNS=9.755ns；ILA逻辑分析仪+L4层验证闭环；256/256仿真零误差
+- 时序收敛 WNS=9.755ns（综合口径；仓内报告 8.136–9.795 ns，见 docs/MEASUREMENTS.md）；ILA逻辑分析仪+L4层验证闭环；256/256仿真零误差
 - 防护设计：加法掩码双通路、LFSR256 PRNG、REMO双蝶形比对、RAM奇偶校验、周期看门狗故障保护
 - ⚠️ **局限：UART物理链路因电平匹配问题暂未调通，2026-07-16决策暂缓板端通信联调**
 
@@ -338,7 +338,7 @@ VWZ归约链路：`VMQ-SPARSE → OW-VWZ → EUF-CMA`；148/148测试套件全�
 |Artix-7 FPGA BRAM求解器|vwz_lambda_rom.v；单次求解~10μs@50MHz|✅ 综合通过|lg-047|
 |双求解路径|通用随机Λ / 固定Vandermonde Λ快速路径|闭合|lg-041|
 |Edge WASM基准|k=16 keygen ~69–78ms；签名验签<1ms|✅ 通过|lg-049|
-|FPGA v5硬件防护集成|LFSR256、掩码NTT、故障监控；bitstream 618KB，WNS=9.755ns|✅ 合成通过|lg-047|
+|FPGA v5硬件防护集成|LFSR256、掩码NTT、故障监控；bitstream 618KB，WNS=9.755ns（综合）|✅ 合成通过|lg-047|
 |NTT掩码接线|ntt_masked_wrapper v2 + mask_ram双读口|✅ 接线完成|—|
 |REMO双蝶形实时比对|独立复算通路，逐拍校验，故障类型4bit编码|✅ 实现|—|
 |L4 TLA+ Path C-2验证|7条核心不变量+1条时序性质（L_Reach）；26,115 distinct 状态（133,891 generated，2026-11-14 实测）无违例；局限：不覆盖Lossy网络死锁；OPK模型为探索性、不纳门禁|✔ PASS|lg-069|
