@@ -15,7 +15,7 @@ Every number below can be re-measured with the command next to it. If it does no
 | 锚点 | 值 | 测量时间 | 复核命令 |
 | :-- | :-- | :-- | :-- |
 | ML-KEM-768 KAT | **100/100 向量（本仓 100 向量抽样集、500 断言；非 NIST 全量 ACVP 覆盖）** | 2026-11-17 | `node scripts/ci-mlkem-kat.cjs` |
-| 时间戳证据链 | **368 个 `.tsr`**（258 个不同 basename，91 个 `lg-NNN` 令牌（另有 4 个无连字符别名 lg047–lg050）） | 2026-12-22 | `node scripts/count-tsr.cjs` |
+| 时间戳证据链 | **368 个 `.tsr`**（258 个不同 basename，91 个 `lg-NNN` 令牌（另有 4 个无连字符别名 lg047–lg050）；机器可读：`tools/tsr-count.json`） | 2026-12-22 | `node scripts/count-tsr.cjs --check tools/tsr-count.json` |
 | 文档-证据一致 | **该快照已绑定项 drift 0**（当次 denied 10） | 2026-11-27 · fibemate-tools `38d469a` | `verifact verify --no-cache --format json` |
 
 > 第三个锚点的意思：**2026-11-27 那次快照**里，仓库 1,410 条“文档声称的代码数字”被逐条评估，105 条已绑定到真实产物（该快照 drift 0，denied 10）。被拒绑的每条“真值在哪、候选为什么不算”都写在 `verifact.json` 的 `note` 里。
