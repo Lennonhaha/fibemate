@@ -1,0 +1,40 @@
+# Measurement register
+
+Every headline figure in this repository needs three things to be checkable: **what** was
+measured, **how much** was measured, and **when**. Numbers that lose one of the three become
+unfalsifiable — they cannot be reproduced, and they cannot be retracted either.
+
+This page is the register. It does not introduce new claims: each row points at where the
+figure is published and records the scope and the date that the publishing page does or does
+not state. When a page quotes a number without a date, that is recorded here as
+`not recorded` rather than guessed.
+
+Add a row when a new figure starts appearing in public copy. Keep it to one line; the detail
+belongs where the measurement is described.
+
+## Register
+
+| Figure | Value | Scope | Where it is published | As of |
+|---|---|---|---|---|
+| ML-KEM-768 KAT | 100/100 vectors, 500 assertions | 100-vector sampling set produced in this repository — **not** full NIST ACVP coverage | `README.md` (KAT row) | 2026-11-17 |
+| ML-KEM-768 ACVP, per operation | keyGen 25/25 · encapsulation 25/25 · decapsulation 10/10 · key checks 20/20 | Executed through this repo's public entry point; 75 keyGen vectors across three parameter sets | `www/index.html` (hero measurement line) | not recorded |
+| TVLA, ML-KEM-768 | 3/9 PASS | N=5,000. The three core operations pass; six non-core operations exceed the \|t\|<4.5 threshold and are self-assessed as not exploitable | `README.md` (engineering-verification note) | not recorded |
+| TVLA, ML-KEM-768 (historical) | N=10,000 timing run | Earlier run, shown on the site explicitly labelled as a 2026-06 historical reading — not the current per-item figure | `www/index.html` | 2026-06 |
+| TVLA, SM2 (masked) | 5/5 PASS | Statistical, N=5,000; JS `BigInt` is not constant-time, which is a platform limit and stays in the limitations list | `README.md` (verified-components table) | not recorded |
+| TVLA, SM4 | timing screen only | A timing screen at 8-bit LUT, **not** a constant-time proof; bit-sliced constant-time implementation is still a P2 item | `docs/tsa/2026-11-25-tvla-sm4/` | 2026-11-25 |
+| TVLA, SLH-DSA | not performed | No TVLA result exists for SLH-DSA; absence of a row elsewhere must not be read as a pass | — | — |
+| fml-dsa (ML-DSA) ACVP | keyGen 75/75 | 25 vectors per parameter set, produced by the `@noble/post-quantum` backend through the Phase 1 public API. sigGen and sigVer vectors are **not** in the tree, so no signature-vector coverage is claimed | `www/crypto/test-fml-dsa.html`, `www/index.html` | not recorded |
+| Rust test suite | 182 tests, 0 `#[ignore]` | The publishing page states the as-of date is not recorded; treat the figure as "as of the most recent CI report", not as a current count | `www/index.html` | not recorded |
+
+## Rules for this register
+
+1. **A screening is not a proof.** A timing screen that finds nothing has not shown constant-time
+   behaviour; it has failed to find evidence against it. Rows say which one they are.
+2. **A sample is not the population.** The 100-vector KAT is a sampling set built here. It is not
+   NIST's full ACVP vector set, and the row says so.
+3. **`not recorded` is a finding, not a placeholder.** It means the publishing page quotes the
+   number without the date that would make it reproducible. The fix is to add the date at the
+   source, not to fill one in here.
+4. **One number, one scope.** When two pages quote different values for the same thing, that is a
+   defect in the copy, not two acceptable readings. The register is where the intended scope is
+   settled first.

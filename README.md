@@ -46,6 +46,7 @@ Every number below can be re-measured with the command next to it. If it does no
 > 🥈 **OpenSSF Best Practices Silver** — 44/44 MUST criteria, achieved 2026-11-09. Statement coverage 80.53% on CI (run `42682613340`, measured 2026-11-10), 81.27% locally; the CI floor is 80%.
 > 📊 **OpenSSF Scorecard 8.1 / 10** across 18 checks, as of the latest published record (source: `https://api.securityscorecards.dev/projects/github.com/Lennonhaha/fibemate`). The badge endpoint itself is the flaky part: repeated probes time out about one run in five while the underlying JSON keeps answering. A blank badge usually means the CDN missed. A red "invalid repo path" badge usually means the CDN cached an outdated negative lookup, not necessarily that the repo path is invalid; confirm the URL in the source link and append a cache-busting query parameter (for example `?v=<timestamp>`) before concluding anything.
 > ⚠️ **Silver is a self-certification of engineering hygiene (CI, docs, licence, release process, governance), not cryptographic correctness or a security audit.**
+> ⚠️ **Every badge above reports build status, repository activity or self-assessment. None of them is a cryptographic assurance, and none implies an audit. Where a number depends on a measurement, the date it was measured is in [MEASUREMENTS.md](docs/MEASUREMENTS.md).**
 
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0009--1407--686X-a6ce39?logo=orcid&logoColor=white)](https://orcid.org/0009-0009-1407-686X)
 [![Zenodo](https://img.shields.io/badge/Zenodo-4%20records-1682D4)](https://zenodo.org/search?q=%220009-0009-1407-686X%22)
@@ -208,14 +209,19 @@ These components form the **trusted security foundation** of FIBEMATE. All claim
 |--------|-------------|-------------|
 | **ML-KEM-768** | C Native + WASM dual implementation, FIPS 203 compliant | 100-vector KAT (`packages/pqc-kem/test/kat/mlkem-768-KAT.rsp`) + 10,000-round round-trip (`scripts/kat-quick.js`) ✅ |
 | **SLH-DSA** | pqc_sphincsplus WASM (FIPS 205), signature 7,856B | WASM integration |
-| **fml-dsa** | FIPS 204 (ML-DSA-44/65/87) · **Phase 1 @noble backend**, cross-Noble interop verified · **unaudited, not on the production path** | [bench/BENCHMARK-2026-07-31.md](packages/fml-dsa/bench/BENCHMARK-2026-07-31.md) · p50 within 30% of @noble/post-quantum |
 | **SM2 ECDH** | BigInt scalar masking + projective randomization · **⚠️ JS BigInt not constant-time (platform limit)** | TVLA 5/5 PASS (statistical, N=5,000) · see [Security Model](#security-model) |
 | **SM4-αGCM** | α=7.5 authenticated encryption, auto-select M2C or SM4 | 10/10 PASS |
 | **SM3 Hash** | GB/T 32905 compliant | KAT PASS |
 | **Application-layer hybrid KEX** | Path C-2 (SM2+ML-KEM-768); not a TLS group | Path C-2 5/5 |
 | **OPK Pre-Keys** | X3DH async handshake, 7/7 PASS | E2E closed |
-| **FPGA v5** | NTT pipeline + LFSR PRNG + fault protection | [43/43](scripts/fpga-l8l9-43-test.js) ✅ ([evidence](evidence/fpga-l8l9-43/2026-11-14.json)) · WNS=9.755ns · ILA+L4 |
-| **L4 Formal Verification** | TLA+ state machine · Path C-2 (SM2+ML-KEM-768) · 7 invariants + 1 liveness property · 26,115 distinct states (133,891 generated, measured 2026-11-14) · TLC EXIT 0 ([evidence](evidence/tla-c2/2026-11-14.json)) · DigiCert TSR lg-069 | ✅ Engineering grade L4 — not a security certification |
+
+It is worth being explicit about what is **not** in the table above, because a heading that says "verified" invites the assumption that everything adjacent to it is verified too:
+
+| Module | Status |
+|--------|--------|
+| **fml-dsa** (FIPS 204 / ML-DSA-44/65/87) | Phase 1 on the `@noble` backend, cross-Noble interop verified against an oracle, **unaudited and not on the production path**. Benchmarks: [bench/BENCHMARK-2026-07-31.md](packages/fml-dsa/bench/BENCHMARK-2026-07-31.md), p50 within 30% of `@noble/post-quantum`. ACVP coverage is keyGen 75/75 through the `@noble` backend (3 parameter sets, 25 each); sigGen and sigVer vectors are not in the tree, so nothing here claims signature-vector coverage. See [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md). |
+| **FPGA v5** — NTT pipeline + LFSR PRNG + fault protection | [43/43](scripts/fpga-l8l9-43-test.js) ✅ ([evidence](evidence/fpga-l8l9-43/2026-11-14.json)) · WNS=9.755ns · ILA+L4 |
+| **L4 Formal Verification** — TLA+ state machine · Path C-2 (SM2+ML-KEM-768) · 7 invariants + 1 liveness property · 26,115 distinct states (133,891 generated, measured 2026-11-14) · TLC EXIT 0 ([evidence](evidence/tla-c2/2026-11-14.json)) · DigiCert TSR lg-069 | ✅ Engineering grade L4 — not a security certification |
 
 ---
 
@@ -489,7 +495,7 @@ node scripts/interop/dsa-matrix.mjs        # writes docs/interop-matrix.json
 | ML-DSA-65 | 21/21 | PASS |
 | ML-DSA-87 | 21/21 | PASS |
 
-Run against `@noble/post-quantum@0.7.1` (oracle), `fml-dsa@0.1.0`, Node 22. Report
+Run against `@noble/post-quantum@0.7.1` (oracle), `fml-dsa@0.1.1`, Node 22. Report
 sha256 `9cbe13b560d0c2fb729043616b25efc2baa5b62ca394a317294d0cfb87d94e81`
 (`docs/interop-matrix.json`, canonical JSON, no timestamps).
 
@@ -715,6 +721,8 @@ All dashboards live at **[fibemate.net/docs/](https://fibemate.net/docs/)** — 
 
 **Current scores**: CARS **77.30** · IBM **63.70 HIGH** — [see scoring details](https://fibemate.net/docs/cars-radar.html)
 
+> ⚠️ **These two numbers are self-assessed with custom rubrics defined in this repository. They are not an external rating, not a certification, and not comparable to scores from other projects that use different weights.** The rubric and its weights are in [docs/ENGINEERING-DISCIPLINE.md](docs/ENGINEERING-DISCIPLINE.md); the measurement date is recorded in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md).
+
 ---
 
 ## License
@@ -739,7 +747,7 @@ Two companion repositories are Apache-2.0 and can be embedded in closed products
 [`fibemate-tools`](https://github.com/Lennonhaha/fibemate-tools) (verifact and the CBOM toolset).
 
 `fibemate-core` is published on npm as
-[`fibemate-core@0.1.1`](https://www.npmjs.com/package/fibemate-core) — `npm install fibemate-core@0.1.1`,
+[`fibemate-core@0.1.2`](https://www.npmjs.com/package/fibemate-core) — `npm install fibemate-core@0.1.2`,
 released from GitHub Actions with Sigstore provenance, so the tarball can be tied to the commit and
 workflow that built it. `0.1.0` is deprecated: it is not FIPS 203 and fails silently against standard
 ML-KEM implementations; use `>=0.1.1`. The CBOM toolset ships as `cbom-tools`, `verifact` and `fibemate-xdiff`;
