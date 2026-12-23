@@ -60,6 +60,21 @@ for (const line of text.split(/\r?\n/)) {
 }
 if (cur) vectors.push(cur);
 
+// ── K0 vector count ────────────────────────────────────────────────────────
+// Everything below is a loop over `vectors`. If the parse yields none (wrong
+// path, truncated file, changed format), every assertion runs zero times and
+// "0/0 clean" would still print and exit 0 - a green light over nothing.
+// The .rsp carries 100 count blocks; require at least that unless overridden
+// for a deliberately small fixture.
+const MIN_VECTORS = Number(process.env.FIBEMATE_KAT_MIN_VECTORS || 100);
+const countOk = Number.isFinite(MIN_VECTORS) && MIN_VECTORS > 0 && vectors.length >= MIN_VECTORS;
+if (!countOk) {
+  console.error('K0 FAIL: parsed ' + vectors.length + ' vector(s), need >= ' + MIN_VECTORS +
+    ' - the KAT file did not parse as expected, refusing to report a result');
+  process.exit(1);
+}
+console.log('K0 vectors ' + vectors.length + ' >= ' + MIN_VECTORS + ' OK');
+
 let kFail = 0;
 const problems = [];
 const badVectors = new Set();
@@ -106,7 +121,7 @@ for (let i = 0; i < 20; i++) keys.add(Buffer.from(mlkem.generateKeypair().public
 const uniqOk = keys.size === 20;
 console.log('R2 uniqueness: ' + keys.size + '/20 unique');
 
-const ok = headerOk && kFail === 0 && rFail === 0 && uniqOk;
+const ok = headerOk && countOk && kFail === 0 && rFail === 0 && uniqOk;
 console.log((ok ? '✅ ML-KEM ALL PASS' : '❌ ML-KEM FAILURES') +
   ' (KAT ' + vectors.length + ' vectors, ' + (vectors.length * 5) + ' assertions)');
 process.exit(ok ? 0 : 1);
