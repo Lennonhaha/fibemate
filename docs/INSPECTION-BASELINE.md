@@ -3,9 +3,27 @@
 > 用途：供巡检 / 日报 / 周报的产出方在取数与措辞前对照。**与现场实测冲突时，以实测为准，并回来改本文件。**
 > 维护：任何一条事实被证伪，都应在本文件里改掉旧写法，而不是在报告里"再加一句更正"。
 > 时区：本文件所有时间默认 +08:00（CST），标注 Z 的为 UTC。
-> 最近更新：2026-12-21。
+> 最近更新：2026-12-24。
 
 ---
+
+## 0. 现取快照（as-of 2026-12-24，取数窗口 03:11–03:25Z）
+
+> 时点读数，不是恒等式；与现场实测冲突时以实测为准并回改本节。
+
+| 项 | 读数 | 取证 |
+|---|---|---|
+| main | `b559fb61`（#1058 squash，2026-12-24T02:57:42Z） | `gh api repos/Lennonhaha/fibemate/commits/main` |
+| 线上 | `b559fb6`；`build.commit == served.commit`、`matches_process=true` | `/health`；deploy run 51496152484 success @03:11:35Z |
+| 对齐债 | 0（main 与线上无 RUNTIME_PATHS 差） | compare + `/health` |
+| packages hash | `c499ca402f459b4f578cb454c9f13414efd333d64daa6a704dbc3c2706d16bd2`（count 135、malformed 0） | `/health` |
+| open（含 PR 口径） | fibemate 43 = 42 issue + 1 PR（#969 draft）；tools 16 = 15 + 1；tauri 13 = 12 + 1 | `open_issues_count` + `/pulls?state=open` |
+| 近 100 次 run failure | 2：DCO / pr-body-gate @`d036a193`（旧 head，已被 `8042a111` 绿跑取代）；ci-macos-advisory 自 #1056（12-23T16:04Z）后零新增 | `actions/runs?per_page=100` |
+| 收口 | #1000 / #970 / #1017 closed completed（#1017 @12-23T11:10:41Z）；#997 not_planned；#1051 / #1055 closed completed（12-24） | issue API |
+| 在办 | #1050 **P1**、assignee Lennonhaha（底噪 300–1300ns ≫ delta_min 25ns，连 #960 测量重构） | issue API |
+| 本批 | #1057 merged `04976bd7`；#1058 merged `b559fb61` + 同批部署，五条验收全过 | run 51496152484 |
+
+注：此日「线上 = main」是**时点相等**（`b559fb6` 即 `b559fb61`），按第 6 节仍禁作恒等式写。
 
 ## 1. `GHSA-qvjc-8rvp-6777` — 已定论，无需行动
 
@@ -41,11 +59,11 @@
 
 | 仓库 | `open_issues_count` | 其中 PR | 纯 issue |
 |---|---|---|---|
-| fibemate | 50 | 2 | **48** |
+| fibemate | 43 | 1 | **42** |
 | fibemate-tools | 16 | 1 | **15** |
 | fibemate-tauri | 13 | 1 | **12** |
 
-- 写法：`open issue 48（不含 PR）｜open_issues_count 50（含 2 个 open PR）`。只写一个数字不注明口径，就是在制造差异。
+- 写法：`open issue 42（不含 PR）｜open_issues_count 43（含 1 个 open PR）`。只写一个数字不注明口径，就是在制造差异。
 
 ## 4. CI 不能说「全绿」除非真全绿
 
@@ -66,8 +84,8 @@
 12-21 03:01:58  二次邀请码轮换（JWT 未变，仅换 admin 邀请码）
 ```
 
-- 状态（2026-12-21）：`open`、无 assignee、6 条评论。
-- 关闭条件建议：轮换完成 + #1018 合并 + 备份清理完成 + restore 演练记录入档，四项齐则可关。
+- 状态（2026-12-24 现取）：**closed/completed，2026-12-23T11:10:41Z**。
+- 原关闭条件建议（历史留档）：轮换完成 + #1018 合并 + 备份清理完成 + restore 演练记录入档，四项齐则可关。
 - 文中出现的 `8a20c4eb`、`71b095d4` 之类是 **sha256 前 16 位哈希前缀，不是密钥值**，不可逆、不可当值使用。
 
 ## 6. 版本与部署边界
