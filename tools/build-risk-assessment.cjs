@@ -27,6 +27,41 @@ function loadJSON(subPath) {
   }
 }
 
+// ─── Curated Overrides ─────────────────────────────────────
+//
+// Some published numbers in tools/risk-coverage-matrix.json cannot be derived
+// from this code. Commit ff496c95 hand-edited coverage 40->65 and 50->65 and
+// rewrote three risk scores without touching this generator; no version in
+// this file's history reproduces them (both revisions are v1.1 with the same
+// bands). Rather than re-deriving a judgement nobody can verify, those values
+// are declared here, with the evidence for each. Anything absent from this
+// file is computed, never overridden.
+
+const CURATED_PATH = path.join(ROOT, 'tools', 'risk-curated.json');
+const CURATED_FIELDS = ['coverageScore', 'riskLevel', 'riskScore', 'hasSmoke', 'hasBenchmark', 'note', 'summary'];
+
+function loadCurated() {
+  let doc;
+  try {
+    doc = JSON.parse(fs.readFileSync(CURATED_PATH, 'utf8'));
+  } catch (e) {
+    if (e.code === 'ENOENT') return {};
+    throw new Error('risk-curated.json is unreadable: ' + e.message);
+  }
+  const mods = doc.modules || {};
+  for (const [name, entry] of Object.entries(mods)) {
+    const keys = Object.keys(entry).filter(k => k !== 'rationale');
+    if (!keys.length) throw new Error('curated "' + name + '" overrides nothing');
+    if (typeof entry.rationale !== 'string' || entry.rationale.trim().length < 20) {
+      throw new Error('curated "' + name + '" needs a rationale (>= 20 chars): why this value, and on what evidence');
+    }
+    for (const k of keys) {
+      if (!CURATED_FIELDS.includes(k)) throw new Error('curated "' + name + '" has unknown field "' + k + '"');
+    }
+  }
+  return mods;
+}
+
 // ─── Known & Documented Failures ───────────────────────────
 
 // These are acknowledged in project docs and do not penalize risk score.
@@ -161,9 +196,10 @@ function main() {
     tvla: null,
     kat: true, // 30 vectors in CI
     ci: { platforms: ['ubuntu', 'macos', 'windows'], nodeVersions: [18, 22], jobs: ['gm-crossval'] },
-    smoke: false,
-    benchmark: true,
-    summary: 'Chinese national standard hash (≈SHA-256). Pure JS, education/validation use. ~5 KB/s throughput.'
+    smoke: fs.existsSync(path.join(ROOT, 'scripts', 'sm3-smoke.cjs')),
+    benchmark: fs.existsSync(path.join(ROOT, 'scripts', 'sm3-bench.cjs')),
+    note: 'GBT 32905 vectors + KAT 30/30 + determinism + empty input; benchmark 3B-100KB range',
+    summary: 'Chinese national standard hash (≈SHA-256). Pure JS, smoke 5/5 (GBT 32905 TV0+TV1, KAT 30/30, determinism, empty). Benchmark 43K ops/s@3B, 19.6 MB/s@100KB.'
   };
   
   // ═══ SM4-GCM ═══
@@ -171,9 +207,10 @@ function main() {
     tvla: null,
     kat: true, // 30 vectors in CI
     ci: { platforms: ['ubuntu', 'macos', 'windows'], nodeVersions: [18, 22], jobs: ['gm-crossval'] },
-    smoke: false,
-    benchmark: true,
-    summary: 'Chinese national standard block cipher + GCM mode. Pure JS, ~230 KB/s encrypt throughput.'
+    smoke: fs.existsSync(path.join(ROOT, 'scripts', 'sm4-smoke.cjs')),
+    benchmark: fs.existsSync(path.join(ROOT, 'scripts', 'sm4-bench.cjs')),
+    note: 'KAT 30/30 + tamper detection + 100-round roundtrip; benchmark 10B-10KB range',
+    summary: 'Chinese national standard block cipher + GCM mode. Pure JS, smoke 3/3 (100-round roundtrip, tamper, KAT 30/30). Benchmark enc=9K ops/s@10B, enc=59 ops/s@10KB.'
   };
   
   // ═══ HMAC-SM3 ═══
@@ -182,9 +219,10 @@ function main() {
     tvla: scoreTVLA(hmacTVLA, 'HMAC-SM3'),
     kat: fs.existsSync(path.join(ROOT, 'scripts', 'hmac-sm3-kat.cjs')),
     ci: { platforms: ['ubuntu'], nodeVersions: [22], jobs: [] },
-    smoke: false,
+    smoke: fs.existsSync(path.join(ROOT, 'scripts', 'sm3-smoke.cjs')),
     benchmark: false,
-    summary: 'HMAC over SM3. TVLA 8/8 ALL PASS. KAT verified via scripts/hmac-sm3-kat.cjs (GBT 32905-2016 vectors, 6 tests).'
+    note: 'smoke test included via sm3-smoke.cjs (HMAC-SM3 shares SM3 core)',
+    summary: 'HMAC over SM3. TVLA 8/8 ALL PASS. KAT verified via scripts/hmac-sm3-kat.cjs (GBT 32905-2016 vectors, 6 tests). SM3 smoke test covers core hash.'
   };
   
   // ═══ SLH-DSA ═══
@@ -192,10 +230,10 @@ function main() {
     tvla: null,
     kat: fs.existsSync(path.join(ROOT, 'fips205', 'test')),
     ci: { platforms: ['ubuntu', 'macos', 'windows'], nodeVersions: [18, 22], jobs: ['native-build'] },
-    smoke: false,
-    benchmark: false,
-    note: 'NIST reference C implementation; KAT vectors from fips205/',
-    summary: 'FIPS 205 stateless hash-based signature. NIST reference C implementation. WASM build validated in CI.'
+    smoke: fs.existsSync(path.join(ROOT, 'scripts', 'slh-dsa-smoke.mjs')),
+    benchmark: fs.existsSync(path.join(ROOT, 'scripts', 'slh-dsa-bench.mjs')),
+    note: 'Noble @noble/post-quantum slh-dsa.js; smoke + benchmark via scripts/slh-dsa-*.mjs',
+    summary: 'FIPS 205 stateless hash-based signature (Noble JS implementation). Smoke 5/5 (keygen/sign/verify/tamper/wrongKey), benchmark keygen=489ms sign=4199ms verify=4.2ms.'
   };
   
   // ═══ P-256 / ECDH ═══
@@ -337,12 +375,34 @@ function main() {
   }
   
   matrix.sort((a, b) => b.riskScore - a.riskScore);
+
+  // Curated values are applied after sorting on purpose: the published matrix
+  // was hand-edited in place, so its row order still follows the computed
+  // scores. Sorting by the curated numbers would reorder the table without
+  // meaning anything -- the artifact would churn for no reason.
+  const curated = loadCurated();
+  for (const entry of matrix) {
+    const override = curated[entry.module];
+    if (!override) continue;
+    const applied = [];
+    for (const [k, v] of Object.entries(override)) {
+      if (k === 'rationale') continue;
+      if (entry[k] !== v) applied.push(k + ' ' + JSON.stringify(entry[k]) + ' -> ' + JSON.stringify(v));
+      entry[k] = v;
+    }
+    if (applied.length) console.log('[curated] ' + entry.module + ': ' + applied.join(', '));
+  }
   
   // ─── Output ──────────────────────────────────────────────
   
+  // Deterministic by construction: --check is meaningless if the timestamp
+  // moves on every run, and the version should not silently downgrade.
+  const previous = loadJSON('tools/risk-coverage-matrix.json');
+  const generated = process.env.RISK_GENERATED_AT ||
+    (previous && previous.generated) || new Date().toISOString();
   const outputJSON = {
-    generated: new Date().toISOString(),
-    version: '1.1',
+    generated,
+    version: (previous && previous.version) || '1.1',
     scope: {
       included: ['ML-KEM-768', 'SM2', 'SM3', 'SM4-GCM', 'SLH-DSA', 'HMAC-SM3', 'P-256/ECDH', 'FPGA NTT'],
       excluded: ['VWZ (experimental)', 'LookingGlass (experimental)']
@@ -360,9 +420,22 @@ function main() {
   
   const jsonPath = path.join(ROOT, 'tools', 'risk-coverage-matrix.json');
   const reportPath = path.join(ROOT, 'tools', 'risk-assessment-report.md');
-  
-  fs.writeFileSync(jsonPath, JSON.stringify(outputJSON, null, 2), 'utf8');
-  console.log('[OK] ' + jsonPath);
+  const jsonText = JSON.stringify(outputJSON, null, 2) + '\n';
+  const check = process.argv.includes('--check');
+  const writes = [];
+  const emit = (p, text) => {
+    if (check) {
+      let onDisk = null;
+      try { onDisk = fs.readFileSync(p, 'utf8'); } catch (e) { onDisk = null; }
+      if (onDisk !== text) {
+        writes.push(p + (onDisk === null ? ' is missing' : ' differs (' + onDisk.length + ' B on disk, ' + text.length + ' B generated)'));
+      }
+    } else {
+      fs.writeFileSync(p, text, 'utf8');
+      console.log('[OK] ' + p);
+    }
+  };
+  emit(jsonPath, jsonText);
   
   // ═══ Markdown Report ═══
   const s = outputJSON.summary;
@@ -542,8 +615,7 @@ These timing side-channel findings are **acknowledged in project documentation**
 *Part of FIBEMATE v3.3-preview 8/31 open-source preparation*
 `;
 
-  fs.writeFileSync(reportPath, report, 'utf8');
-  console.log('[OK] ' + reportPath);
+  emit(reportPath, report);
   
   // Summary to console
   console.log('\n=== SCOREBOARD ===');
@@ -554,6 +626,20 @@ These timing side-channel findings are **acknowledged in project documentation**
     console.log(`[${r}] ${m.module.padEnd(14)} ${bar} ${m.coverageScore}%${known}`);
   });
   console.log(`\nAvg coverage: ${s.averageCoverage}%  |  High: ${s.highRisk}  Med: ${s.mediumRisk}  Low: ${s.lowRisk}`);
+
+  if (check) {
+    if (writes.length) {
+      console.error('\n[DRIFT] the artifacts on disk are not what this generator emits:');
+      writes.forEach(w => console.error('  - ' + w));
+      process.exit(1);
+    }
+    console.log('\n[CHECK OK] both artifacts match the generator byte for byte');
+  }
 }
 
-main();
+try {
+  main();
+} catch (e) {
+  console.error('[ERROR] ' + e.message);
+  process.exit(2);
+}

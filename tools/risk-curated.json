@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "about": "Overrides for values that the scoring code cannot derive. Every entry names the fields it replaces and the evidence behind them. Absent modules are computed, never overridden. See issue #1055.",
+  "modules": {
+    "SLH-DSA": {
+      "coverageScore": 65,
+      "riskLevel": "medium",
+      "riskScore": 20,
+      "rationale": "Replaces computed 60/medium/25. The published 65/20 was hand-set in ff496c95 (2026-08-01) when the Noble smoke and benchmark scripts landed; that commit edited tools/risk-coverage-matrix.json but not this generator, and neither revision of the generator (only 65056bac and 563b12fa, both v1.1, bands <40/+25 <70/+15 <90/+5) reproduces 65 or 20 from any data. 65/20 cannot be derived: 65% of a 10-point rubric needs a half point, the only half point is interop (0.5), and the published hasInterop is false. Kept as published so the risk rating does not silently change; needs an owner decision, not a re-derivation."
+    },
+    "SM3": {
+      "coverageScore": 65,
+      "riskLevel": "medium",
+      "riskScore": 15,
+      "rationale": "Replaces computed 60/medium/25. Published 65/15 was hand-set in ff496c95 alongside the new scripts/sm3-smoke.cjs and scripts/sm3-bench.cjs; the generator was not updated, and 65 is not reachable from the 10-point rubric without interop half-credit while the published hasInterop is false. Kept as published pending owner review."
+    },
+    "SM4-GCM": {
+      "coverageScore": 65,
+      "riskLevel": "medium",
+      "riskScore": 15,
+      "rationale": "Replaces computed 60/medium/25. Same provenance as SM3: hand-set in ff496c95 with scripts/sm4-smoke.cjs and scripts/sm4-bench.cjs, generator untouched, and 65 requires a half point that only interop supplies while the published hasInterop is false. Kept as published pending owner review."
+    },
+    "HMAC-SM3": {
+      "coverageScore": 60,
+      "riskLevel": "medium",
+      "riskScore": 20,
+      "rationale": "Replaces computed 70/low/10. The smoke flag is now detected from scripts/sm3-smoke.cjs (HMAC shares the SM3 core), which raises coverage to 70 and drops the rating to low; the published artifact says 60/medium and hasSmoke true. Keeping the published numbers means a shared-core smoke test is not counted as module coverage -- a judgement call, recorded here instead of silently changing a published rating."
+    }
+  }
+}
