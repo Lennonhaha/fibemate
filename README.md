@@ -221,7 +221,7 @@ It is worth being explicit about what is **not** in the table above, because a h
 |--------|--------|
 | **fml-dsa** (FIPS 204 / ML-DSA-44/65/87) | Phase 1 on the `@noble` backend, cross-Noble interop verified against an oracle, **unaudited and not on the production path**. Benchmarks: [bench/BENCHMARK-2026-07-31.md](packages/fml-dsa/bench/BENCHMARK-2026-07-31.md), p50 within 30% of `@noble/post-quantum`. ACVP coverage is keyGen 75/75 through the `@noble` backend (3 parameter sets, 25 each); sigGen and sigVer vectors are not in the tree, so nothing here claims signature-vector coverage. See [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md). |
 | **FPGA v5** — NTT pipeline + LFSR PRNG + fault protection | [43/43](scripts/fpga-l8l9-43-test.js) ✅ **behavioural model, not on-hardware** ([evidence](evidence/fpga-l8l9-43/2026-11-14.json)) · WNS=9.755ns（综合时序 MET @ 50 MHz；仓内六份 Vivado 报告为 8.136–9.795 ns，见 [测量登记](docs/MEASUREMENTS.md)）· ILA+L4 |
-| **L4 Formal Verification** — TLA+ state machine · Path C-2 (SM2+ML-KEM-768) · 7 invariants + 1 liveness property · 26,115 distinct states (133,891 generated, measured 2026-11-14) · TLC EXIT 0 ([evidence](evidence/tla-c2/2026-11-14.json)) · DigiCert TSR lg-069 | ✅ Engineering grade L4 — not a security certification |
+| **L4 Formal Verification** — TLA+ state machine · Path C-2 (SM2+ML-KEM-768) · 7 invariants + 1 liveness property · 26,115 distinct states (133,891 generated, measured 2026-11-14) · TLC EXIT 0 ([evidence](evidence/tla-c2/2026-11-14.json)) · TSR lg-069 覆盖的是 2026-07-14 版 C2.tla（sha256 8e1a6d40…），当前模型（e07cf5e3…）尚未单独存证 | ✅ Engineering grade L4 — not a security certification |
 
 ---
 
