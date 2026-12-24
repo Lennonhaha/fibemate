@@ -302,19 +302,21 @@ npm run test:seeded # 800/800 reproducibility</code></pre>
  </ul>
 
  <h3>9.8 SM2 TVLA 侧信道验证</h3>
- <p>SM2 标量乘法已实现 <strong>加法掩码（Additive Masking over Z_q）</strong>，并通过 TVLA 时序验证：</p>
+ <p>SM2 当前真源（<code>www/crypto/sm2-bigint-ec.js</code> v1.4）实现 <strong>Scalar Masking（k'=k+r·N，不取模）+ Projective Randomization + verify scalar blinding</strong>（非 Montgomery Ladder）。以下 TVLA 结果按实现版本与样本量分列：</p>
  <table class="threat-table">
  <thead>
  <tr><th>测试</th><th>样本</th><th>结果</th></tr>
  </thead>
  <tbody>
- <tr><td>SM2 TVLA (掩码版)</td><td>N=2,000 · 1-4 阶矩</td><td>10/10 全部通过 (|t| &lt; 4.5)</td></tr>
+ <tr><td>SM2 TVLA（v1.2 masked · 两层防护）</td><td>N=5,000 · 一阶</td><td>5/5 通过（verify |t|=1.19 · decrypt |t|=2.06；|t| &lt; 4.5）</td></tr>
+ <tr><td>高阶 TVLA（v1.3 Montgomery Ladder · 归档平行版）</td><td>N=5,000 / N=10,000 · 1–4 阶矩</td><td>各 20/20 通过（max |t|=1.2427 / 1.8151）</td></tr>
+ <tr><td>裸 BigInt+wNAF（无防护，负对照）</td><td>N=5,000 · 一阶</td><td>verify |t|=7.42 · decrypt |t|=3.80（未通过）</td></tr>
  <tr><td>Naive → Masked 泄露压缩</td><td>65.56 → 0.72</td><td>91× 压缩</td></tr>
  <tr><td>STM32 C 框架</td><td>Cortex-M4</td><td>编译自测通过</td></tr>
  </tbody>
  </table>
- <!-- [修改] 补充 SHA-256 基线：未掩码 SM2 实现在 N=2,000 下 TVLA 全部失败（|t| > 10），掩码后达标 -->
- <p style="font-size:0.85rem;color:#8b949e;">📌 SHA-256 基线对照：未掩码实现在 N=2,000 下 TVLA 全部失败（|t|&gt;10），加法掩码后降至 |t|&lt;4.5，达到 TVLA 通过阈值。</p>
+ <!-- [修改] 对齐 docs/SM2_TVLA_STATUS.md 与 evidence/tvla 报告：v1.2 masked N=5,000 一阶 5/5；v1.3 Ladder（归档平行版）高阶 N=5,000 / N=10,000 各 20/20；当前真源 v1.4 的 verify scalar blinding 修复后正式 JSON 待补（P2） -->
+ <p style="font-size:0.85rem;color:#8b949e;">📌 v1.4 的 verify scalar blinding 目前为「有修复前诊断 + 有修复代码/脚本存证 + 缺修复后正式 TVLA JSON 结果」状态（P2 待补）；详见 <code>docs/SM2_TVLA_STATUS.md</code> 与 <a href="/docs/sm2-tvla-analysis.html">SM2 TVLA 分析</a>。</p>
 
  <h3>9.9 HMAC-SM3 TVLA 验证</h3>
  <table class="threat-table">

@@ -18,12 +18,15 @@
 //   node scripts/check-nginx-drift.cjs --host fibemate
 //       Fetch every tracked production config over ssh and compare the code
 //       lines (comments and blank lines ignored). Covers:
-//         deploy/nginx/fibemate.net.conf  -> sites-enabled/fibemate.net
-//         deploy/nginx/fibemate.link.conf -> sites-enabled/fibemate.link
-//         deploy/nginx/nginx.conf         -> nginx.conf (stream SNI map)
+//         deploy/nginx/fibemate.net.conf            -> sites-enabled/fibemate.net
+//         deploy/nginx/fibemate.link.conf           -> sites-enabled/fibemate.link
+//         deploy/nginx/nginx.conf                   -> nginx.conf (stream SNI map)
+//         deploy/nginx/snippets/security-headers.conf -> snippets/security-headers.conf
 //       Exit 2 on drift in any file. The SNI map used to be invisible to this
 //       gate (#590), which is how www.fibemate.link stayed dead in production
-//       while the tracked copy already carried the route (#584).
+//       while the tracked copy already carried the route (#584). The security
+//       headers snippet is the effective HTML CSP and was likewise untracked
+//       until 2026-12-25, so removal of 'unsafe-eval' could not be gated.
 //
 // Exit codes: 0 same, 1 usage/io, 2 drift, 3 remote fetch failed.
 
@@ -41,7 +44,8 @@ const DEFAULT_REMOTE = '/etc/nginx/sites-enabled/fibemate.net';
 const TARGETS = [
   { local: path.join(__dirname, '..', 'deploy', 'nginx', 'fibemate.net.conf'), remote: '/etc/nginx/sites-enabled/fibemate.net' },
   { local: path.join(__dirname, '..', 'deploy', 'nginx', 'fibemate.link.conf'), remote: '/etc/nginx/sites-enabled/fibemate.link' },
-  { local: path.join(__dirname, '..', 'deploy', 'nginx', 'nginx.conf'), remote: '/etc/nginx/nginx.conf' }
+  { local: path.join(__dirname, '..', 'deploy', 'nginx', 'nginx.conf'), remote: '/etc/nginx/nginx.conf' },
+  { local: path.join(__dirname, '..', 'deploy', 'nginx', 'snippets', 'security-headers.conf'), remote: '/etc/nginx/snippets/security-headers.conf' }
 ];
 
 function parseArgs(argv) {
