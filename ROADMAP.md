@@ -40,7 +40,7 @@ FIBEMATE 是**中文 PQC 可执行教科书 · 国密 × PQC 混合验证平台*
 ### 必做 (Won't drop)
 
 - [ ] 第三方安全审计 (2027 Q2)
-- [ ] 物理 TVLA 硬件侧信道测试 (Q4 2026) — 截至 2026-12-20 仍在规划，距 Q4 窗口结束（12-31）剩 11 天
+- [ ] 物理 TVLA 硬件侧信道测试 (Q4 2026) — 截至 2026-12-24 仍在规划，距 Q4 窗口结束（12-31）剩 7 天
 - [ ] 持续 CI/CD 健康 (每周 Dependabot 审查)
 - [ ] TSR 证据链持续固化 (新提交/测试/文档)
 
@@ -49,7 +49,7 @@ FIBEMATE 是**中文 PQC 可执行教科书 · 国密 × PQC 混合验证平台*
 - [ ] Python / Rust 原生绑定 (2027 Q1)
 - [ ] KMS / 证书管理 / 吊销轮换模块
 - [ ] FALCON / 其他 PQC 标准支持
-- [ ] OpenSSF Silver → Gold 升级 (当前 Passing 100%, Silver in progress)
+- [ ] OpenSSF Silver → Gold 升级 (Silver 已获 2026-11-09, 44/44 MUST；当前目标 Gold)
 
 ### 明确不做 (Won't do)
 
@@ -82,7 +82,7 @@ Scope: the next twelve months, from November 2026.
 
 | Window | Milestone | Status |
 |:---|:---|:---|
-| 2026 Q4 | Physical side-channel audit (TVLA with ChipWhisperer hardware) | Planned — as of 2026-12-20, 11 days remain before the window closes (12-31) |
+| 2026 Q4 | Physical side-channel audit (TVLA with ChipWhisperer hardware) | Planned — as of 2026-12-24, 7 days remain before the window closes (12-31) |
 | 2027 Q1 | Cross-platform native bindings (Python / Rust) | Planned |
 | 2027 Q2 | Third-party security review | Planned |
 | 2027-2028 | Additional PQC standards support, community growth | Planned |

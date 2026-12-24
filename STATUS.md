@@ -1,6 +1,6 @@
 # FIBEMATE Project Status
 
-> Last updated: 2026-12-07 (previous: 2026-08-31)
+> Last updated: 2026-12-24 (previous: 2026-12-07)
 
 ## Overview
 
@@ -10,24 +10,24 @@ FIBEMATE is a post-quantum cryptography full-stack engineering demonstration and
 **Repository:** [github.com/Lennonhaha/fibemate](https://github.com/Lennonhaha/fibemate)
 **Current release:** v3.3.5 (tag `v3.3.5`, `CITATION.cff` 3.3.5)
 
-Version fields are aligned on 3.3.5 (`package.json`, `package-lock.json`, `VERSION.json`, SBOM and the site). The tag `v3.3.5` was cut before those fields were updated, so the tagged tree still says 3.3.4; the next deploy is what makes `/health` report 3.3.5.
+Version fields are aligned on 3.3.5 (`package.json`, `package-lock.json`, `VERSION.json`, SBOM and the site). The tag `v3.3.5` was cut before those fields were updated, so the tagged tree still says 3.3.4; `/health` reports 3.3.5 served from `ec693fc` (checked 2026-12-24).
 
 ## Verified state
 
-Measured 2026-12-07 against `main` at `74f94370`:
+Measured 2026-12-24 against `main` at `ec693fc8`:
 
 | Area | Value | How |
 |:---|:---|:---|
-| CI on `main` | 52/52 checks success | `commits/74f94370/check-runs` |
+| CI on `main` | 74 check runs: 72 success, 2 skipped, 0 failed | `commits/ec693fc8/check-runs` |
 | CodeQL | 0 open alerts | `code-scanning/alerts?state=open` |
 | Dependabot | 0 open alerts | `dependabot/alerts?state=open` |
-| Tracked `.tsr` files | 367 | `git ls-files "*.tsr"` |
-| Markdown under `docs/` | 278 | `git ls-files docs \| grep '\.md$'` |
-| Open issues | 26 | repository metadata |
+| Tracked `.tsr` files | 368 | `git ls-files "*.tsr"` |
+| Markdown under `docs/` | 289 | `git ls-files docs \| grep '\.md$'` |
+| Open issues | 43 | `gh issue list --state open` (`open_issues_count` 44 includes PR #969) |
 
 ## Side-channel evidence
 
-The only timing TVLA run retained in the repository is `evidence/tvla/tvla-mlkem-9ops-3pass-6fail.json`: N=5,000, 2026-06-25, **3 of 9 operations below |t| = 4.5**, highest |t| = 64.17 (`decompress`). It measures the **ML-KEM-768 time-domain JavaScript module that was retired in #367** (2026-10-28); it is not a measurement of the shipped native backend, and it is not a claim that the platform is side-channel resistant.
+`evidence/tvla/` retains 15 JSON reports (2026-05-30 to 2026-11-25; ML-KEM-768/1024, SM2, SM4 and the Wasm build). They measure reference implementations (JavaScript/Wasm), not the shipped native backend. The ML-KEM-768 9-operation run `evidence/tvla/tvla-mlkem-9ops-3pass-6fail.json` (N=5,000, 2026-06-25) reports **3 of 9 operations below |t| = 4.5**, highest |t| = 64.17 (`decompress`); it measures the **ML-KEM-768 time-domain JavaScript module that was retired in #367** (2026-10-28). None of these is a claim that the platform is side-channel resistant.
 
 `evidence/tvla/tvla-9of9-summary.md` is an earlier interpretive summary (2026-06-04, different run and different |t| values) whose title reads as "9 of 9 passed"; the file now carries a deprecation banner. See also `evidence/tvla/README-rename-20261116.md` for why the JSON was renamed away from `9of9`.
 
