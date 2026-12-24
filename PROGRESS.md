@@ -22,7 +22,7 @@
 | TLS 1.3 Hybrid | ✅ | Path C-2 E2E 5/5 / Path A oqs-provider 运行中 |
 | LookingGlass v1/v2 | ✅ | v1 归档（迁移至 experimental/vwz-lg 分支）/ v2 实验分支 |
 | VWZ 签名 | ✅ | Rust WASM 148/148 测试 / ePrint 退回（编辑退稿）/ 不重投 |
-| FPGA v5 | ✅ | NTT 流水线 WNS=9.755ns（综合口径）/ UART TX 物理验证通过 / RX 实现完成待实板验证 |
+| FPGA v5 | ✅ | NTT 流水线 WNS=9.755ns（综合口径，见 docs/MEASUREMENTS.md 登记行）/ UART TX 物理验证通过（CP2102/3.3V）/ RX 实现完成待实板验证 |
 | CI/CD | ✅ | 四灯全绿（CI + Repolinter + Scorecard + Native Addon Build） |
 | 社区文件 | ✅ | CODE_OF_CONDUCT / SECURITY / CONTRIBUTING / RELEASE_NOTES / CHANGELOG / GOVERNANCE / SUPPORT / CITATION.cff |
 | OpenSSF Best Practices | ✅ | 项目 #13695 Passing 级 / 徽章已悬挂 README / Roadmap 中英文已完成 |
