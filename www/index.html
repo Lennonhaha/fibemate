@@ -938,8 +938,8 @@
             <div class="hero-badge" style="margin-top:8px;background:rgba(0,212,170,0.06);border:1px solid rgba(0,212,170,0.22);">🔎 <strong>cbom-tools</strong> · 零依赖静态清点 + 脱敏自查报告（npm 发布，扫描期零网络）</div>
             <div style="margin-top:6px;font-size:0.7rem;color:#8b949e;">版本以 <code>/health</code> 的 <code>build.commit</code> 为准（徽标动态读取 <code>X-App-Version</code>，页面不写死 commit）</div>
 <div class="hero-badge" id="live-run-badge" style="margin-top:8px;display:none;background:rgba(0,229,195,0.06);border:1px solid rgba(0,229,195,0.22);">🛰 线上运行：<strong id="live-app-version"></strong>（读自 <code>/health</code> 的 <code>X-App-Version</code> 响应头）</div>
-            <div class="hero-badge" style="margin-top:8px;background:rgba(0,229,195,0.06);border:1px solid rgba(0,229,195,0.22);">🔬 引擎：<strong>libcrux</strong>（hax/F* 形式化验证，未验证的 <code>kyber</code> 变体未启用）· 互操作参照 <strong>@noble/post-quantum</strong></div>
-            <div class="hero-badge" style="margin-top:8px;background:rgba(126,231,135,0.06);border:1px solid rgba(126,231,135,0.22);">✅ <strong>182</strong> 项 Rust 测试全过（as-of 未记录，见最新 CI 报告），<strong>0</strong> 项 <code>#[ignore]</code> · ACVP（NIST 向量）：ML-KEM-768 由本仓 public entry point 执行 keyGen 25/25、encapsulation 25/25、decapsulation 10/10、密钥检查 20/20；三参数集合计 keyGen 75、encapDecap 75/30/60 · ML-DSA 由 fml-dsa 执行 keygen KAT，44/65/87 各 25 条共 75（ML-DSA-65 为 25/25）；ACVP sigGen/sigVer 向量未入库，现有 siggen 校验脚本以 noble 参考实现对拍，公共 API 覆盖见 #296（PR #969 draft）</div>
+            <div class="hero-badge" style="margin-top:8px;background:rgba(0,229,195,0.06);border:1px solid rgba(0,229,195,0.22);">🔬 引擎分表面：Web WASM = <strong>libcrux-ml-kem 0.0.10</strong>（<code>wasm/mlkem-fips203</code> → <code>www/crypto/wasm/mlkem-fips/mlkem_fips_bg.wasm</code> 139,929 B）· 桌面 fibemate-tauri 同 pin · Web JS = 本仓自研，互操作参照 <strong>@noble/post-quantum</strong></div>
+            <div class="hero-badge" style="margin-top:8px;background:rgba(126,231,135,0.06);border:1px solid rgba(126,231,135,0.22);">✅ Rust 测试套件 <strong>0</strong> 项 <code>#[ignore]</code>；计数与 as-of 以 <strong>fibemate-tauri</strong> 最新 CI 报告为准（本页不手写计数）· ACVP（NIST 向量）：ML-KEM-768 由本仓 public entry point 执行 keyGen 25/25、encapsulation 25/25、decapsulation 10/10、密钥检查 20/20；三参数集合计 keyGen 75、encapDecap 75/30/60 · ML-DSA 由 fml-dsa 执行 keygen KAT，44/65/87 各 25 条共 75（ML-DSA-65 为 25/25）；ACVP sigGen/sigVer 向量未入库，现有 siggen 校验脚本以 noble 参考实现对拍，公共 API 覆盖见 #296（PR #969 draft）</div>
             <div class="hero-buttons">
                 <a href="https://github.com/Lennonhaha/fibemate" class="btn-primary" target="_blank">🌍 GitHub 仓库</a>
                 <a href="https://github.com/Lennonhaha/fibemate" class="btn-github-mobile" target="_blank" style="display:none;">🌍 在 GitHub 上查看源码</a>
@@ -951,10 +951,10 @@
                 <summary style="cursor:pointer;color:#8b949e;font-size:0.85rem;list-style:none;">▸ 展开：算法栈与验证指标</summary>
                 <div style="margin-top:14px;">
                 <div class="hero-badge">
-                    🔒 Web <span id="web-app-version">v3.3.5</span> | ML-KEM-768 · SM2 · SLH-DSA · ML-DSA-44/65/87 (fml-dsa · 已发布 npm 0.1.0，带 Sigstore 证明 · 75 条 NIST ACVP KAT 逐字节通过) · OPK · FPGA v5 · ML-KEM-768 KAT 10,000 · SM2 11/11 (v1.3) + Mersenne 快速约减 1.8× · SLH-DSA WASM · OPK 预密钥协议
+                    🔒 Web <span id="web-app-version">v3.3.5</span> | ML-KEM-768 · SM2 · SLH-DSA · ML-DSA-44/65/87 (fml-dsa · 已发布 npm 0.1.1（2026-12-18），带 SLSA/Sigstore 证明 · 75 条 keyGen NIST ACVP KAT 逐字节通过（sigGen/sigVer 未入库）) · OPK · FPGA v5 · ML-KEM-768 KAT 10,000 · SM2 11/11 功能测试 (v1.3，产物待补) + Mersenne 快速约减 1.8× · SLH-DSA WASM · OPK 预密钥协议
                 </div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(0,229,195,0.06);">🏆 2026-06 历史读数：ML-KEM-768 KAT 10,000 轮一致性 + TVLA v2 Enhanced (N=10,000) 时序评估（当前分项见 Security Model：ML-KEM-768 3/9 PASS @ N=5,000）· <br><small style="color:#646c78;">C Native Addon (AVX2) 做了恒定时间实现尝试（未经独立 fuzzing / 侧信道审计，self-assessment）⚠ | 纯 JS 参考实现 时域泄漏评估见报告</small> · <a href="/crypto/test-ml-kem-kat.html" style="color:#00E5C3;text-decoration:underline;font-weight:600;">查看 KAT 10,000 轮验证报告 →</a></div>
-                <div class="hero-badge" style="margin-top:8px;background:rgba(255,165,0,0.06);border:1px solid rgba(255,165,0,0.15);">⚡ FPGA 合成通过 · ILA+L4 确认闭环 · UART 调试已打通 ✅ · Artix-7 35T 时序收敛 · <a href="/docs/fpga-report.html" style="color:#10b981;text-decoration:underline;font-weight:600;">查看硬件文档 ↓</a></div>
+                <div class="hero-badge" style="margin-top:8px;background:rgba(255,165,0,0.06);border:1px solid rgba(255,165,0,0.15);">⚡ FPGA 合成通过 · ILA+L4 确认闭环 · UART TX 外部验证通过（CP2102/3.3V）· RX 实板待验证 ⚠️ · Artix-7 35T 时序收敛 · <a href="/docs/fpga-report.html" style="color:#10b981;text-decoration:underline;font-weight:600;">查看硬件文档 ↓</a></div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(168,85,247,0.06);border:1px solid rgba(168,85,247,0.15);">🌀 离散挂谷集合 3D 可视化 · 维度 2–256 可调 · 与 LWE 安全性的几何直觉 · <a href="/docs/kakeya-visualizer.html" style="color:#a855f7;text-decoration:underline;font-weight:600;">打开交互演示 →</a></div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(0,229,195,0.06);border:1px solid rgba(0,229,195,0.15);">⚡ 2026-06-15 · SM2 全栈重构完成，与 sm-crypto 双向互操作验证通过，性能提升 7.3-8.6x（基线 sm-crypto；jsbn 基线全栈 keygen 5.52x / sign 6.19x） · <a href="/docs/sm2-optimization.html" style="color:#00E5C3;text-decoration:underline;font-weight:600;">详情 →</a></div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(0,210,100,0.08);border:2px solid rgba(0,210,100,0.3);">🛡️ SM2 TVLA · v1.2 masked N=5,000 一阶 5/5（verify |t|=1.19 · decrypt |t|=2.06）· v1.3 Ladder N=10,000 高阶 20/20（max |t|=1.8151 · 归档实现）· <a href="/docs/sm2-tvla-analysis.html" style="color:#00d4aa;text-decoration:underline;font-weight:600;">查看 TVLA 分析报告 →</a></div>
@@ -1029,7 +1029,7 @@
                     <div class="layer-number">2</div>
                     <div class="layer-title">后量子密钥交换</div>
                 </div>
-                <div class="layer-desc">ML‑KEM‑768<br>· JS 参考实现：按 FIPS 203 规范实现，纯 JavaScript，ACVP 样本向量 100/100 通过（500 条断言；样本集，非全量向量集） · 自跑 10,000 轮 roundtrip 一致性全通过（self-consistency） · 5.55ms/轮 (10,000 轮实测 ~55s)<br>· C Native addon（Node.js 原生模块）：AVX2 优化，keygen 48µs / encaps 51µs / decaps 105µs<br>⚡ WASM 模块（Rust/libcrux → wasm-bindgen，FIPS 203）：<strong>139,929 B raw / 33.4 KiB gzip</strong>（gzip -9，opt-level=s + lto + strip）<br>· TVLA N=10,000 通过（self-assessment，非独立侧信道审计）<br>· 存证全仓 368 份令牌（2026-12-20 重跑，commit 5f5353f；2026-11-25 为 365 份）：368 份的 <code>Status</code> 字段均为 Granted（文件内字段，非验签）；105 份内嵌签名证书（FreeTSA 87 / DigiCert 18），可用对应 TSA 根 + <code>openssl ts -verify</code> 离线校验，其余 263 份无内嵌证书、仅凭文件无法判定签发者；TSTInfo 带 TSA 名称字段的 201 份均指向 FreeTSA，167 份该字段缺省（openssl 渲染为 <code>TSA: unspecified</code>）（逐文件见 <a href="/docs/TIMESTAMP-ISSUERS.md" style="color:#58a6ff;">归属表</a>）<br>📦 双实现 + WASM 可选：覆盖浏览器、Node.js、高性能场景 · JS 18.3 KiB + WASM 136.6 KiB（gzip -9 分别 5.5 / 33.4 KiB，glue 另 7.8 KiB）<br>· <a href="/crypto/test-ml-kem-kat.html" style="color:#00d4aa;text-decoration:underline;">查看 KAT 报告</a></div>
+                <div class="layer-desc">ML‑KEM‑768<br>· JS 参考实现：按 FIPS 203 规范实现，纯 JavaScript，ACVP 样本向量 100/100 通过（500 条断言；样本集，非全量向量集） · 自跑 10,000 轮 roundtrip 一致性全通过（self-consistency） · 5.55ms/轮 (10,000 轮实测 ~55s)<br>· C Native addon（Node.js 原生模块）：AVX2 优化，keygen 48µs / encaps 51µs / decaps 105µs<br>⚡ WASM 模块（Rust <code>wasm/mlkem-fips203</code>，libcrux-ml-kem 0.0.10 → wasm-bindgen，FIPS 203）：<strong>139,929 B raw / 33.4 KiB gzip</strong>（gzip -9，opt-level=s + lto + strip）<br>· TVLA N=10,000 为 2026-06 历史读数（self-assessment，非独立侧信道审计；当前分项 3/9 @ N=5,000 见 Security Model）<br>· 存证全仓 368 份令牌（2026-12-20 重跑，commit 5f5353f；2026-11-25 为 365 份）：368 份的 <code>Status</code> 字段均为 Granted（文件内字段，非验签）；105 份内嵌签名证书（FreeTSA 87 / DigiCert 18），可用对应 TSA 根 + <code>openssl ts -verify</code> 离线校验，其余 263 份无内嵌证书、仅凭文件无法判定签发者；TSTInfo 带 TSA 名称字段的 201 份均指向 FreeTSA，167 份该字段缺省（openssl 渲染为 <code>TSA: unspecified</code>）（逐文件见 <a href="/docs/TIMESTAMP-ISSUERS.md" style="color:#58a6ff;">归属表</a>）<br>📦 双实现 + WASM 可选：覆盖浏览器、Node.js、高性能场景 · JS 18.3 KiB + WASM 136.6 KiB（gzip -9 分别 5.5 / 33.4 KiB，glue 另 7.8 KiB）<br>· <a href="/crypto/test-ml-kem-kat.html" style="color:#00d4aa;text-decoration:underline;">查看 KAT 报告</a></div>
             </div>
 
             <div class="layer-card">
@@ -1062,9 +1062,9 @@
                     <div class="layer-title">后量子数字签名</div>
                 </div>
                 <div class="layer-desc">
-                    SLH-DSA (FIPS 205) + <strong style="color:#7ee787;">fml-dsa (ML-DSA-44/65/87 · 纯 JS · npm 0.1.0 已发布)</strong><br>
-                    · fml-dsa：<strong style="color:#00d4aa;">已发布 npm 0.1.0</strong>（<a href="https://www.npmjs.com/package/fml-dsa" style="color:#00d4aa;text-decoration:underline;">npmjs.com/package/fml-dsa</a>），构建带 <strong>Sigstore provenance</strong>，来源可在 npm 页面直接核验<br>
-                    · FIPS 204 层（keygen / sign / verify / 编码）为本仓自研，<strong>75 条 NIST ACVP KAT 逐字节通过</strong>，与 @noble 的确定性签名逐字节一致；NTT 与采样原语来自 @noble/post-quantum<br>
+                    SLH-DSA (FIPS 205) + <strong style="color:#7ee787;">fml-dsa (ML-DSA-44/65/87 · 纯 JS · npm 0.1.1 已发布（2026-12-18）)</strong><br>
+                    · fml-dsa：<strong style="color:#00d4aa;">已发布 npm 0.1.1（2026-12-18）</strong>（<a href="https://www.npmjs.com/package/fml-dsa" style="color:#00d4aa;text-decoration:underline;">npmjs.com/package/fml-dsa</a>），构建带 <strong>Sigstore provenance</strong>，来源可在 npm 页面直接核验<br>
+                    · FIPS 204 层（keygen / sign / verify / 编码）为本仓自研，<strong>75 条 keyGen NIST ACVP KAT 逐字节通过（sigGen/sigVer 向量未入库）</strong>，与 @noble 的确定性签名逐字节一致；NTT 与采样原语来自 @noble/post-quantum<br>
                     · 一条命令自证：<code>node scripts/verify-all.cjs</code> 跑完 10 项检查（KAT / 对拍 / 非规范签名拒绝 / 输入校验 / 打包内容 / 冷安装往返），产出 <code>evidence-report.json</code>；已发布产物用 <code>scripts/verify-release.cjs</code> 对注册表版本核验 tarball sha512 与 SLSA 证明<br>
                     · <strong style="color:#f59e0b;">范围</strong>：参考实现，<strong>未审计、不在生产路径</strong>（见 <a href="https://github.com/Lennonhaha/fibemate/blob/main/packages/fml-dsa/src/core/README.md" style="color:#00d4aa;text-decoration:underline;">packages/fml-dsa/src/core/README.md</a>）<br>
                     · SLH-DSA (SPHINCS+)：FIPS 205 标准，WASM 加速 107KB raw / 51KB gzip<br>
@@ -1311,7 +1311,7 @@
                 <div class="feature-desc" style="line-height:1.7;">
                     SM2/SM3/SM4 国密算法技术验证与工程实现 · SM2 密钥协商 + SM4-αGCM 认证加密（当前 8-bit S-box 查表，非恒定时间；位切片为 P2 待办），ML-KEM-768 后量子增强。
                     <br><br>
-                    <strong style="color:#00d4aa;">&#x1F4CA; SM2 TVLA v1.3 Montgomery Ladder N=5,000 · 1-4 阶矩高阶验证 · Welch's t-test 阈值 4.5</strong>
+                    <strong style="color:#00d4aa;">&#x1F4CA; SM2 TVLA v1.2 masked N=5,000 一阶 5/5 · Welch's t-test 阈值 4.5（1-4 阶 20/20 属 v1.3 Ladder 归档 @ N=10,000）</strong>
                     <table style="width:100%;font-size:0.8rem;margin:0.5rem 0;border-collapse:collapse;">
                         <thead><tr style="background:rgba(255,255,255,0.04);"><th style="text-align:left;padding:3px 6px;">操作</th><th style="text-align:right;padding:3px 6px;">Masked |t|</th><th style="text-align:right;padding:3px 6px;">修复前 |t|</th><th style="text-align:center;padding:3px 6px;">结果</th></tr></thead>
                         <tbody>
@@ -1322,7 +1322,7 @@
                             <tr><td style="padding:2px 6px;">解密</td><td style="text-align:right;padding:2px 6px;color:#00d4aa;"><strong>2.06</strong></td><td style="text-align:right;padding:2px 6px;color:#f87171;"><strong>8.22 &#x274C;</strong></td><td style="text-align:center;padding:2px 6px;color:#00d4aa;">&#x2705; PASS</td></tr>
                         </tbody>
                     </table>
-                    <p style="font-size:0.7rem;margin-top:0.25rem;color:#8b949e;">&#x1F4CC; 三重防护: Scalar Masking + Projective Randomization + Montgomery Ladder<br>&#x1F517; v1.2 masked N=5,000 一阶 5/5（verify 1.19 · decrypt 2.06）· v1.3 Ladder N=10,000 高阶 20/20（max 1.8151，归档实现）· 恒时点乘<br>&#x1F4C5; 报告：tvla-sm2-masked-report.json / tvla-sm2-high-order-report.json</p>
+                    <p style="font-size:0.7rem;margin-top:0.25rem;color:#8b949e;">&#x1F4CC; 防护分版本: v1.2 Scalar Masking + Projective Randomization · v1.3 Ladder（归档）· v1.4 verify blinding（post-fix JSON 待补 P2）<br>&#x1F517; v1.2 masked N=5,000 一阶 5/5（verify 1.19 · decrypt 2.06）· v1.3 Ladder N=10,000 高阶 20/20（max 1.8151，归档实现）· 非恒时（JS BigInt 平台边界）<br>&#x1F4C5; 报告：tvla-sm2-masked-report.json / tvla-sm2-high-order-report.json</p>
                     非商密认证产品，仅供技术研究。
                 </div>
             </div>
@@ -1566,16 +1566,16 @@
 
         <!-- ═══════════ SM2 侧信道安全验证 ═══════════ -->
     <section class="security-verification sm2-tvla-section" style="padding:2rem 1rem;max-width:900px;margin:0 auto;">
-      <div class="section-badge" style="background:rgba(0,210,170,0.08);border:2px solid rgba(0,210,170,0.3);">&#x1F1E8;&#x1F1F3; 国密侧信道安全 v1.3</div>
-      <h2 style="font-size:1.5rem;">SM2 · TVLA N=5,000 全绿 <span style="background:rgba(0,210,170,0.12);border:2px solid rgba(0,210,170,0.35);border-radius:12px;padding:2px 12px;font-size:0.75rem;color:#00d4aa;vertical-align:middle;">5/5 + 20/20 ✓ 三重防护 · 1-4 阶</span></h2>
+      <div class="section-badge" style="background:rgba(0,210,170,0.08);border:2px solid rgba(0,210,170,0.3);">&#x1F1E8;&#x1F1F3; 国密侧信道安全（分版本读数）</div>
+      <h2 style="font-size:1.5rem;">SM2 · TVLA 分版本读数 <span style="background:rgba(0,210,170,0.12);border:2px solid rgba(0,210,170,0.35);border-radius:12px;padding:2px 12px;font-size:0.75rem;color:#00d4aa;vertical-align:middle;">v1.2 masked N=5,000 5/5 · v1.3 Ladder(归档) N=10,000 1-4 阶 20/20</span></h2>
       <p class="section-subtitle" style="max-width:700px;margin:0 auto 1.5rem;font-size:0.9rem;color:#8b949e;">
-        Scalar Masking + Projective Randomization + Montgomery Ladder · N=5,000 · |t|≤0.38 一阶全项通过 · 1-4 阶矩 20/20 全绿 · 恒定时间点乘 · FreeTSA 存证
+        v1.2 masked @ N=5,000 一阶 5/5（2026-06-18）· v1.3 Ladder 归档 @ N=10,000 1-4 阶 20/20（2026-06-20）· 非恒时（JS 平台边界）· FreeTSA 存证
       </p>
 
       <div class="verification-grid">
         <div class="verification-card">
           <div class="card-icon">&#x23F1;&#xFE0F;</div>
-          <h3>Montgomery Ladder v1.3 全绿 (N=5,000 · 1-4 阶)</h3>
+          <h3>v1.2 masked 一阶 5/5 (N=5,000 · 2026-06-18)</h3>
           <table style="width:100%;font-size:0.78rem;margin:0.5rem 0;border-collapse:collapse;">
             <tr style="color:#8b949e;"><th style="text-align:left;">操作</th><th style="text-align:right;">Masked |t|</th><th style="text-align:right;">修复前</th></tr>
             <tr><td>密钥生成</td><td style="text-align:right;color:#00d4aa;">0.01</td><td style="text-align:right;color:#646c78;">~1.4</td></tr>
@@ -1584,7 +1584,7 @@
             <tr><td>加密</td><td style="text-align:right;color:#00d4aa;">0.34</td><td style="text-align:right;color:#646c78;">~4</td></tr>
             <tr><td>解密</td><td style="text-align:right;color:#00d4aa;"><strong>2.06</strong></td><td style="text-align:right;color:#f87171;"><strong>8.22 &#x274C;</strong></td></tr>
           </table>
-          <p style="font-size:0.7rem;color:#00d4aa;margin:0.3rem 0 0;">✅ 5/5 一阶 + 20/20 高阶 PASS · N=5,000 · 528s (一阶) + 571.7s (高阶) · verify ↓92% · decrypt ↓92%</p>
+          <p style="font-size:0.7rem;color:#00d4aa;margin:0.3rem 0 0;">✅ v1.2 5/5 @ N=5,000（2026-06-18）· v1.3 归档 20/20 @ N=10,000（2026-06-20，489.7s）· verify ↓92% · decrypt ↓92%</p>
         </div>
 
         <div class="verification-card">
@@ -2703,8 +2703,8 @@
             FIBEMATE is an open-source project licensed under GPL-3.0. &nbsp;·&nbsp; Contact: <a href="mailto:research@fibemate.net" style="color:#00d4aa;">research@fibemate.net</a>
         </p>
         <p style="margin:8px 0;font-size:0.8rem;color:#94a3b8;line-height:1.6;">
-            最后更新：以仓库 CHANGELOG 为准 &nbsp;|&nbsp; 路径 A 编译链就绪 / 生产 nginx 未启用 · 路径 C-2 ✅ 验证通过 &nbsp;|&nbsp; FPGA v5 256/256 &nbsp;|&nbsp; LG v2.4.0 ❄️🔥 36 passed, 2 ignored（研究线功能测试，非生产路径，无安全保证） &nbsp;|&nbsp; SM2 11/11 (v1.3) &nbsp;|&nbsp; SLH-DSA WASM &nbsp;|&nbsp; ML-KEM-768 NTT 域 ✅ 独立实现 ✓ 200/200 · FIPS 203 参照 ✓ 10,000/10,000 &nbsp;|&nbsp; 全回归：所有套件通过（`node test/test-all.js`） ✅ &nbsp;|&nbsp; TSR 存证清单见 <code>docs/tsa/</code>（编号段 lg-001~lg-118，空号不复用；编号数 ≠ 文件数） ✓<br>
-            后量子密码参考实现：ML-KEM-768 (WASM + C Native) + SLH-DSA (FIPS 205) + <strong style="color:#7ee787;">fml-dsa (ML-DSA-44/65/87 纯 JS · FIPS 204 层本仓自研 · 已发布 npm 0.1.0 带 Sigstore 证明)</strong> + OpenSSL 3.x 编译链就绪 (路径 A：provider + systemd override 已备，生产 nginx 未启用) &nbsp;|&nbsp; SM2-SM4 Hybrid 混合加密 &nbsp;|&nbsp; 发布核验：<code>verify-all</code> 10 项一键自证 + <code>verify-release</code> 对注册表核验 &nbsp;|&nbsp; A2A 接口：v1.0
+            最后更新：以仓库 CHANGELOG 为准 &nbsp;|&nbsp; 路径 A 编译链就绪 / 生产 nginx 未启用 · 路径 C-2 ✅ 验证通过 &nbsp;|&nbsp; FPGA v5 43/43 行为级交叉验证（2026-11-14，非上板）+ bitstream 完整性链 &nbsp;|&nbsp; LG v2.4.0 ❄️🔥 36 passed, 2 ignored（当前研究线功能测试，非生产路径，无安全保证；run 产物待补） &nbsp;|&nbsp; SM2 11/11 功能测试 (v1.3，产物待补) &nbsp;|&nbsp; SLH-DSA WASM &nbsp;|&nbsp; ML-KEM-768 NTT 域 ✅ 独立实现 ✓ 200/200 · FIPS 203 参照 ✓ 10,000/10,000 &nbsp;|&nbsp; 全回归：所有套件通过（`node test/test-all.js`） ✅ &nbsp;|&nbsp; TSR 存证清单见 <code>docs/tsa/</code>（编号段 lg-001~lg-118，空号不复用；编号数 ≠ 文件数） ✓<br>
+            后量子密码参考实现：ML-KEM-768 (WASM + C Native) + SLH-DSA (FIPS 205) + <strong style="color:#7ee787;">fml-dsa (ML-DSA-44/65/87 纯 JS · FIPS 204 层本仓自研 · 已发布 npm 0.1.1（2026-12-18）带 SLSA/Sigstore 证明)</strong> + OpenSSL 3.x 编译链就绪 (路径 A：provider + systemd override 已备，生产 nginx 未启用) &nbsp;|&nbsp; SM2-SM4 Hybrid 混合加密 &nbsp;|&nbsp; 发布核验：<code>verify-all</code> 10 项一键自证 + <code>verify-release</code> 对注册表核验 &nbsp;|&nbsp; A2A 接口：v1.0
         </p>
         <div class="oss-statement" style="margin-top:12px;padding:12px 20px;background:rgba(0,212,170,0.04);border:1px solid rgba(0,212,170,0.15);border-radius:8px;display:inline-block;text-align:left;">
             <p style="margin:0 0 6px;font-size:0.85rem;color:#10b981;"><strong>🎉 已开源 (2026-08-31)</strong></p>
@@ -2735,7 +2735,7 @@
   <span style="color:#00d4aa;">max |t|=1.8151</span>
  </div>
  <div>
-  <span style="color:#00d4aa;">FreeTSA · 2026-07-08</span>&nbsp;<span style="color:#8b949e;">| FPGA v5 256/256 + LG v2.4.0 36 passed, 2 ignored + lg-001~lg-118</span>
+  <span style="color:#00d4aa;">FreeTSA · 2026-07-08</span>&nbsp;<span style="color:#8b949e;">| FPGA v5 43/43 行为级（2026-11-14）+ LG v2.4.0 36 passed, 2 ignored（run 产物待补）+ lg-001~lg-118</span>
   <a href="/docs/evidence/tvla_n10000.tsr" style="color:#8b949e;margin-left:6px;">⏱ N=10K TSR</a>
   <a href="/docs/evidence/tvla_n10000_report.sha256" style="color:#8b949e;margin-left:4px;">SHA256</a>
   <span style="color:#8b949e;margin-left:8px;">|</span>
@@ -2804,7 +2804,7 @@
         <div class="status-card">
           <span class="status-icon">&#x26A1;</span>
           <span class="status-name">FPGA 硬件加速</span>
-          <span class="status-badge active">&#x2705; 合成通过 · ILA+L4 确认闭环 · UART 调试已打通 ✅️</span>
+          <span class="status-badge active">&#x2705; 合成通过 · ILA+L4 确认闭环 · UART TX 外部验证通过（CP2102/3.3V）· RX 实板待验证 ⚠️</span>
         </div>
       </div>
     </section>
@@ -3073,7 +3073,7 @@
             <tr><td style="padding:1px 8px 1px 0; white-space:nowrap; width:200px;">kyber_nt_v3.js (740 lines)</td><td style="padding:1px 0; font-family:monospace; font-size:0.65rem;">ac92a76981e5119611abeda19f854ebc9a6c3c24412c4597acdd82ec24cb374e</td></tr>
         </table>
 
-<p style="margin: 0.5rem 0 0; font-size: 0.8rem; color: #646c78;">纯 JavaScript 参考实现 | 无第三方 PQC 库依赖 | NIST KAT 20/20 + KAT 10,000 浏览器端全量一致性 ✓ <span style="color:#00d4aa;font-size:0.7rem;">| TSA 令牌 2026-05-23 03:12 CST（签发者见归属表）</span></p>
+<p style="margin: 0.5rem 0 0; font-size: 0.8rem; color: #646c78;">纯 JavaScript 参考实现 | 无第三方 PQC 库依赖 | 历史读数（2026-05-23）：NIST KAT 20/20 + KAT 10,000 浏览器端一致性 ✓ <span style="color:#00d4aa;font-size:0.7rem;">| TSA 令牌 2026-05-23 03:12 CST（签发者见归属表）</span></p>
     </div>
 
 

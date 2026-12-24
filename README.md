@@ -28,7 +28,7 @@ Every number below can be re-measured with the command next to it. If it does no
 >
 > ⚠️ **安全声明 / Security Notice**
 >
-> - **工程验证组件**（ML-KEM-768、SLH-DSA、SM2/SM3/SM4）通过了功能验证与 KAT；软件 TVLA 为分项自测：ML-KEM-768 **3/9 PASS**（N=5,000，核心 keygen/encapsulate/decapsulate 通过；6 项非核心操作超 |t|<4.5 阈值，自评不可利用）、SM2 掩码版 5/5；SM3 的 TVLA 只覆盖 HMAC-SM3，SM4 目前只做 8-bit S-box 查表计时筛查（非恒定时间证明），二者均不主张 TVLA 通过；以上均为自测、**非独立侧信道审计**，且**尚未经过第三方安全审计**。
+> - **工程验证组件**（ML-KEM-768、SLH-DSA、SM2/SM3/SM4）通过了功能验证与 KAT；软件 TVLA 为分项自测：ML-KEM-768 **3/9 PASS**（N=5,000，as of 2026-06-25，evidence/tvla/tvla-mlkem-9ops-3pass-6fail.json；核心 keygen/encapsulate/decapsulate 通过；6 项非核心操作超 |t|<4.5 阈值，自评不可利用）、SM2 掩码版 5/5；SM3 的 TVLA 只覆盖 HMAC-SM3，SM4 目前只做 8-bit S-box 查表计时筛查（非恒定时间证明），二者均不主张 TVLA 通过；以上均为自测、**非独立侧信道审计**，且**尚未经过第三方安全审计**。
 > - **实验组件**（VWZ、LookingGlass）**不提供任何密码学安全保证**，默认关闭，需手动启用；源码已迁至 [experimental/vwz-lg](https://github.com/Lennonhaha/fibemate/tree/experimental/vwz-lg) 分支，main 只保留文档引用。
 > - 威胁模型与已知边界见 [SECURITY.md](SECURITY.md)、[Security Model](#security-model)、[Known Limitations](#known-limitations)。
 > - **FIBEMATE is an engineering demonstration platform, not a certified product.** Full assessment: [SECURITY.md](SECURITY.md).
@@ -97,7 +97,7 @@ Despite rapid progress in academic PQC research, the engineering-to-deployment p
    PQC hardware acceleration efforts typically focus on optimizing individual NTT modules on FPGAs, with implementations decoupled from upper-layer software applications and business logic. This prevents the construction of a complete chain from cryptographic operations to business-level end-to-end communication, and makes it difficult to evaluate system-level performance of hardware-software co-design.
 
 3. **Standards Fragmentation (International ↔ Regional)**
-   The vast majority of solutions independently support either NIST standards or China's SM national cryptographic suite. The industry **lacks an engineering reference implementation that fuses both**, particularly one that verifies hybrid key agreement protocols (e.g., application-layer SM2+ML-KEM-768), and cannot provide direct guidance for hybrid cryptographic architectures meeting domestic compliance requirements.
+   The vast majority of solutions independently support either NIST standards or China's SM national cryptographic suite. Few open projects publish a **re-runnable evidence chain that fuses both**; dual-stack implementations already exist (e.g. Tongsuo, OpenHiTLS). FIBEMATE's contribution is the verifiable evidence chain, particularly one that verifies hybrid key agreement protocols (e.g., application-layer SM2+ML-KEM-768) and offers direct guidance for hybrid cryptographic architectures meeting domestic compliance requirements.
 
 ### 3. Project Positioning: Closing the "Last Kilometer" of Engineering Verification
 
@@ -164,8 +164,8 @@ FIBEMATE brings together several engineering dimensions that are typically addre
 ┌───────────────────────────────────────────────────────────────────────────────────┐
 │ 4. FPGA NTT Accelerator (rtl/)                                                     │
 │    Hardware implementation of the NTT pipeline.                                    │
-│    Provides 9.755ns WNS, with fault protection and ILA integrity.                  │
-│    Reduces computational latency for lattice-based operations.                     │
+│    WNS 9.755ns (synthesis; no in-repo report matches - see docs/MEASUREMENTS.md).  │
+│    Fault protection + ILA integrity; 43/43 = behavioural model, not on-hardware.   │
 └────────────────────────────────────┬──────────────────────────────────────────────┘
                                      │
                                      ▼
@@ -208,8 +208,8 @@ These components form the **trusted security foundation** of FIBEMATE. All claim
 | Module | Description | Verification |
 |--------|-------------|-------------|
 | **ML-KEM-768** | C Native + WASM dual implementation, FIPS 203 compliant | 100-vector KAT (`packages/pqc-kem/test/kat/mlkem-768-KAT.rsp`) + 10,000-round round-trip (`scripts/kat-quick.js`) ✅ |
-| **SLH-DSA** | pqc_sphincsplus WASM (FIPS 205), signature 7,856B | WASM integration |
-| **SM2 ECDH** | BigInt scalar masking + projective randomization · **⚠️ JS BigInt not constant-time (platform limit)** | TVLA 5/5 PASS (statistical, N=5,000) · see [Security Model](#security-model) |
+| **SLH-DSA** | pqc_sphincsplus WASM (FIPS 205), signature 7,856B | WASM integration; **TVLA not performed** (docs/MEASUREMENTS.md) |
+| **SM2 ECDH** | BigInt scalar masking + projective randomization · **⚠️ JS BigInt not constant-time (platform limit)** | TVLA 5/5 PASS (v1.2 masked, statistical, N=5,000, as of 2026-06-18) · see [Security Model](#security-model) |
 | **SM4-αGCM** | α=7.5 authenticated encryption, auto-select M2C or SM4 | 10/10 PASS |
 | **SM3 Hash** | GB/T 32905 compliant | KAT PASS |
 | **Application-layer hybrid KEX** | Path C-2 (SM2+ML-KEM-768); not a TLS group | Path C-2 5/5 |
@@ -220,7 +220,7 @@ It is worth being explicit about what is **not** in the table above, because a h
 | Module | Status |
 |--------|--------|
 | **fml-dsa** (FIPS 204 / ML-DSA-44/65/87) | Phase 1 on the `@noble` backend, cross-Noble interop verified against an oracle, **unaudited and not on the production path**. Benchmarks: [bench/BENCHMARK-2026-07-31.md](packages/fml-dsa/bench/BENCHMARK-2026-07-31.md), p50 within 30% of `@noble/post-quantum`. ACVP coverage is keyGen 75/75 through the `@noble` backend (3 parameter sets, 25 each); sigGen and sigVer vectors are not in the tree, so nothing here claims signature-vector coverage. See [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md). |
-| **FPGA v5** — NTT pipeline + LFSR PRNG + fault protection | [43/43](scripts/fpga-l8l9-43-test.js) ✅ ([evidence](evidence/fpga-l8l9-43/2026-11-14.json)) · WNS=9.755ns（综合时序 MET @ 50 MHz；仓内六份 Vivado 报告为 8.136–9.795 ns，见 [测量登记](docs/MEASUREMENTS.md)）· ILA+L4 |
+| **FPGA v5** — NTT pipeline + LFSR PRNG + fault protection | [43/43](scripts/fpga-l8l9-43-test.js) ✅ **behavioural model, not on-hardware** ([evidence](evidence/fpga-l8l9-43/2026-11-14.json)) · WNS=9.755ns（综合时序 MET @ 50 MHz；仓内六份 Vivado 报告为 8.136–9.795 ns，见 [测量登记](docs/MEASUREMENTS.md)）· ILA+L4 |
 | **L4 Formal Verification** — TLA+ state machine · Path C-2 (SM2+ML-KEM-768) · 7 invariants + 1 liveness property · 26,115 distinct states (133,891 generated, measured 2026-11-14) · TLC EXIT 0 ([evidence](evidence/tla-c2/2026-11-14.json)) · DigiCert TSR lg-069 | ✅ Engineering grade L4 — not a security certification |
 
 ---
@@ -232,7 +232,7 @@ It is worth being explicit about what is **not** in the table above, because a h
 | Module | Description | Status |
 |--------|-------------|--------|
 | **VWZ Signature** | Vandermonde-Wronskian-Zariski tensor scheme (k=16, NIST-1 128-bit) | 148/148 ✅ (experimental/vwz-lg branch)<br>VMQ-SPARSE hardness assumption · No reduction to standard LWE · Pending peer review |
-| **LookingGlass v2** | Algebraic group representation binary obfuscation tool 🔬 | v2.1 WASM 77/77 · No security claims |
+| **LookingGlass v2** | Algebraic group representation binary obfuscation tool 🔬 | v2.1 WASM 77/77 (**historical**; current research line v2.4.0 per site footer) · No security claims |
 
 ---
 
@@ -241,10 +241,12 @@ It is worth being explicit about what is **not** in the table above, because a h
 | Level | Status | Detail |
 |-------|--------|--------|
 | Software TVLA | ⚠️ 3 of 9 PASS | core ops (keygen/encapsulate/decapsulate) PASS at N=5,000, threshold \|t\|<4.5; 6 non-core ops exceed it and are argued non-exploitable — [evidence](evidence/tvla/tvla-mlkem-9ops-3pass-6fail.json) |
-| SM2 BigInt Masking | ✅ Complete | N=10,000 PASS, \|t\|<2.06 |
-| FPGA ILA+L4 Timing | ✅ Complete | WNS=9.755ns（综合口径，非硅片实测） |
+| SM2 v1.2 masked TVLA | ✅ tested | 5/5 PASS, N=5,000, max \|t\|=2.06 (decrypt), as of 2026-06-18 (tvla-sm2-masked-report.json) |
+| SM2 v1.3 Ladder (**archived**) TVLA | ✅ tested | 20/20 PASS orders 1–4, N=10,000, max \|t\|=1.8151, as of 2026-06-20 (tvla-sm2-high-order-report.json, 489.7s) |
+| SM2 v1.4 (current source) | ⚠️ pending | verify-blinding post-fix JSON missing (P2, docs/SM2_TVLA_STATUS.md) |
+| FPGA ILA+L4 Timing | ✅ Complete | WNS=9.755ns（综合口径，非硅片实测；见 docs/MEASUREMENTS.md 登记行） |
 | Hardware ChipWhisperer | ⚠️ Pending | CH340G 5V level mismatch; pending CP2102/FT232 replacement |
-| Target Completion | Q4 2026 | — |
+| Target Completion | **no committed date** | blocked on level-shifter / capture-board replacement |
 
 ---
 
@@ -294,7 +296,7 @@ To ensure reproducibility, all performance data is captured under the following 
 | **Memory** | 4 GB RAM |
 | **Software** | Node.js v22.22.0 (Pure JavaScript, no native bindings for benchmarks) |
 | **WASM Build** | `wasm-opt -O4` (aggressive optimization) |
-| **FPGA** | Artix-7 XC7A200T-2, operating at 100 MHz |
+| **FPGA** | Artix-7 XC7A35T-2 FGG484 (shipped timing reports); sys_clk constrained **50 MHz** (period 20.000 ns, fpga/constraints/a7lite_35t.xdc); e.g. timing_v5_3_bpfix.rpt 2026-07-10, WNS 9.752 ns |
 | **Network** | Localhost loopback (to eliminate network latency variables) |
 | **Test Duration** | 10,000 operational rounds per benchmark, single-threaded |
 
@@ -312,7 +314,7 @@ All measurements on the above environment. Single-run average over 10,000 rounds
 | **ECDSA P-256** | Sign | **578/s** | 1.73 ms | Node.js native |
 | **SM2** | Sign | 205/s | 4.87 ms | BigInt ECC v1.3 |
 | **VWZ** (C) | Sign | ⚠️ Experimental | — | ⚠️ EPrint submission returned · Default‑Off |
-| **FPGA NTT v5** | 256 samples | — | — | WNS 9.755ns（综合） |
+| **FPGA NTT v5** | 256 **benchmark samples (not a test count)** | — | — | WNS 9.755ns（综合；见 docs/MEASUREMENTS.md 登记行） |
 
 ---
 
@@ -348,7 +350,7 @@ The C native addon provides high-performance ML-KEM-768 (keygen ~103 µs, vs. ~1
 It is automatically built when the prerequisite toolchain is available.
 
 The addon is verified in CI across Ubuntu 22.04 with Node 20 and 22, passing
-roundtrip, Self-KAT (100/100), and NIST KAT (100/100) checks. See
+roundtrip, Self-KAT (100/100), and the repo's 100-vector NIST-derived KAT sample (500 assertions; not full ACVP coverage) checks. See
 [`.github/workflows/native-build.yml`](.github/workflows/native-build.yml).
 
 ```bash
@@ -570,7 +572,7 @@ rop: ≈2^143.8, red: ≈2^143.8, δ: 1.003941, β: 406, d: 998, tag: usvp
 
 - **Security Audits:** This project has not undergone a formal, third-party security audit. It is an engineering demonstration.
 - **Cryptographic Reductions:** Research components (VWZ) are experimental and lack a formal reduction to standard lattice assumptions. Its Isabelle/HOL corpus currently contains **41 `sorry` placeholders** (4 in the obligation ledger, 37 scaffolding) and is built with `quick_and_dirty`, so it is **not a complete formal proof**.
-- **Physical Side-Channel:** Hardware TVLA (ChipWhisperer) is pending due to a level shifter issue (Q4 2026 target).
+- **Physical Side-Channel:** Hardware TVLA (ChipWhisperer) is pending due to a level shifter issue (no committed date; blocked on capture-board replacement).
 - **Hardware Provisioning:** The FPGA source is published in this repository: 26 Verilog modules under `fpga/rtl/` (23 of them the NTT pipeline under `fpga/rtl/ntt/`), plus 13 prebuilt bitstreams published as the [`fpga-bitstreams-v4` release asset](https://github.com/Lennonhaha/fibemate/releases/tag/fpga-bitstreams-v4) (not in the source tree; SHA-256 in `fpga/releases/README.md`). Nothing in it is held back: the whole design is buildable from source in the tree. What the RTL has **not** had is independent review: per `SECURITY.md` it is In Development, not Signoff, and the physical TVLA run is still pending, so it is published without a security claim attached to it. The same sources are also preserved as timestamped evidence in the TSR archive (`docs/tsa/2026-06-25/hardware/`, e.g. `ntt_core.v`, `ntt_core_pipe.v`). One exception, so this is not read as a blanket claim: the VWZ research-line BRAM solver RTL is a separate artifact and remains withheld pending an internal readiness assessment (see `SECURITY.md`).
 
 ### Future Roadmap
@@ -578,7 +580,7 @@ rop: ≈2^143.8, red: ≈2^143.8, δ: 1.003941, β: 406, d: 998, tag: usvp
 | Timeline | Milestone | Status |
 | :--- | :--- | :--- |
 | **Q3 2026** | **Public Launch & Outreach** — 8/31 open-source launch, extensive documentation, community engagement | 🟢 In Progress |
-| **Q4 2026** | **Hardware Security Audit** — Complete physical TVLA evaluation of FPGA implementation | ⏳ Planned |
+| **TBD (blocked)** | **Hardware Security Audit** — Complete physical TVLA evaluation of FPGA implementation | ⏳ Planned |
 | **Q1 2027** | **Cross-Platform Expansion** — Expand native bindings to Python/Rust for broader accessibility | 📋 Planned |
 | **Q2 2027** | **Formal Security Audit** — Engage a third-party firm for comprehensive cryptographic audit | 📋 Planned |
 | **2027-2028** | **Community Growth** — Build developer community, support additional PQC standards (e.g., FALCON) | 📋 Planned |
