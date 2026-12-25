@@ -3,6 +3,9 @@
 # FIBEMATE daily backup — runs at 03:00 via cron
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SAFE_DESTRUCTIVE="$SCRIPT_DIR/safe-destructive.cjs"
+TRASH_DIR="/opt/backups/code/.trash"
 SRC="${SRC:-/opt/fibemate/current}"
 DST="/opt/backups/code/fibemate-full_$(date +%Y%m%d_030001).tar.gz"
 LOG="/var/log/fibemate/backup.log"
@@ -31,7 +34,11 @@ SHA=$(sha256sum "$DST" | awk '{print $1}')
 
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Done: $DST ($SIZE) SHA256=$SHA" >> "$LOG"
 
-# Keep only last 30 days
-find /opt/backups/code/ -name 'fibemate-full_*.tar.gz' -mtime +30 -delete 2>/dev/null || true
+# Keep only last 30 days; old archives move to the trash through the wrapper.
+while IFS= read -r old; do
+  [ -n "$old" ] || continue
+  node "$SAFE_DESTRUCTIVE" --apply --trash-dir "$TRASH_DIR" "$old" >/dev/null \
+    || echo "[$(date '+%Y-%m-%d %H:%M:%S')] WARN cleanup refused: $old" >> "$LOG"
+done < <(find /opt/backups/code/ -name 'fibemate-full_*.tar.gz' -mtime +30 2>/dev/null)
 
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Cleanup complete." >> "$LOG"

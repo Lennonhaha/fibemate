@@ -89,6 +89,6 @@ line, so they cannot leak into a process list.
 
 **Current state (2026-12-21):** those three values are not in the file yet, so
 `--notify` prints `mail channel not configured ... missing SMTP_USER SMTP_PASS
-ALERT_EMAIL_TO` and exits 3. That is the honest state — an alert channel that is
-known to be down must not look green. The 30-day window for `fibemate.net` opens
+ALERT_EMAIL_TO`, writes a logger ALERT and exits 1. That is the honest state — an
+alert channel that is known to be down must not look green. The 30-day window for `fibemate.net` opens
 on 2027-01-14, so the values need to be in place before then.

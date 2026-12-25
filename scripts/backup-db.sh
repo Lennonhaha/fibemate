@@ -21,9 +21,14 @@
 # directories are rotated here; rejected-* is never removed.
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=scripts/lib/alert-channel.sh
+. "$SCRIPT_DIR/lib/alert-channel.sh"
+
 DB="${DB:-/opt/fibemate/shared/data/fibemate.db}"
 DIR="${DIR:-/opt/backups/db}"
 LOG="${LOG:-/var/log/fibemate-backup-db.log}"
+ENV_FILE="${ENV_FILE:-/opt/fibemate/shared/.env}"
 KEEP="${KEEP:-72}"                      # 72 hourly snapshots = 3 days
 KEEP_DAILY="${KEEP_DAILY:-21}"          # one promoted copy per UTC day
 KEEP_WEEKLY="${KEEP_WEEKLY:-12}"        # one promoted copy per ISO week
@@ -38,15 +43,44 @@ OUT="$DIR/fibemate-$STAMP.db.gz"
 DAILY_DIR="$DIR/daily"
 WEEKLY_DIR="$DIR/weekly"
 TMP=""
+ALERTING=0
 
-log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG"; }
+log() {
+  mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
+  printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG" 2>/dev/null || true
+}
+
+notify_failure() {
+  local why="$1"
+  alert_log fibemate-backup-db "ALERT $why"
+  local body="backup-db.sh failed at $(date -u +%Y-%m-%dT%H:%M:%SZ)
+reason: $why
+database: $DB
+log: $LOG"
+  if alert_mail_send "FIBEMATE backup FAILED: $why" "$body" >/dev/null 2>>"$LOG"; then
+    log "ALERT mail sent: $why"
+  else
+    log "ALERT mail channel failed: $why"
+    alert_log fibemate-backup-db "ALERT mail channel failed: $why"
+  fi
+}
 
 fail() {
+  ALERTING=1
   log "ALERT $*"
-  logger -t fibemate-backup-db "ALERT $*" 2>/dev/null || true
+  notify_failure "$*"
   [ -n "$TMP" ] && rm -f "$TMP" "$OUT.part" 2>/dev/null || true
   exit 1
 }
+
+on_unexpected() {
+  local rc=$?
+  if [ "$ALERTING" = 1 ]; then
+    exit "$rc"
+  fi
+  fail "unexpected failure at line $1 (exit $rc)"
+}
+trap 'on_unexpected $LINENO' ERR
 
 # The default DIR is the directory that holds production evidence. Paths are
 # normalised before comparing, so "$DIR/", "$DIR/.", "$DIR/../db" and a symlink
@@ -110,8 +144,9 @@ reject() {
   local why="$1" dest="$DIR/rejected-$STAMP.db"
   if mv "$TMP" "$dest" 2>/dev/null; then
     TMP=""
+    ALERTING=1
     log "ALERT $why (snapshot kept at $dest)"
-    logger -t fibemate-backup-db "ALERT $why" 2>/dev/null || true
+    notify_failure "$why"
     exit 1
   fi
   fail "$why"

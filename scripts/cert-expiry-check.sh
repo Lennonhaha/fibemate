@@ -9,9 +9,10 @@
 # not tell anyone when a renewal fails; the site just starts serving an expired
 # certificate one morning.
 #
-# Exit codes: 0 = everything fine, 1 = at least one cert inside the warning
-# window, 2 = at least one cert inside the hard window (or unreadable),
-# 3 = the notification channel itself failed.
+# Exit codes: 0 = everything fine, 1 = any cert-expiry failure (at least one
+# cert inside the warning or hard window, unreadable/no certificates, or the
+# notification channel itself failed). Every failure is written through logger
+# and, with --notify, mailed to ALERT_EMAIL_TO.
 #
 # Usage:
 #   check-cert-expiry.sh [--warn-days 30] [--hard-days 7] [--notify] [--test-notify]
@@ -32,21 +33,25 @@
 #   SMTP_USER        the mailbox that authenticates and appears in From
 #   SMTP_PASS        its SMTP authorisation code (not the account password)
 #   ALERT_EMAIL_TO   one address, or several separated by commas
-# When one of the three required values is missing the script exits 3 and names
-# it; it never silently skips an alert.
+# When one of the three required values is missing the script exits 1, writes a
+# logger ALERT and names it; it never silently skips an alert.
 # MAIL_DRY_RUN=1 prints the message and exits 0 without opening a connection, so
 # the wording can be tested without credentials.
 
 set -u
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=scripts/lib/alert-channel.sh
+. "$SCRIPT_DIR/lib/alert-channel.sh"
 
 WARN_DAYS=30
 HARD_DAYS=7
 NOTIFY=0
 TEST_NOTIFY=0
 STATE_REPEAT_DAYS=3
-LIVE_DIR="/etc/letsencrypt/live"
+LIVE_DIR="${LIVE_DIR:-/etc/letsencrypt/live}"
 ENV_FILE="${ENV_FILE:-/opt/fibemate/shared/.env}"
-STATE_DIR="/var/lib/fibemate"
+STATE_DIR="${STATE_DIR:-/var/lib/fibemate}"
 STATE_FILE="$STATE_DIR/cert-expiry.state"
 
 while [ $# -gt 0 ]; do
@@ -60,88 +65,24 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-mail_send() {
-    subject=$1
-    body=$2
-    if [ ! -f "$ENV_FILE" ]; then
-        echo "no env file at $ENV_FILE" >&2
-        return 1
-    fi
-    # shellcheck disable=SC1090
-    . "$ENV_FILE" >/dev/null 2>&1 || true
-    SMTP_HOST="${SMTP_HOST:-smtp.qq.com}"
-    SMTP_PORT="${SMTP_PORT:-465}"
-    missing=""
-    [ -n "${SMTP_USER:-}" ] || missing="$missing SMTP_USER"
-    [ -n "${SMTP_PASS:-}" ] || missing="$missing SMTP_PASS"
-    [ -n "${ALERT_EMAIL_TO:-}" ] || missing="$missing ALERT_EMAIL_TO"
-    if [ -n "$missing" ]; then
-        echo "mail channel not configured in $ENV_FILE:$missing" >&2
-        return 1
-    fi
-    if ! command -v python3 >/dev/null 2>&1; then
-        echo "python3 is required to speak SMTP; not found" >&2
-        return 1
-    fi
-    if [ "${MAIL_DRY_RUN:-0}" = "1" ]; then
-        printf 'dry run: would mail %s via %s:%s\nsubject: %s\n---\n%s\n' \
-            "$ALERT_EMAIL_TO" "$SMTP_HOST" "$SMTP_PORT" "$subject" "$body"
-        return 0
-    fi
-    export FIBE_SUBJECT="$subject" FIBE_BODY="$body"
-    # the python child reads these from the environment, so they must be exported
-    export SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS ALERT_EMAIL_TO
-    python3 - <<'PY'
-import os
-import smtplib
-import ssl
-import sys
-from email.message import EmailMessage
-
-host = os.environ.get("SMTP_HOST", "smtp.qq.com")
-port = int(os.environ.get("SMTP_PORT", "465"))
-user = os.environ["SMTP_USER"]
-password = os.environ["SMTP_PASS"]
-to = [a.strip() for a in os.environ["ALERT_EMAIL_TO"].split(",") if a.strip()]
-
-msg = EmailMessage()
-msg["From"] = user
-msg["To"] = ", ".join(to)
-msg["Subject"] = os.environ["FIBE_SUBJECT"]
-msg.set_content(os.environ["FIBE_BODY"])
-
-try:
-    if port == 465:
-        client = smtplib.SMTP_SSL(host, port, timeout=20, context=ssl.create_default_context())
-    else:
-        client = smtplib.SMTP(host, port, timeout=20)
-        client.starttls(context=ssl.create_default_context())
-    with client:
-        client.login(user, password)
-        refused = client.send_message(msg)
-except Exception as exc:  # noqa: BLE001 - any failure means the channel is down
-    print("mail failed: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
-    sys.exit(1)
-
-if refused:
-    print("mail partially refused: %s" % ", ".join(refused), file=sys.stderr)
-    sys.exit(1)
-print("mail sent to %d recipient(s)" % len(to))
-PY
-}
+log() { alert_log fibemate-cert-expiry "$*"; }
+mail_send() { alert_mail_send "$@"; }
 
 if [ "$TEST_NOTIFY" = "1" ]; then
     if mail_send "FIBEMATE cert-expiry check: test message at $(date '+%Y-%m-%d %H:%M:%S %Z')" "If you can read this, the alert channel works."; then
+        log "test notify: delivered"
         echo "test notify: delivered"
         exit 0
     fi
+    log "ALERT test notify FAILED"
     echo "test notify: FAILED" >&2
-    exit 3
+    exit 1
 fi
 
 if [ ! -d "$LIVE_DIR" ]; then
-    echo "no $LIVE_DIR on this host; nothing to check" >&2
-    exit 0
+    log "ALERT no $LIVE_DIR on this host; cannot check certificates"
+    echo "no $LIVE_DIR on this host; cannot check certificates" >&2
+    exit 1
 fi
 
 now=$(date +%s)
@@ -179,12 +120,14 @@ for dir in "$LIVE_DIR"/*/; do
 done
 
 if [ -z "$lines" ]; then
+    log "ALERT no certificates found under $LIVE_DIR"
     echo "no certificates found under $LIVE_DIR" >&2
-    exit 2
+    exit 1
 fi
 
 printf '%s' "$lines"
 echo "worst=$worst worst_days=$worst_days warn=$WARN_DAYS hard=$HARD_DAYS"
+[ "$worst" -gt 0 ] && log "ALERT certificate expiry state worst=$worst worst_days=$worst_days"
 
 if [ "$NOTIFY" = "1" ] && [ "$worst" -gt 0 ]; then
     mkdir -p "$STATE_DIR" 2>/dev/null || true
@@ -204,12 +147,14 @@ This message repeats every ${STATE_REPEAT_DAYS} days while the state is not ok."
             echo "$worst $now" > "$STATE_FILE" 2>/dev/null || true
             echo "notified"
         else
+            log "ALERT notify FAILED: certificate expiry state worst=$worst worst_days=$worst_days"
             echo "notify FAILED" >&2
-            exit 3
+            exit 1
         fi
     else
         echo "not notified (same state, last sent ${age_days}d ago)"
     fi
 fi
 
-exit "$worst"
+[ "$worst" -gt 0 ] && exit 1
+exit 0
