@@ -48,8 +48,8 @@
       "path": "scripts/deploy-release.sh",
       "sha256": [
         "95d0c3d88a203aedc6acfc7c0cb6ed63914b84409e40af02af4f3a96aa8f0a78",
-        "e59375fc04f7fa0ad4c3645be49b51c5a172484dfd64bfa02d1e023ab6ce032c",
-        "b8bebecd071d2f418da784365efd93c2b2941cd4c29d45c866049369022e5b83"
+        "b95c5179603f6d52e4349633915e1605a4a6046bb74fe0bf64db25c423c8f9a3",
+        "2b311f2480bcc17703e4e99d351d92293d6bc1fe79f3b1b07db329425b6454b7"
       ],
       "reason": "removes only temporary release staging directories and the encrypted-file list; hashes are the PR-A, PR-B-only and merged reviewed variants"
     },

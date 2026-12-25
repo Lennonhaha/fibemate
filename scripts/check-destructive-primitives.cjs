@@ -12,7 +12,74 @@ const RESULT_SCHEMA = 'fibemate.destructive-primitives-gate/v1';
 const DEFAULT_ALLOWLIST = path.join(__dirname, 'destructive-primitives-allowlist.json');
 const TEST_SHELL = /^scripts\/test-[^/]+\.sh$/;
 const PREFIX = /^(?:then|do|else|elif|!|time|sudo|env|command|nohup|builtin|exec|xargs)(?:\s+|$)/;
-const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=(?:"(?:\\.|[^"])*"|'[^']*'|[^\s]+)\s+/;
+
+function matchAssignment(s) {
+  let i = 0;
+  if (!/[A-Za-z_]/.test(s[i] || '')) return 0;
+  i += 1;
+  while (i < s.length && /[A-Za-z0-9_]/.test(s[i])) i += 1;
+  if (s[i] !== '=') return 0;
+  i += 1;
+  const quote = s[i];
+  if (quote === "'" || quote === '"') {
+    i += 1;
+    if (quote === "'") {
+      const end = s.indexOf("'", i);
+      if (end === -1) return 0;
+      i = end + 1;
+    } else {
+      let closed = false;
+      while (i < s.length) {
+        if (s[i] === '\\' && i + 1 < s.length) { i += 2; continue; }
+        if (s[i] === '"') { i += 1; closed = true; break; }
+        i += 1;
+      }
+      if (!closed) return 0;
+    }
+    if (!/\s/.test(s[i] || '')) return 0;
+    while (i < s.length && /\s/.test(s[i])) i += 1;
+    return i;
+  }
+  const start = i;
+  while (i < s.length && !/\s/.test(s[i])) i += 1;
+  if (i === start || i >= s.length) return 0;
+  while (i < s.length && /\s/.test(s[i])) i += 1;
+  return i;
+}
+
+function extractQuoted(text) {
+  const out = [];
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch !== "'" && ch !== '"') continue;
+    if (ch === "'") {
+      const end = text.indexOf("'", i + 1);
+      if (end === -1) break;
+      out.push(text.slice(i + 1, end));
+      i = end;
+      continue;
+    }
+    let j = i + 1;
+    let value = '';
+    while (j < text.length) {
+      if (text[j] === '\\' && j + 1 < text.length) {
+        value += text[j] + text[j + 1];
+        j += 2;
+        continue;
+      }
+      if (text[j] === '"') break;
+      value += text[j];
+      j += 1;
+    }
+    if (j < text.length && text[j] === '"') {
+      out.push(value);
+      i = j;
+    } else {
+      break;
+    }
+  }
+  return out;
+}
 
 function usage() {
   return (
@@ -98,9 +165,9 @@ function stripCommentAndSplit(line) {
 function stripPrefixes(segment) {
   let s = segment.trim();
   for (;;) {
-    const a = s.match(ASSIGN);
-    if (a) {
-      s = s.slice(a[0].length).trim();
+    const n = matchAssignment(s);
+    if (n) {
+      s = s.slice(n).trim();
       continue;
     }
     const p = s.match(PREFIX);
@@ -140,10 +207,8 @@ function scanTextForCommands(text, lineNo, findings, depth) {
     if (hit) findings.push({ line: lineNo, kind: hit.kind, command: hit.command });
     const token = path.posix.basename(firstToken(segment));
     if (token === 'trap' || token === 'eval') {
-      const quoted = /'([^']*)'|"((?:\\.|[^"])*)"/g;
-      let q;
-      while ((q = quoted.exec(segment)) !== null) {
-        scanTextForCommands(q[1] || q[2] || '', lineNo, findings, depth + 1);
+      for (const quoted of extractQuoted(segment)) {
+        scanTextForCommands(quoted, lineNo, findings, depth + 1);
       }
     }
     let m;
