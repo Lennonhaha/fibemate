@@ -510,7 +510,20 @@ fi
 # [6/6] Black-box delivery gate. This is the step that turns "I ran the script" into
 # "the site actually serves what the repo says it should".
 echo "[6/6] verifying delivery against $BASE_URL..."
-if ! node "$REPO_DIR/scripts/check-live.cjs" --repo "$REPO_DIR" --base "$BASE_URL"; then
+set +e
+LIVE_OUT="$(node "$REPO_DIR/scripts/check-live.cjs" --repo "$REPO_DIR" --ref "$NEW_HEAD" --base "$BASE_URL" 2>&1)"
+LIVE_RC=$?
+set -e
+if [ "$LIVE_RC" -eq 2 ]; then
+  printf '%s\n' "$LIVE_OUT" >&2
+  echo "" >&2
+  echo "UNKNOWN: check-live could not obtain delivery evidence (exit 2)." >&2
+  echo "      Deployed commit $NEW_HEAD is NOT verified PASS; this is a channel/evidence" >&2
+  echo "      failure (network, DNS, TLS or probe), not proof that the live bytes differ." >&2
+  echo "      Not rolled back automatically." >&2
+  exit 2
+elif [ "$LIVE_RC" -ne 0 ]; then
+  printf '%s\n' "$LIVE_OUT" >&2
   echo "" >&2
   echo "FAIL: deploy finished but the live site does not match the repo." >&2
   echo "      Deployed commit $NEW_HEAD is NOT verified. Treat this deploy as failed." >&2

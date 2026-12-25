@@ -210,6 +210,9 @@ try { code = Number(fs.readFileSync(process.env.LIVE_STUB_RC_FILE, "utf8").trim(
 if (code === 0) {
   console.log("[PASS] live:tree commit sandbox packages/ stub (1 files)");
   console.log("DEPLOY VERIFY: PASS (1 checks, 1 ms)");
+} else if (code === 2) {
+  console.log("[UNKNOWN] live:network: probe could not reach the site");
+  console.log("DEPLOY VERIFY: UNKNOWN (1 checks, 1 ms)");
 } else {
   console.log("[FAIL] live:manifest: byte mismatch: live deadbeef (1 B) vs committed cafe (2 B)");
   console.log("DEPLOY VERIFY: FAIL (1 checks, 1 ms)");
@@ -261,6 +264,21 @@ printf '      rc=%s current=%s (expected %s, not rolled back)\n' "$rc" "$current
   && grep -q "not rolling back automatically" "$SANDBOX/deploy.log" \
   && grep -q "rollback-release.sh --to" "$SANDBOX/deploy.log"
 check "live-acceptance failure exits non-zero and does not roll back" "$?"
+
+# ---------------------------------------------------------------- case 3d
+# exit 2 is UNKNOWN (network/probe/channel failure), not a code mismatch. It must
+# exit 2, stay not-PASS, leave the tree current and not print byte-mismatch wording.
+printf '2' > "$LIVE_STUB_RC_FILE"
+deploy --sha "$C"
+rc=$?
+printf '0' > "$LIVE_STUB_RC_FILE"
+current_after="$(readlink -f "$SANDBOX/fibemate/current")"
+printf '      rc=%s current=%s (expected 2, not rolled back)\n' "$rc" "$current_after"
+[ "$rc" -eq 2 ] && [ "$current_after" = "$SANDBOX/fibemate/releases/$C" ] \
+  && grep -q "UNKNOWN: check-live could not obtain delivery evidence" "$SANDBOX/deploy.log" \
+  && grep -q "channel/evidence failure" "$SANDBOX/deploy.log" \
+  && ! grep -qi "byte mismatch" "$SANDBOX/deploy.log"
+check "live-check UNKNOWN (exit 2) is not PASS and does not roll back" "$?"
 
 # ---------------------------------------------------------------- case 3c
 # A gate pointed at a script that does not exist must refuse to deploy at all.

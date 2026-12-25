@@ -79,22 +79,18 @@ jobs:
       # nginx-drift-live is a required check. Until 2026-12-23 a missing
       # vars.NGINX_HOST only printed a notice, so the required check passed without
       # comparing anything: the shape that reads as green while nothing ran. A gate
-      # that cannot run is not a pass. vars.NGINX_HOST is set (fibemate.net,
-      # 2026-10-22), so this fails only when the configuration is actually gone.
-      - name: Fail when the live comparison is not configured
-        if: env.NGINX_HOST == ''
-        run: |
-          echo "::error::vars.NGINX_HOST is not set. nginx-drift-live cannot compare anything."
-          echo "This check is required; passing it without a host would be a false green."
-          exit 1
+      # that cannot run is not a pass; missing/empty configuration is UNKNOWN (exit 2).
+      - name: Required variable vars.NGINX_HOST must be explicit
+        env:
+          GATE_VALUE: ${{ vars.NGINX_HOST }}
+        run: node scripts/assert-gate-var.cjs --name NGINX_HOST
 
       # The deploy key is a secret, not a variable, and its absence has the same
       # effect: nothing is compared. Same rule, separate message so the fix is obvious.
-      - name: Fail when the deploy key is not configured
-        if: env.NGINX_SSH_KEY == ''
-        run: |
-          echo "::error::secrets.NGINX_SSH_KEY is not set. nginx-drift-live cannot connect."
-          exit 1
+      - name: Required secret NGINX_SSH_KEY must be explicit
+        env:
+          GATE_VALUE: ${{ secrets.NGINX_SSH_KEY }}
+        run: node scripts/assert-gate-var.cjs --name NGINX_SSH_KEY --secret
 
       - name: Install deploy key
         if: env.NGINX_SSH_KEY != '' && env.NGINX_HOST != ''

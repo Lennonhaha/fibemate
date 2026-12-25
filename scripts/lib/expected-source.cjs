@@ -34,25 +34,25 @@ function git(dir, args, input) {
   return execFileSync('git', args, { cwd: dir, input, maxBuffer: 64 * 1024 * 1024 });
 }
 
-function gitSource(dir) {
-  const short = git(dir, ['rev-parse', '--short', 'HEAD']).toString('utf8').trim();
-  const commit = git(dir, ['rev-parse', 'HEAD']).toString('utf8').trim();
+function gitSource(dir, ref) {
+  const rev = ref || 'HEAD';
+  const commit = git(dir, ['rev-parse', '--verify', rev + '^{commit}']).toString('utf8').trim();
+  const short = git(dir, ['rev-parse', '--short', commit]).toString('utf8').trim();
 
   function blobs(rels) {
-    const raw = git(dir, ['ls-files', '-s', '-z', '--'].concat(rels));
-    const wanted = new Set(rels);
-    const byPath = new Map();
+    const raw = git(dir, ['ls-tree', '-r', '-z', commit, '--'].concat(rels));
+    const wanted = new Map();
     for (const entry of raw.toString('utf8').split('\0')) {
       if (!entry) continue;
       const tab = entry.indexOf('\t');
       const meta = entry.slice(0, tab).split(' ');
       const rel = entry.slice(tab + 1);
-      if (!wanted.has(rel)) continue;
-      byPath.set(rel, { mode: meta[0], sha: meta[1], stage: meta[2] });
+      if (meta[1] !== 'blob') continue;
+      wanted.set(rel, { mode: meta[0], sha: meta[2] });
     }
-    const missing = rels.filter((r) => !byPath.has(r));
+    const missing = rels.filter((r) => !wanted.has(r));
     if (missing.length) throw new Error('not tracked in this commit: ' + missing.join(', '));
-    const batch = git(dir, ['cat-file', '--batch'], rels.map((r) => byPath.get(r).sha).join('\n') + '\n');
+    const batch = git(dir, ['cat-file', '--batch'], rels.map((r) => wanted.get(r).sha).join('\n') + '\n');
     const out = new Map();
     let off = 0;
     for (const rel of rels) {
@@ -62,18 +62,18 @@ function gitSource(dir) {
       if (header[1] !== 'blob') throw new Error('not a blob: ' + rel + ' (' + header[1] + ')');
       const size = Number(header[2]);
       const start = nl + 1;
-      out.set(rel, { sha: byPath.get(rel).sha, bytes: batch.slice(start, start + size) });
+      out.set(rel, { sha: wanted.get(rel).sha, bytes: batch.slice(start, start + size) });
       off = start + size + 1;
     }
     return out;
   }
 
   function under(relDir) {
-    const raw = git(dir, ['ls-files', '-z', '--', relDir]);
-    return raw.toString('utf8').split('\0').filter(Boolean);
+    const raw = git(dir, ['ls-tree', '-r', '-z', '--name-only', commit, '--', relDir]);
+    return raw.toString('utf8').split('\0').filter(Boolean).sort();
   }
 
-  return { kind: 'git', dir, commit, short, blobs, under, describe: () => `git checkout at ${short}` };
+  return { kind: 'git', dir, commit, short, ref: rev, blobs, under, describe: () => `git checkout at ${short}${ref ? ' (' + rev + ')' : ''}` };
 }
 
 function manifestSource(dir, manifestRel) {
@@ -145,8 +145,11 @@ function manifestSource(dir, manifestRel) {
  */
 function openSource(dir, opts) {
   const o = opts || {};
+  if (o.ref && !fs.existsSync(path.join(dir, '.git'))) {
+    throw new Error(`--ref ${o.ref} requires a git checkout; a release manifest can only be pinned with --expect-commit <sha>`);
+  }
   const source = fs.existsSync(path.join(dir, '.git'))
-    ? gitSource(dir)
+    ? gitSource(dir, o.ref)
     : manifestSource(dir, o.manifest || 'VERSION.json');
   if (o.expectCommit) {
     const want = String(o.expectCommit);

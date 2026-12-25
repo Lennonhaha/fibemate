@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 
 const { manifestSource, openSource, SCHEMA } = require('../scripts/lib/expected-source.cjs');
 
@@ -139,6 +140,48 @@ test('--expect-commit rejects a tree built from another commit', () => {
   try {
     assert.throws(() => openSource(dir, { expectCommit: 'c'.repeat(40) }), /does not match/);
     assert.equal(openSource(dir, { expectCommit: 'aaaaaaa' }).commit, 'a'.repeat(40));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function makeGitRepo() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'expected-source-git-'));
+  const git = (args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+  git(['init', '-q']);
+  git(['config', 'user.name', 'Test']);
+  git(['config', 'user.email', 'test@example.invalid']);
+  fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'scripts', 'file.txt'), 'first\n', 'utf8');
+  git(['add', 'scripts/file.txt']);
+  git(['commit', '-q', '-m', 'first']);
+  fs.writeFileSync(path.join(dir, 'scripts', 'file.txt'), 'second\n', 'utf8');
+  git(['commit', '-q', '-am', 'second']);
+  return { dir, first: git(['rev-list', '--max-parents=0', 'HEAD']) };
+}
+
+test('git source reads the requested ref, not the working tree or index', () => {
+  const { dir, first } = makeGitRepo();
+  try {
+    fs.writeFileSync(path.join(dir, 'scripts', 'file.txt'), 'working-tree-edit\n', 'utf8');
+    const head = openSource(dir, {});
+    assert.equal(head.blobs(['scripts/file.txt']).get('scripts/file.txt').bytes.toString('utf8'), 'second\n');
+    const old = openSource(dir, { ref: first });
+    assert.equal(old.commit, first);
+    assert.equal(old.blobs(['scripts/file.txt']).get('scripts/file.txt').bytes.toString('utf8'), 'first\n');
+    const byName = openSource(dir, { ref: 'HEAD' });
+    assert.equal(byName.commit, head.commit);
+    assert.throws(() => openSource(dir, { expectCommit: first }), /does not match/);
+    assert.equal(openSource(dir, { ref: first, expectCommit: first }).commit, first);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--ref on a release manifest tree is refused instead of silently ignored', () => {
+  const dir = makeRelease();
+  try {
+    assert.throws(() => openSource(dir, { ref: 'origin/main' }), /requires a git checkout/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

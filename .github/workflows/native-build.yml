@@ -40,6 +40,16 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
+      # Off is allowed only when explicitly false. Missing/empty is UNKNOWN (exit 2),
+      # never a default false that reads as a passing skip.
+      - name: Gate variable vars.ENABLE_NIST_KAT must be explicit
+        id: nist_kat
+        env:
+          GATE_VALUE: ${{ vars.ENABLE_NIST_KAT }}
+        run: |
+          node scripts/assert-gate-var.cjs --name ENABLE_NIST_KAT --allowed true,false
+          echo "enabled=${GATE_VALUE}" >> "$GITHUB_OUTPUT"
+
       # The key is the identity of the build inputs: the native source tree and the
       # workflow that holds the flags. Keying by commit would leave every deploy of a
       # non-native commit without an artifact, and "keep whatever is on disk" is how
@@ -182,17 +192,17 @@ jobs:
           process.exit(pass === 100 ? 0 : 1);
           "
 
-      # Off by default (see the TODO below). Off-by-default is a decision, but an
-      # invisible one: this notice makes the skip explicit, so "green" here never
-      # implies the C addon was checked against NIST vectors.
-      - name: State that the NIST KAT spot-check is off by default
-        if: vars.ENABLE_NIST_KAT != 'true'
+      # Off is allowed only when explicitly false (asserted above). The notice keeps
+      # the explicit skip visible, so "green" here never implies the C addon was
+      # checked against NIST vectors.
+      - name: State that the NIST KAT spot-check is explicitly off
+        if: steps.nist_kat.outputs.enabled != 'true'
         run: |
-          echo "::notice::NIST KAT spot-check skipped by design: vars.ENABLE_NIST_KAT is not 'true'."
+          echo "::notice::NIST KAT spot-check disabled explicitly: vars.ENABLE_NIST_KAT=false."
           echo "This notice is not a pass: no NIST vector was compared with the C addon in this run."
 
       - name: Verify NIST KAT (100 vectors, spot-check)
-        if: vars.ENABLE_NIST_KAT == 'true'  # off by default; TODO: replace with ACVP-based KAT for C addon
+        if: steps.nist_kat.outputs.enabled == 'true'  # required explicit true; missing/empty exits 2 UNKNOWN above
         run: |
           node -e "
           const fs = require('fs');
@@ -217,6 +227,10 @@ jobs:
             }
           }
           console.log('KAT verify:', pass + '/' + count);
+          if (count === 0) {
+            console.error('KAT UNKNOWN: parsed 0 vectors from mlkem-768-KAT.rsp; refusing to report 0/0 as a pass');
+            process.exit(2);
+          }
           process.exit(pass === count ? 0 : 1);
           "
 

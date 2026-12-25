@@ -55,7 +55,9 @@
  * host is advisory ([WARN]) - recorded, never silently skipped, never a verdict on the
  * delivered bytes. See checkCitations for the two measurements that forced the split.
  *
- * Exit codes: 0 = delivered, 1 = delivery failed, 2 = usage/config error.
+ * Exit codes: 0 = delivered, 1 = delivery failed, 2 = usage/config error or UNKNOWN
+ * (a transport timeout/unreachable request produced no verdict - not a pass, not a
+ * confirmed delivery failure).
  */
 
 'use strict';
@@ -193,6 +195,8 @@ const USAGE = `Usage: node scripts/check-live.cjs [options]
                       this script's directory). If it has .git the commit is the
                       authority; otherwise the build manifest is, and every file is
                       re-hashed against it.
+  --ref <ref>         git ref/commit whose tree defines expected bytes (e.g. origin/main
+                      or a full sha); requires a git checkout, rejects manifest trees
   --build-manifest <f> name of the manifest inside --repo (default: BUILD-MANIFEST.json,
                       deliberately not VERSION.json - that file is the version
                       single-source from #501 and the build must not overwrite it)
@@ -211,7 +215,7 @@ const USAGE = `Usage: node scripts/check-live.cjs [options]
   --quiet             only print failures and the final verdict
   --help              show this text
 
-Exit codes: 0 delivered, 1 delivery failed, 2 usage/config error.`;
+Exit codes: 0 delivered, 1 delivery failed, 2 usage/config error or UNKNOWN (timeout/unreachable).`;
 
 function parseArgs(argv) {
   const opts = {
@@ -225,6 +229,7 @@ function parseArgs(argv) {
     probeOnly: false,
     buildManifest: 'BUILD-MANIFEST.json',
     expectCommit: null,
+    ref: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -251,6 +256,8 @@ function parseArgs(argv) {
       opts.buildManifest = argv[(i += 1)];
     } else if (a === '--expect-commit') {
       opts.expectCommit = argv[(i += 1)];
+    } else if (a === '--ref') {
+      opts.ref = argv[(i += 1)];
     } else {
       throw new Error('unknown argument: ' + a);
     }
@@ -371,7 +378,14 @@ async function checkFile(url, expected, label, opts) {
   try {
     remote = await fetchBody(url, opts.timeout);
   } catch (err) {
-    return { id: label, ok: false, reason: 'request failed: ' + err.message, url, expectedBytes: expected.bytes.length };
+    return {
+      id: label,
+      ok: false,
+      unknown: true,
+      reason: 'UNKNOWN request failed (no verdict): ' + err.message,
+      url,
+      expectedBytes: expected.bytes.length,
+    };
   }
   if (remote.status !== 200) {
     return { id: label, ok: false, reason: 'HTTP ' + remote.status + ' (expected 200)', url, expectedBytes: expected.bytes.length };
@@ -476,7 +490,11 @@ async function checkArchive(opts) {
   const served = perFile.filter((r) => r.status === 'ok').length;
   const denied = perFile.filter((r) => r.status === 'denied').length;
   const knownDiff = perFile.filter((r) => r.status === 'known-diff').length;
-  const ok = indexStatus === 200 && bad.length === 0;
+  const unreachable = bad.filter((r) => r.status === 'unreachable').length;
+  const knownBad = bad.filter((r) => r.status !== 'unreachable');
+  const knownFail = (!indexError && indexStatus !== 200) || knownBad.length > 0;
+  const transportUnknown = Boolean(indexError) || unreachable > 0;
+  const ok = !knownFail && !transportUnknown;
   const detail = bad
     .slice(0, 12)
     .map((r) => '    ' + r.status + ' ' + r.rel + ' (' + r.detail + ')')
@@ -495,6 +513,7 @@ async function checkArchive(opts) {
   return {
     id: 'live:archive',
     ok,
+    unknown: !knownFail && transportUnknown,
     url: opts.base + ARCHIVE_DIR_URL,
     checked: perFile.length,
     served,
@@ -616,7 +635,8 @@ async function checkCitations(opts) {
   try {
     home = await fetchBody(opts.base + '/', opts.timeout);
   } catch (err) {
-    result.reason = 'homepage unreachable: ' + err.message;
+    result.unknown = true;
+    result.reason = 'UNKNOWN homepage unreachable (no verdict): ' + err.message;
     return result;
   }
   if (home.status !== 200) {
@@ -761,7 +781,8 @@ async function checkTree(opts) {
   try {
     res = await fetchBody(url, opts.timeout);
   } catch (err) {
-    result.reason = 'health unreachable: ' + err.message;
+    result.unknown = true;
+    result.reason = 'UNKNOWN health unreachable (no verdict): ' + err.message;
     return result;
   }
   if (res.status !== 200) {
@@ -839,7 +860,7 @@ async function main() {
   let head = '(unknown)';
   let sourceKind = 'unknown';
   try {
-    opts.source = openSource(opts.repo, { manifest: opts.buildManifest, expectCommit: opts.expectCommit });
+    opts.source = openSource(opts.repo, { manifest: opts.buildManifest, expectCommit: opts.expectCommit, ref: opts.ref });
     head = opts.source.short;
     sourceKind = opts.source.kind;
     expected = committedBlobs(opts.source, [MANIFEST_REL, TOKEN_REL]);
@@ -855,7 +876,9 @@ async function main() {
   checks.push(await checkArchive(opts));
   checks.push(await checkCitations(opts));
   checks.push(await checkTree(opts));
-  const ok = checks.every((c) => c.ok);
+  const hasFail = checks.some((c) => !c.ok && !c.unknown);
+  const hasUnknown = checks.some((c) => c.unknown);
+  const ok = !hasFail && !hasUnknown;
 
   const advisoryRows = checks.filter((c) => c.advisories && c.advisories.length > 0);
   if (!opts.quiet || !ok || advisoryRows.length > 0) {
@@ -880,7 +903,7 @@ async function main() {
           process.stdout.write('[WARN] ' + c.id + ': ' + c.advisoryReason + ' - advisory, not a ledger failure\n');
         }
       } else {
-        process.stdout.write('[FAIL] ' + c.id + ': ' + c.reason + '\n');
+        process.stdout.write((c.unknown ? '[UNKNOWN] ' : '[FAIL] ') + c.id + ': ' + c.reason + '\n');
       }
     }
   }
@@ -894,6 +917,7 @@ async function main() {
     checkedAt: new Date().toISOString(),
     durationMs: Date.now() - started,
     ok,
+    verdict: hasFail ? 'FAIL' : hasUnknown ? 'UNKNOWN' : 'PASS',
     checks,
   };
   if (opts.json) {
@@ -901,9 +925,10 @@ async function main() {
   }
 
   process.stdout.write(
-    (ok ? 'DEPLOY VERIFY: PASS' : 'DEPLOY VERIFY: FAIL') + ' (' + checks.length + ' checks, ' + result.durationMs + ' ms)\n',
+    (ok ? 'DEPLOY VERIFY: PASS' : hasFail ? 'DEPLOY VERIFY: FAIL' : 'DEPLOY VERIFY: UNKNOWN') +
+      ' (' + checks.length + ' checks, ' + result.durationMs + ' ms)\n',
   );
-  process.exit(ok ? 0 : 1);
+  process.exit(ok ? 0 : hasFail ? 1 : 2);
 }
 
 // Exported so the live:tree check can be exercised against a stub server in CI

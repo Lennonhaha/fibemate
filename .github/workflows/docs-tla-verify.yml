@@ -41,19 +41,30 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # The OPK job below is off only when the variable says false explicitly.
+      # Missing/empty is UNKNOWN (exit 2), not a silent false: a job that silently
+      # does not exist reads like a job that passed.
+      - name: Gate variable vars.TLA_OPK_GATE must be explicit
+        id: opk_gate
+        env:
+          GATE_VALUE: ${{ vars.TLA_OPK_GATE }}
+        run: |
+          node scripts/assert-gate-var.cjs --name TLA_OPK_GATE --allowed true,false
+          echo "enabled=${GATE_VALUE}" >> "$GITHUB_OUTPUT"
+
       - name: Run TLC (C2 - same 7 invariants as nightly)
         env:
           TLA2TOOLS_URL: https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
         run: bash scripts/tla/c2-tlc-nightly.sh   # MODEL defaults to C2
 
-      # The OPK job below is off unless vars.TLA_OPK_GATE=true. That default is
-      # deliberate (OPK.cfg has an unbounded state space and OPK.tla still has known
-      # defects), but a job that silently does not exist reads like a job that passed.
-      # This step states the skip and why, so the absence is visible in the log.
-      - name: State that the OPK gate is off by design
-        if: vars.TLA_OPK_GATE != 'true'
+      - name: State that the OPK gate is explicitly off
+        if: steps.opk_gate.outputs.enabled != 'true'
         run: |
-          echo "::notice::TLC - OPK skipped by design: vars.TLA_OPK_GATE is not 'true'. OPK.cfg has an unbounded state space and OPK.tla still has known defects."
+          echo "::notice::TLC - OPK disabled explicitly: vars.TLA_OPK_GATE=false. OPK.cfg has an unbounded state space and OPK.tla still has known defects."
           echo "This notice is not a pass: nothing in this run checked OPK."
 
   tlc-opk:
