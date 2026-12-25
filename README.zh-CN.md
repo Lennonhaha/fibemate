@@ -18,7 +18,7 @@ FIBEMATE 是一个全栈后量子密码学工程验证平台,聚焦三条技术�
 
 ### 生产环境
 
-- **TLS 1.3 混合后量子握手** - 路径 A (X25519MLKEM768, NamedGroup) 已于 2026-07-10 搁置(浏览器/nginx 技术阻断) · 路径 C-2 (SM2+ML-KEM-768) 应用层 ✅ 5/5, lg-053/lg-057
+- **TLS 1.3 混合后量子握手** - 路径 A (X25519MLKEM768, NamedGroup) 已于 2026-08-25 永久搁置(需 OpenSSL ≥3.5 或更换 TLS 终止器，2027 待办) · 路径 C-2 (SM2+ML-KEM-768) 应用层 ✅ 5/5, lg-053/lg-057
 - **路径 C-2** - SM2+ML-KEM-768 混合密钥交换 (IANA #4590 应用层验证)
 - **双轨道互不干扰** - 普通客户端自动降级至经典 ECDH
 
@@ -157,7 +157,7 @@ FIBEMATE 遵循纵深防御 (defense-in-depth) 三层架构(不包含 LookingGla
 
 FIBEMATE 完成了 SM2+ML-KEM-768 混合方案的工程验证:
 
-- **TLS 层** (路径 A): X25519MLKEM768 - 已于 2026-07-10 搁置(浏览器/nginx 技术阻断),编译产出保留供参考
+- **TLS 层** (路径 A): X25519MLKEM768 - 已于 2026-08-25 永久搁置(需 OpenSSL ≥3.5 或更换 TLS 终止器；2027 待办),编译产出保留供参考
 - **应用层** (路径 C-2): SM2+ML-KEM-768 - HTTP 层混合密钥交换,lg-053/lg-057 存证
 
 详见 [draft-yang-tls-hybrid-sm2-mlkem](https://datatracker.ietf.org/doc/draft-yang-tls-hybrid-sm2-mlkem/)。

@@ -3,7 +3,7 @@
 FIBEMATE 技术文档 · 2026-07-22 · 公开透明 · 持续更新
 
 > ⚠️ 重要边界区分
-> 🟢 **生产主线组件**：ML-KEM-768、SLH-DSA、SM2/SM3/SM4、路径A/路径C-2混合KEX，具备可核验工程验证
+> 🟢 **生产主线组件**：ML-KEM-768、SLH-DSA、SM2/SM3/SM4、路径C-2混合KEX（路径A TLS层混合握手已搁置，见 §3.3.1），具备可核验工程验证
 > 🔬 **实验研究组件**：LookingGlass v2、VWZ签名；默认关闭，**不提供密码学安全保证，严禁接入正式加密链路**
 
 ## 🔐 FIBEMATE 当前抗量子状态演进阶段
@@ -17,8 +17,8 @@ ML-KEM-768（FIPS 203）完整实现，通过全套合规验证，密码学模�
 
 - **路径C-2（应用层 SM2+ML-KEM-768，IANA 4590）** ✅ 正式上线
  900/900 测试全绿（2026-07 实测）；IANA 4590 E2E混合KEX集成至reg-server（2026-07-16），10/10集成测试通过。
-- **路径A（TLS层 X25519MLKEM768 NamedGroup）** ✅ 激活（2026-07-17）
-依托 oqs-provider + systemd override 部署；**Nginx原生NamedGroup接入方案已于2026-07-10评估搁置**，技术阻断原因：浏览器TLS协议栈不受JS/WASM控制、Nginx缺少TLS1.3混合协商回调API。
+- **路径A（TLS层 X25519MLKEM768 NamedGroup）** ⬜ 已搁置（2026-08-25 永久关闭；需 OpenSSL ≥3.5 或更换 TLS 终止器，2027 待办）
+2026-07-18 诊断：服务器 OpenSSL 3.0.13 存在 provider auto-loading bug，Nginx 不支持 `-provider`，TLS 层未协商混合组；当前阻塞与升级路径见 §3.3.1。
 
 1. **PQC-Active（待落地）**
 完整原生TLS握手层内置后量子协商，对外服务默认启用混合PQC套件。
@@ -83,7 +83,7 @@ TLS Exporter后握手混合方案：`ML-KEM-768 Encaps/Decaps + HKDF-SHA256`；�
 3. 完整浏览器端到端联调：OpenSSL s_client内网验证完成；Chrome 133+真实客户端兼容性持续验证
 4. 生产域名灰度切换：fibemate.net当前使用传统TLS1.3+X25519 ECDH（无原生抗量子能力）
 
-> 现状备忘：oqs-provider + liboqs编译链2026-07-06就绪；路径A通过systemd override激活；Nginx原生NamedGroup路线永久搁置。
+> 现状备忘：oqs-provider + liboqs 编译链 2026-07-06 就绪，但服务器 nginx 链接的 OpenSSL 3.0.13 无法启用混合组；路径A 已于 2026-08-25 永久关闭；需 OpenSSL ≥3.5 或更换 TLS 终止器，2027 待办（见 §3.3.1）。
 
 ## 2. 组件进度总表
 
@@ -99,14 +99,14 @@ TLS Exporter后握手混合方案：`ML-KEM-768 Encaps/Decaps + HKDF-SHA256`；�
 |FPGA v5 NTT硬件单元|✅ 逻辑闭环 ⚠️ UART未联调|SM2/ML-KEM共享算力；时序MET达标；物理通信链路阻塞|
 |pq-wasm编译产物|✅ 完成|Rust LTO优化，gzip 27KB，单次运算1.87ms|
 |路径C：TLS Exporter + ML-KEM混合KEX|✅ 上线|无需修改Web服务底层，SessionID密钥绑定|
-|路径A：X25519MLKEM768（oqs-provider）|✅ 2026-07-17激活|仅通过OpenSSL Provider方式启用；Nginx原生扩展方案搁置|
+|路径A：X25519MLKEM768（TLS层）|⬜ 已搁置（2026-08-25 永久关闭）|需 OpenSSL ≥3.5 或更换 TLS 终止器；当前 nginx 链接 3.0.13 无 ML-KEM，2027 待办（§3.3.1）|
 |路径C-2：#4590 SM2+ML-KEM reg-server E2E|✅ 上线|5类握手消息，10/10集成测试通过，浏览器客户端就绪|
 |浏览器全链路TLS端到端大规模验证|⬜ 待启动|多浏览器、中间网络设备兼容性测试|
 |官网生产环境默认启用混合加密|🔧 待灰度|当前默认传统ECDH，普通客户端自动降级兼容|
 
 > 整体项目进度：**90%**
 > 核心密码算法模块：100%完工；应用层混合密钥交换：100%上线；异步X3DH预密钥协议闭环：100%完成；
-> 路径A oqs-provider通道已激活；路径C-2应用层混合握手正式可用；原生TLS握手深度集成受生态限制暂缓推进。
+> 路径A TLS层混合握手已搁置（需 OpenSSL ≥3.5 或更换 TLS 终止器，2027 待办）；路径C-2应用层混合握手正式可用；原生TLS握手深度集成受生态限制暂缓推进。
 
 ## 2.5 形式化安全模型 — 混合KEM安全性论证
 
@@ -179,12 +179,12 @@ Client Server
  <==== SM2-MLKEM-768 混合 TLS 1.3 ===>
 ```
 
-> ⚠️ 2026-07-17重要更新备忘
-> 路径A（TLS层X25519MLKEM768 NamedGroup）：通过oqs-provider+systemd override成功激活 ✅ Active；
-> Nginx原生NamedGroup接入路线2026-07-10评估判定不可行，永久搁置。
-> 两大有效通道现状：
+> ⚠️ 2026-07-17 更新备忘（已由 2026-08-25 关闭决定取代）
+> 路径A（TLS层X25519MLKEM768 NamedGroup）：此前误标为激活，**2026-08-25 永久关闭/搁置**（2026-07-18 诊断：OpenSSL 3.0.13 provider auto-loading bug，Nginx 不支持 `-provider`，部署未实际协商混合组、回退 X25519）。
+> 当前阻塞与升级路径见 §3.3.1（需 OpenSSL ≥3.5 或更换 TLS 终止器；2027 待办）；Nginx 原生 NamedGroup 接入在 OpenSSL ≥3.5 下已具备条件（见 2026-09-06 更新）。
+> 当前通道状态：
 >
-> - 路径A：TLS层 X25519MLKEM768（oqs-provider）
+> - 路径A：TLS层 X25519MLKEM768 — ⬜ 搁置（2027 待办）
 > - 路径C-2：应用层 SM2+ML-KEM-768，依托TLS Exporter + HTTP POST；900/900 全绿（2026-07 实测）
 > 下文七步路线为**历史评估记录**，不作为当前主线实施计划。
 >
@@ -250,12 +250,12 @@ Client Server
 ## 5. 常见问答
 
 **Q：FIBEMATE 当前是否具备抗量子通信能力？**
-A：已具备两套可用混合PQC通道：
-路径C-2（应用层SM2+ML-KEM-768）正式上线；路径A依托oqs-provider激活X25519MLKEM768。
-Nginx原生TLS命名组方案技术阻断已搁置。普通客户端自动降级传统ECDH，不受影响。本文档持续更新部署状态。
+A：已具备可用混合PQC通道：
+路径C-2（应用层SM2+ML-KEM-768）正式上线；路径A（TLS层X25519MLKEM768）已搁置（需 OpenSSL ≥3.5 或更换 TLS 终止器，2027 待办）。
+当前阻塞为服务器 nginx 链接的 OpenSSL 3.0.13（无 ML-KEM），升级路径见 §3.3.1；普通客户端自动降级传统ECDH，不受影响。本文档持续更新部署状态。
 
 **Q：何时能够正式全线开启默认抗量子通信？**
-A：应用层混合握手路径C-2已于2026-07-16上线；路径A（oqs-provider）2026-07-17激活。后续重点持续监测双路径稳定性、浏览器与网关兼容性，择机灰度切换默认套件。
+A：应用层混合握手路径C-2已于2026-07-16上线；路径A（TLS层 X25519MLKEM768）已搁置，需 OpenSSL ≥3.5 或更换 TLS 终止器（2027 待办）。后续重点维护路径C-2稳定性与兼容性，原生TLS层混合握手待系统级升级后重新评估。
 
 **Q：算法代码写完，为什么不能直接全局启用？**
 A：后量子升级不只是调用密码原语。混合方案需要在握手报文传输公钥与密文，两端独立完成封装/解封装，再通过KDF融合经典密钥与后量子密钥供给上层流量加密。完整链路依赖TLS握手报文格式协商，无法仅依靠上层业务代码完成。
