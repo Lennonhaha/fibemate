@@ -102,6 +102,10 @@ say "== 5. build manifest =="
 node "$OUT/scripts/write-build-manifest.cjs" --repo "$REPO" --commit "$COMMIT_SHA" --out "$OUT" --verify \
   || die "manifest could not be written/verified"
 
+say "== 5b. backup install and TSA manifest shape =="
+node "$OUT/scripts/check-backup-install.cjs" --repo "$OUT" \
+  || die "backup install / TSA manifest shape check failed"
+
 say "== 6. summary =="
 if [ -L "$OUT/www/www-docs" ]; then say "   www/www-docs -> $(readlink "$OUT/www/www-docs") (tracked symlink)"; fi
 if [ -f "$OUT/www/crypto/lgv2/lookingglass_v2_bg.wasm" ]; then

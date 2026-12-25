@@ -378,6 +378,9 @@ fi
 echo "[5/9] writing and verifying the build manifest"
 node "$SCRIPT_DIR/write-build-manifest.cjs" --repo "$REPO_DIR" --commit "$FULL_SHA" --out "$NEW_DIR" --verify
 
+echo "[5b/9] asserting backup install and TSA manifest shape"
+node "$SCRIPT_DIR/check-backup-install.cjs" --repo "$NEW_DIR" --json
+
 echo "[6/9] verifying every tracked file against $FULL_SHA"
 node "$SCRIPT_DIR/verify-tree-sha.cjs" --repo "$REPO_DIR" --commit "$FULL_SHA" \
   --tree src --tree packages --tree www --tree scripts --target "$NEW_DIR"

@@ -46,7 +46,11 @@ node "$SCRIPT_DIR/tsr-verify.cjs" --dir "$TSA_DIR" --allowlist "$ALLOWLIST" --ca
 # Weekly backup (Sunday)
 if [ "$(date +%u)" = "7" ]; then
   tar -czf "$BACKUP_DIR/tsr-$(date +%Y%m%d).tar.gz" -C "$TSA_DIR" . 2>/dev/null
-  find "$BACKUP_DIR" -name "tsr-*.tar.gz" -mtime +90 -delete
+  while IFS= read -r old; do
+    [ -n "$old" ] || continue
+    node "$SCRIPT_DIR/safe-destructive.cjs" --apply --trash-dir "$BACKUP_DIR/.trash" "$old" >/dev/null \
+      || log "WARN cleanup refused: $old"
+  done < <(find "$BACKUP_DIR" -maxdepth 1 -name "tsr-*.tar.gz" -mtime +90 2>/dev/null)
   log "BACKUP created: tsr-$(date +%Y%m%d).tar.gz"
 fi
 

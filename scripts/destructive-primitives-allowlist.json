@@ -1,0 +1,87 @@
+{
+  "schema": "fibemate.destructive-primitives-allowlist/v1",
+  "entries": [
+    {
+      "path": "docs/tsa/tsa_stamp.sh",
+      "sha256": "493c1f846f26270b964f960f6041d9d753800f9170d9195a75684981b3127993",
+      "reason": "archival TSA stamping helper; removes only the fixed /tmp/tsa_digest.bin temp file"
+    },
+    {
+      "path": "docs/tsa/tsa_stamp_lg_v24.sh",
+      "sha256": "4a56ae0a583af07bf08eb81fda4ddcba8e61e4f5f82ff1185721e725df377980",
+      "reason": "archival TSA stamping helper; removes only the fixed /tmp/tsa_digest.bin temp file"
+    },
+    {
+      "path": "scripts/backup-config.sh",
+      "sha256": "0f9a5c92702c34cd493b2aed972dfe1e3d0665335e184a60080dd50005014e1b",
+      "reason": "staging directory contains copied nginx symlinks (wrapper refuses symlink trees); retention is bounded to /opt/fibemate-full/backups/config; pending migration"
+    },
+    {
+      "path": "scripts/backup-db.sh",
+      "sha256": "5490c1b001517fc1cd054d662f79f1b1202aebe592ae8577116d24db914a6d48",
+      "reason": "retention runs under protected /opt/backups/db; the script enforces ALLOW_PROD and never deletes rejected-*; wrapper rejects this protected root by design"
+    },
+    {
+      "path": "scripts/build-release.sh",
+      "sha256": "4fe2576dd2a070844fdb86d4330ecafd272e4bea4e067491498529efb1f70ede",
+      "reason": "cleans only the freshly built OUT directory and its native build subdirectory"
+    },
+    {
+      "path": "scripts/check-encoding-cron.sh",
+      "sha256": "5b05063524a62c546cdce6ae3035fc58fd0ebc8d386ae17e810bf636d68314b3",
+      "reason": "removes only its own temporary file"
+    },
+    {
+      "path": "scripts/check-live-version.sh",
+      "sha256": "2bd9f2ddc8065375d6d119bd76ae1a1dd223806d51e500024ecc85f0c88c2149",
+      "reason": "removes only the curl body and headers temp files in an EXIT trap"
+    },
+    {
+      "path": "scripts/deploy-fibemate.sh",
+      "sha256": [
+        "414e86a24abb84e34e205a1cdaaed6059c90e8a6896c2499bf288b5fc2be3c7a",
+        "2fd6b2cfceb2a0273038b3d6b53fca2076f95f0f51f6fded102041e2488f93e9"
+      ],
+      "reason": "restores a rejected nginx snippet and removes the temporary PK_JSON probe file; hashes are the main and PR-B reviewed variants"
+    },
+    {
+      "path": "scripts/deploy-release.sh",
+      "sha256": [
+        "95d0c3d88a203aedc6acfc7c0cb6ed63914b84409e40af02af4f3a96aa8f0a78",
+        "b95c5179603f6d52e4349633915e1605a4a6046bb74fe0bf64db25c423c8f9a3",
+        "2b311f2480bcc17703e4e99d351d92293d6bc1fe79f3b1b07db329425b6454b7"
+      ],
+      "reason": "removes only temporary release staging directories and the encrypted-file list; hashes are the PR-A, PR-B-only and merged reviewed variants"
+    },
+    {
+      "path": "scripts/fetch-native-artifact.sh",
+      "sha256": "2cbc5a5cb1fa704c41b8654cf9b4ef910652ece5db49e62003dd24875312eb0f",
+      "reason": "removes only the temporary WORK directory in an EXIT trap"
+    },
+    {
+      "path": "scripts/lib/release-common.sh",
+      "sha256": "eaa9dd4a766a0c452a1ab8792f8d2b8279f6d5add5acf3231f5c09b3bed276e6",
+      "reason": "temp file cleanup and rejected nginx snippet rollback only"
+    },
+    {
+      "path": "scripts/make-audit-package.sh",
+      "sha256": "df52e6ce818f2de50f9f1f7a386bd806e3eb76ec29b94ea99e9be9473c80904b",
+      "reason": "removes only the temporary WORK directory in an EXIT trap"
+    },
+    {
+      "path": "scripts/prune-releases.sh",
+      "sha256": "9a8f163479fc3f7e3e070637e2871e80fe8d567414c3f62ce6a9491c86f31975",
+      "reason": "dedicated release pruning under protected /opt/fibemate with current/40-hex/symlink guards; wrapper rejects /opt/fibemate; pending wrapper-compatible design"
+    },
+    {
+      "path": "www/docs/tsa/tsa_stamp.sh",
+      "sha256": "1875ac6434c948251802148e415d14bc9a5707f6efb9c3b01f6700a211965095",
+      "reason": "archival TSA stamping helper copy; removes only the fixed /tmp/tsa_digest.bin temp file"
+    },
+    {
+      "path": "www/docs/tsa/tsa_stamp_lg_v24.sh",
+      "sha256": "eb1870aa0634b2eb49dd530770748a509777d04c3050b63b105ee5397adde295",
+      "reason": "archival TSA stamping helper copy; removes only the fixed /tmp/tsa_digest.bin temp file"
+    }
+  ]
+}
