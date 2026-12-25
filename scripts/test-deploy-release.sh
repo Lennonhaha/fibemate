@@ -270,7 +270,7 @@ check "live-acceptance failure exits non-zero and does not roll back" "$?"
 
 # ---------------------------------------------------------------- case 3d
 # exit 2 is UNKNOWN (network/probe/channel failure), not a code mismatch. It must
-# exit 2, stay not-PASS, leave the tree current and not print byte-mismatch wording.
+# exit 2, stay not-PASS, leave the tree current and not print a FAIL verdict.
 printf '2' > "$LIVE_STUB_RC_FILE"
 deploy --sha "$D"
 rc=$?
@@ -280,7 +280,8 @@ printf '      rc=%s current=%s (expected 2, not rolled back)\n' "$rc" "$current_
 [ "$rc" -eq 2 ] && [ "$current_after" = "$SANDBOX/fibemate/releases/$D" ] \
   && grep -q "UNKNOWN: check-live could not obtain delivery evidence" "$SANDBOX/deploy.log" \
   && grep -q "channel/evidence failure" "$SANDBOX/deploy.log" \
-  && ! grep -qi "byte mismatch" "$SANDBOX/deploy.log"
+  && ! grep -q "DEPLOY VERIFY: FAIL" "$SANDBOX/deploy.log" \
+  && ! grep -q "\[FAIL\]" "$SANDBOX/deploy.log"
 check "live-check UNKNOWN (exit 2) is not PASS and does not roll back" "$?"
 
 # ---------------------------------------------------------------- case 3c
