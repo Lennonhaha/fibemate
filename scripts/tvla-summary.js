@@ -110,6 +110,7 @@ function recordsFromJson(content, label) {
     // allowlist and the noise band). Trust it instead of re-judging at 4.5,
     // otherwise the summary turns every gate WARN into a FAIL.
     status: t.status || null,
+    reasonCode: typeof t.reason_code === 'string' && t.reason_code ? t.reason_code : null,
   }));
 }
 
@@ -217,7 +218,8 @@ function main() {
     const breaches = rec.t > THRESHOLD;
     const allowlisted = allow.has(label) || allow.has(String(label).split(':').pop());
     if (rec.status === 'inconclusive') {
-      console.log(`  INCONCLUSIVE ${label}: control group crossed ${THRESHOLD} (${samples} samples) - the environment could not be measured`);
+      const cause = rec.reasonCode ? `reason=${rec.reasonCode}; ` : '';
+      console.log(`  INCONCLUSIVE ${label}: ${cause}unresolved (${samples} samples) - the environment or statistic could not decide`);
       inconclusive++;
     } else if (rec.status === 'new-leak') {
       console.log(`  FAIL ${label}: |t|= ${rec.t.toFixed(2)} > ${THRESHOLD} (${samples} samples)`);

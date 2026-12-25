@@ -9,7 +9,14 @@ const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
 
-const { verdictFromLog, noiseFromLog, parseArgs, assertNumericIds } = require(path.join(__dirname, 'tvla-inconclusive-tally.cjs'));
+const {
+  verdictFromLog,
+  noiseFromLog,
+  reasonsFromLog,
+  parseArgs,
+  tally,
+  assertNumericIds,
+} = require(path.join(__dirname, 'tvla-inconclusive-tally.cjs'));
 
 test('reads the machine token the workflow prints', () => {
   assert.strictEqual(verdictFromLog('...\ntvla-verdict=pass\n...'), 'pass');
@@ -128,4 +135,36 @@ test('--limit accepts both the documented forms', () => {
   assert.strictEqual(parseArgs(['--limit=7']).limit, 7);
   assert.strictEqual(parseArgs(['--limit']).error, true);
   assert.strictEqual(parseArgs(['--limit', '--fail-if-all-inconclusive']).error, true);
+});
+
+// #960 candidate 4 follow-up: the advisory INCONCLUSIVE verdict is countable
+// by reason_code, and the workflow source echoed into the log is not a token.
+test('reads reason_code tokens and ignores echoed workflow source', () => {
+  assert.deepStrictEqual(reasonsFromLog('[TVLA] tvla-reason=control-crossing'), ['control-crossing']);
+  assert.deepStrictEqual(
+    reasonsFromLog('tvla-summary\tTVLA live gate\t2026-12-25T12:00:00.0000000Z [TVLA] tvla-reason=estimator-conflict,control-crossing'),
+    ['control-crossing', 'estimator-conflict'],
+  );
+  const p = 'tvla-summary\tTVLA live gate\t2026-12-25T12:00:00.0000000Z ';
+  const echo = p + '\u001b[36;1m  console.log(`[TVLA] tvla-reason=control-crossing`);\u001b[0m';
+  assert.deepStrictEqual(reasonsFromLog(echo), []);
+  assert.deepStrictEqual(reasonsFromLog('nothing here'), []);
+  assert.deepStrictEqual(reasonsFromLog('tvla-reason=made-up-code'), ['unknown']);
+});
+
+test('tally counts advisory reason_code without changing verdict counts', () => {
+  const logs = {
+    1: 'tvla-verdict=pass\ntvla-noise=clean',
+    2: 'tvla-verdict=inconclusive\n[TVLA] tvla-noise=control-noisy\n[TVLA] tvla-reason=control-crossing',
+    3: 'tvla-verdict=inconclusive\n[TVLA] tvla-noise=clean\n[TVLA] tvla-reason=insufficient-resolution,control-crossing',
+    4: 'TVLA LIVE GATE: INCONCLUSIVE\n[TVLA] tvla-noise=clean',
+  };
+  const runs = Object.keys(logs).map((id) => ({ id: Number(id), createdAt: '2026-12-25T00:00:00Z', conclusion: 'success', branch: 'main' }));
+  const out = tally(runs, (id) => logs[id]);
+  assert.deepStrictEqual(out.counts, { pass: 1, inconclusive: 3, leak: 0, usage: 0, environment: 0, unknown: 0 });
+  assert.strictEqual(out.reasonCounts['control-crossing'], 2);
+  assert.strictEqual(out.reasonCounts['insufficient-resolution'], 1);
+  assert.strictEqual(out.reasonCounts.unknown, 1);
+  assert.deepStrictEqual(out.rows[1].reasons, ['control-crossing']);
+  assert.deepStrictEqual(out.rows[3].reasons, []);
 });

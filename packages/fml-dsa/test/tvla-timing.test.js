@@ -175,6 +175,7 @@ function measure(test) {
     t_welch_breaches: verdict.welch_breaches,
     verdict_conflict: verdict.verdict_conflict,
     verdict_reason: verdict.reason,
+    reason_code: verdict.reason_code,
     statistic_disagreements: verdict.disagreements,
     runs,
   };
@@ -449,6 +450,7 @@ async function main() {
         t_welch_breaches: r.t_welch_breaches,
         verdict_conflict: r.verdict_conflict,
         verdict_reason: r.verdict_reason,
+        reason_code: r.reason_code,
         statistic_disagreements: r.statistic_disagreements,
         status: r.status,
         leak: r.status === 'fail',
