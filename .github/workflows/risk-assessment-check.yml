@@ -1,0 +1,77 @@
+# Risk-assessment artifact drift check (advisory for one week, see #1061).
+#
+# The generator in #1057 can reproduce both artifacts byte for byte
+# (`node tools/build-risk-assessment.cjs --check`). This workflow runs that
+# check on pull requests as an advisory job only: it is not in the required
+# 21 checks, and the job carries `continue-on-error: true` so a failure is
+# visible without blocking a merge.
+#
+# Trigger scope: every pull request plus workflow_dispatch. A `paths:` filter
+# would keep the check off most PRs during the one-week observation and would
+# make a later required check deadlock unrelated PRs; no filter here.
+#
+# #1061 precondition 3: the negative-control step flips one score in a copy of
+# the matrix and requires --check to exit 1 with [DRIFT], then restores the
+# artifact and re-runs the positive check.
+
+name: Risk Assessment Check
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  risk-check:
+    name: risk-assessment --check (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Risk artifacts match the generator byte for byte
+        run: node tools/build-risk-assessment.cjs --check
+
+      - name: Negative control - flipping one score must make --check fail
+        shell: bash
+        run: |
+          set -euo pipefail
+          backup="$RUNNER_TEMP/risk-coverage-matrix.json.bak"
+          cp tools/risk-coverage-matrix.json "$backup"
+          restore() { cp "$backup" tools/risk-coverage-matrix.json; }
+          trap restore EXIT
+
+          node - <<'NODE'
+          const fs = require('fs');
+          const p = 'tools/risk-coverage-matrix.json';
+          const s = fs.readFileSync(p, 'utf8');
+          if (!s.includes('"coverageScore": 65')) throw new Error('control anchor not found');
+          fs.writeFileSync(p, s.replace('"coverageScore": 65', '"coverageScore": 64'), 'utf8');
+          NODE
+
+          set +e
+          out="$(node tools/build-risk-assessment.cjs --check 2>&1)"
+          rc=$?
+          set -e
+          printf '%s\n' "$out"
+          if [ "$rc" -ne 1 ]; then
+            echo "::error::negative control expected exit 1, got ${rc}"
+            exit 1
+          fi
+          if [[ "$out" != *"[DRIFT]"* ]]; then
+            echo "::error::negative control exited 1 without the [DRIFT] report"
+            exit 1
+          fi
+          echo "negative control OK: one flipped score made --check exit 1 with [DRIFT]"
+
+          restore
+          trap - EXIT
+          node tools/build-risk-assessment.cjs --check
