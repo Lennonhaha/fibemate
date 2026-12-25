@@ -70,8 +70,8 @@
 
 <!-- ==================== 更新公告 ==================== -->
 <div class="box-announce" style="border-color:rgba(0,210,100,0.35);">
-  <h3 style="color:#00d4aa;">🏆 2026-06-18 最终更新：Montgomery Ladder v1.3 · 三重防护 · N=5,000 7/7 全绿</h3>
-  <p><strong>终极加固：在 Scalar Masking + Projective Randomization 基础上叠加 Montgomery Ladder 恒定时间点乘。</strong>三重防护完全消除所有时序侧信道泄漏路径。</p>
+  <h3 style="color:#00d4aa;">🏆 2026-06-18 历史记录：Montgomery Ladder v1.3（归档平行版）· 三重防护 · N=5,000 7/7 全绿</h3>
+  <p><strong>在 Scalar Masking + Projective Randomization 基础上叠加 Montgomery Ladder 恒定时间点乘。</strong>该 v1.3 Ladder 版本为历史归档平行实现（<code>archives/sm2-versions/sm2-bigint-ec-v1.3.js</code>，从未成为网站真源主线）；当前真源为 <strong>v1.4</strong>（wNAF(w=4)+Comb + Scalar Masking + Projective Randomization + verify scalar blinding；修复后正式 TVLA JSON 待补 P2），口径以 <code>docs/SM2_TVLA_STATUS.md</code> 与 <a href="/docs/TECHNICAL-VERIFICATION.md">TECHNICAL-VERIFICATION.md</a> 为准。以下为该归档版的历史测试记录。</p>
   <ul style="margin:0.5rem 0 0;">
     <li><strong>7/7 全 PASS</strong>：verify |t|=0.10 (曾 7.42→1.19→0.10) · decrypt |t|=0.16 (曾 8.22→2.06→0.16)</li>
     <li>核心改进：wNAF 窗口乘 → Montgomery Ladder（常数时间，固定迭代次数，无条件 ADD+DOUBLE）</li>
@@ -99,13 +99,14 @@
 <!-- ==================== 高阶 TVLA 公告 ==================== -->
 <div class="box-announce" style="margin-top:0.8rem;background:linear-gradient(135deg,rgba(0,229,195,0.08),rgba(100,108,255,0.06));border:1px solid rgba(100,108,255,0.25);">
   <h3 style="color:#7b8cff;">🔬 2026-06-20 新增：高阶 TVLA (1–4 阶矩) · N=5,000 · 20/20 全绿</h3>
-  <p><strong>一阶 TVsLA 仅检测均值差异，高阶 TVLA 进一步检测方差、偏度、峰度的数据依赖性泄漏。</strong>SM2 BigInt v1.3 三重防护在所有 4 阶统计矩上均无显著泄漏。</p>
+  <p><strong>一阶 TVLA 仅检测均值差异，高阶 TVLA 进一步检测方差、偏度、峰度的数据依赖性泄漏。</strong>SM2 BigInt v1.3 三重防护在所有 4 阶统计矩上均无显著泄漏（v1.3 Montgomery Ladder 为归档平行版；当前真源 v1.4 的修复后高阶报告待补 P2）。</p>
   <ul style="margin:0.5rem 0 0;">
     <li><strong>20/20 全 PASS</strong>：5 操作 × 4 阶矩，全部 |t| ≤ 1.24，远低于阈值 4.5</li>
-    <li>一阶矩全部 ≈ 0.00：Montgomery Ladder 恒定时间完全消除条件分支泄漏</li>
+    <li>一阶矩全部 ≈ 0.00：Montgomery Ladder（归档平行版）恒定时间消除了条件分支泄漏</li>
     <li>高阶峰值 encrypt Order 4 (|t|=1.24)：KDF+XOR 轻微数据依赖方差，在阈值内</li>
     <li>decrypt 最稳健：高阶 t ≤ 0.74，三重防护在高阶统计下最有效</li>
     <li>测试时长：571.7s (N=5,000 × 4 阶 × 5 操作)，阈值 ≤ 4.5</li>
+    <li><strong>同日 N=10,000 复跑</strong>：20/20 全 PASS，max |t|=1.8151（decrypt Order 2），489.7s</li>
     <li>2026-06-21 FreeTSA 时间戳存证 (Status: Granted) · <a href="/docs/TECHNICAL-VERIFICATION.md">TECHNICAL-VERIFICATION.md v4</a></li>
   </ul>
   <p style="margin:0.5rem 0 0;">详见<a href="#high-order-tvla">第 3.8 节</a>（高阶 TVLA 完整数据）和 <a href="/docs/evidence/tvla-sm2-high-order-report.json">高阶 TVLA 报告 (JSON) →</a></p>
@@ -123,13 +124,14 @@
       <li>✅ TVLA v2 N=2,000 通过（2026-06-16，10/10 SM2 操作全部通过）</li>
       <li><strong>⚠️ TVLA v3 N=5,000 部分未通过</strong>（2026-06-18，verify + decrypt 暴露泄漏，已修复）</li>
       <li><strong>✅ TVLA v1.2 Masked N=5,000 全绿</strong>（2026-06-18，5/5 PASS · Scalar Masking + Projective Randomization）</li>
-      <li><strong>🏆 TVLA v1.3 Montgomery Ladder N=5,000 全绿（最终版）</strong>（2026-06-18，7/7 PASS · 三重防护 · verify |t|=0.10 · decrypt |t|=0.16）</li>
+      <li><strong>🏆 TVLA v1.3 Montgomery Ladder N=5,000 全绿（v1.3 归档平行版）</strong>（2026-06-18，7/7 PASS · 三重防护 · verify |t|=0.10 · decrypt |t|=0.16）</li>
     </ul>
   </li>
   <li><strong>🔬 高阶 TVLA v1.3 N=5,000 · 1–4 阶矩</strong>（2026-06-20，<strong>20/20 全 PASS</strong> · 最高 |t|=1.24 · 571.7s）</li>
+  <li><strong>🔬 高阶 TVLA v1.3 N=10,000 · 1–4 阶矩</strong>（2026-06-20，<strong>20/20 全 PASS</strong> · 最高 |t|=1.8151 · 489.7s）</li>
 </ul>
 
-<p>已完成的六轮 TVLA 测试建立了从 N=2,000 到 N=5,000 到 4 阶统计矩的递进式验证体系。v1.3 Montgomery Ladder 三重防护方案在一阶 mean 和高阶 variance/skewness/kurtosis 上均无显著泄漏——恒定时间点乘从根本上消除时序差异，高阶验证确认无残留数据依赖性泄漏路径。</p>
+<p>已完成的六轮 TVLA 测试建立了从 N=2,000 到 N=5,000 到 4 阶统计矩的递进式验证体系。上述 v1.3 Montgomery Ladder（归档平行版）在一阶 mean（N=5,000）与高阶 variance/skewness/kurtosis（N=5,000 与 N=10,000 各一次）测试中均无显著泄漏（|t| &lt; 4.5）。该结论仅对应归档平行版；当前真源 v1.4 的 verify scalar blinding 修复后正式 JSON 报告仍待补齐（P2），口径见 <code>docs/SM2_TVLA_STATUS.md</code>。</p>
 
 <!-- ==================== 2. TVLA 方法简介 ==================== -->
 <h2>2. TVLA 方法简介</h2>
@@ -441,11 +443,11 @@ t = ─────────────────────────
 </div>
 
 <!-- ==================== 3.7 Montgomery Ladder ==================== -->
-<h2 id="montgomery-ladder">3.7 TVLA v1.3：Montgomery Ladder 三重防护 · N=5,000 7/7 全绿（2026-06-18 最终版）</h2>
+<h2 id="montgomery-ladder">3.7 TVLA v1.3：Montgomery Ladder 三重防护 · N=5,000 7/7 全绿（2026-06-18 · 归档平行版）</h2>
 
 <div class="box box-good" style="border:2px solid rgba(0,210,100,0.3);margin-top:0;">
-  <strong style="font-size:1.1rem;color:#00d4aa;">🏆 Montgomery Ladder v1.3 · 7/7 全 PASS · |t| ≤ 0.38</strong>
-  <p style="margin:0.5rem 0 0;">在 Scalar Masking + Projective Randomization 基础上叠加 Montgomery Ladder 恒定时间点乘，彻底消除 wNAF 窗口的 ADD/DOUBLE 模式差异。</p>
+  <strong style="font-size:1.1rem;color:#00d4aa;">🏆 Montgomery Ladder v1.3（归档平行版）· 7/7 全 PASS · |t| ≤ 0.38</strong>
+  <p style="margin:0.5rem 0 0;">在 Scalar Masking + Projective Randomization 基础上叠加 Montgomery Ladder 恒定时间点乘，用于消除 wNAF 窗口的 ADD/DOUBLE 模式差异（该版本为归档平行版，从未成为网站真源主线）。</p>
 </div>
 
 <h3>3.7.1 Montgomery Ladder 测试结果</h3>
@@ -492,7 +494,7 @@ t = ─────────────────────────
   <li><strong>decrypt |t| 演化</strong>：8.22 (v3 裸) → 2.06 (Masked v1.2) → <span class="badge-pass">0.16 (Ladder v1.3)</span></li>
   <li><strong>安全结论</strong>：三重防护下所有 7 项操作 |t|≤0.38，远低于 4.5 阈值，<strong>无时序侧信道泄漏</strong></li>
   <li><strong>性能代价</strong>：v1.3 比 v1.2 慢 3.8x（恒定时间 vs 可变 wNAF），但安全提升显著（|t| 再降 92%）</li>
-  <li><strong>未来</strong>：可考虑在实时场景使用 v1.2 Masked（节省性能），在离线 &amp; 高安全场景使用 v1.3 Ladder</li>
+  <li><strong>当前真源</strong>：以上为 2026-06-18 的历史记录；当前真源为 v1.4（wNAF(w=4)+Comb + Scalar Masking + Projective Randomization + verify scalar blinding），v1.3 Ladder 已归档</li>
 </ul>
 </div>
 
@@ -500,7 +502,7 @@ t = ─────────────────────────
 <h2 id="high-order-tvla">3.8 🔬 高阶 TVLA：1–4 阶统计矩验证（2026-06-20）</h2>
 
 <div class="box box-good" style="border-color:rgba(123,140,255,0.3);">
-  <strong>🏆 关键成果</strong>：SM2 BigInt v1.3 三重防护（Scalar Masking + Projective Randomization + Montgomery Ladder）在 N=5,000 × 1–4 阶矩高阶 TVLA 中 <strong>20/20 全 PASS</strong>，最高 |t| = 1.24，远低于阈值 4.5。
+  <strong>🏆 关键成果</strong>：SM2 BigInt v1.3 三重防护（Scalar Masking + Projective Randomization + Montgomery Ladder，归档平行版）在 N=5,000 × 1–4 阶矩高阶 TVLA 中 <strong>20/20 全 PASS</strong>，最高 |t| = 1.24，远低于阈值 4.5。
 </div>
 
 <p>📌 2026-06-20 同日跑了两次高阶 TVLA：N=5,000（571.7 s）与 N=10,000（489.7 s），均 20/20；引用时须带 N。两份报告分别在 <code>www/docs/evidence/tvla-sm2-high-order-report.json</code>（N=5,000）与 <code>evidence/tvla/tvla-sm2-high-order-report.json</code>（N=10,000）。</p>
@@ -522,8 +524,8 @@ t = ─────────────────────────
 <table>
   <thead><tr><th>参数</th><th>值</th></tr></thead>
   <tbody>
-    <tr><td>实现</td><td>SM2 BigInt v1.3（Montgomery Ladder + Scalar Masking + Projective Randomization）</td></tr>
-    <tr><td>样本量</td><td>N = 5,000（每组 2,500 固定 + 2,500 随机）</td></tr>
+    <tr><td>实现</td><td>SM2 BigInt v1.3（Montgomery Ladder + Scalar Masking + Projective Randomization，归档平行版）</td></tr>
+    <tr><td>样本量</td><td>N = 5,000 与 N = 10,000 各一次（每组 N/2 固定 + N/2 随机）</td></tr>
     <tr><td>统计矩</td><td>Order 1 (mean) / Order 2 (variance) / Order 3 (skewness) / Order 4 (kurtosis)</td></tr>
     <tr><td>操作数</td><td>5（genKey / sign / verify / encrypt / decrypt）</td></tr>
     <tr><td>总测试量</td><td>20 项 Welch's t-tests（5 ops × 4 orders）</td></tr>
@@ -604,7 +606,7 @@ t = ─────────────────────────
 <div class="box box-info">
   <strong>📊 关键观察</strong>
   <ul style="margin:0.5rem 0 0;">
-    <li><strong>Order 1 (mean)</strong>：全部 ≈ 0.00（genKey 0.03 · sign 0.13 · verify 0.06 · encrypt 0.07 · decrypt 0.02）——Montgomery Ladder 的恒定时间完全消除了条件分支导致的均值差异</li>
+    <li><strong>Order 1 (mean)</strong>：全部 ≈ 0.00（genKey 0.03 · sign 0.13 · verify 0.06 · encrypt 0.07 · decrypt 0.02）——Montgomery Ladder（归档平行版）的恒定时间消除了条件分支导致的均值差异</li>
     <li><strong>Order 2 (variance)</strong>：全部 ≤ 0.89（encrypt 最高 0.89）——KDF + XOR 操作的轻微数据依赖方差，仍然远远在阈值以下</li>
     <li><strong>Order 3 (skewness)</strong>：全部 ≤ 0.54（encrypt 最高 0.54）——分布偏度的数据依赖性极小</li>
     <li><strong>Order 4 (kurtosis)</strong>：全部 ≤ 1.24（encrypt 最高 1.24，全局最高）——这与 encrypt 操作中 KDF 生成的随机数 + XOR 的影响一致，但 |t|=1.24 远低于阈值 4.5</li>
@@ -715,8 +717,9 @@ t = ─────────────────────────
     <tr><td><strong>坐标系</strong></td><td>仿射</td><td>Jacobian + 预计算表</td></tr>
     <tr><td><strong>性能</strong></td><td>基准</td><td>6.2x 加速</td></tr>
     <tr><td><strong>TVLA v1.2 Masked (N=5,000)</strong></td><td><span class="badge-pass">✅ 5/5 通过</span></td><td><span class="badge-pass">✅ 5/5 通过 (Scalar Masking)</span></td></tr>
-    <tr><td><strong>🏆 TVLA v1.3 Ladder (N=5,000)</strong></td><td colspan="2" class="badge-pass">✅ 7/7 通过 · 三重防护 (Masking + Proj Rand + Montgomery Ladder)</td></tr>
+    <tr><td><strong>🏆 TVLA v1.3 Ladder (N=5,000 · 归档平行版)</strong></td><td colspan="2" class="badge-pass">✅ 7/7 通过 · 三重防护 (Masking + Proj Rand + Montgomery Ladder)</td></tr>
     <tr><td><strong>🔬 高阶 1–4 阶 (N=5,000)</strong></td><td colspan="2" class="badge-pass">✅ 20/20 全绿 · 最高 |t|=1.24 · encrypt O4</td></tr>
+    <tr><td><strong>🔬 高阶 1–4 阶 (N=10,000)</strong></td><td colspan="2" class="badge-pass">✅ 20/20 全绿 · 最高 |t|=1.8151 · decrypt O2</td></tr>
     <tr><td><strong>v3 verify |t|</strong></td><td><span class="badge-fail">6.17</span></td><td><span class="badge-fail">7.42</span></td></tr>
     <tr><td><strong>v3 sign |t|</strong></td><td>2.47</td><td>1.37</td></tr>
     <tr><td><strong>v1.2 masked |t| (verify/decrypt)</strong></td><td colspan="2" class="badge-pass">1.19 / 2.06 (✅ 全部通过)</td></tr>
@@ -794,14 +797,14 @@ t = ─────────────────────────
   <li><strong><s>短期（1–2 周）修复 verify/decrypt 泄漏</s> ✅ 已完成（2026-06-18）</strong>：Scalar Masking + Projective Randomization 修复，N=5,000 5/5 全绿。根因：(k̃) 即掩码抵消 消除 mask → 改为 独立随机掩码。</li>
   <li><strong>中期（1–2 月）升级到 N=10,000</strong>：对标 ML-KEM-768 标准。Masked v1.2 已在 N=5,000 全绿，升级 N 做最终确认。</li>
   <li><strong>中期（1–2 月）</strong>：评估委托实验室的可行性与成本；探索 FPGA 平台的 SM2 功耗/EM TVLA</li>
-  <li><strong><s>长期：Montgomery Ladder 恒定时间点乘</s> ✅ 已完成（2026-06-18）</strong>：Montgomery Ladder v1.3 三重防护 — |t| 再降 92%（verify 0.10, decrypt 0.16），7/7 全绿。</li>
+  <li><strong><s>长期：Montgomery Ladder 恒定时间点乘</s> ✅ 已完成（2026-06-18，归档平行版）</strong>：Montgomery Ladder v1.3 三重防护 — |t| 再降 92%（verify 0.10, decrypt 0.16），7/7 全绿。</li>
   <li><strong><s>高阶 TVLA (1–4 阶矩)</s> ✅ 已完成（2026-06-20）</strong>：N=5,000 × 4 阶矩 × 5 操作，20/20 全绿，最高 |t|=1.24。SM2 侧信道安全验证已覆盖一阶 mean 和高阶方差/偏度/峰度全部统计维度。</li>
   <li><strong>中期（1–2 月）升级到 N=10,000</strong>：对标 ML-KEM-768 标准。Masked v1.2 已在 N=5,000 全绿，高阶 20/20 全绿，升级 N 做最高样本量最终确认。</li>
   <li><strong>中期（1–2 月）</strong>：评估委托实验室的可行性与成本；探索 FPGA 平台的 SM2 功耗/EM TVLA</li>
 </ol>
 
 <div class="box box-good">
-  💡 <strong>参考</strong>：ML-KEM-768 的 TVLA v2 Enhanced (N=10,000) 通过经验表明，FIBEMATE 有能力独立完成高样本量 TVLA。SM2 对标 ML-KEM 的测试方法是可行的。<strong>SM2 v1.3 已完成从一阶到四阶矩、从 N=2,000 到 N=5,000 的全面验证。</strong>
+  💡 <strong>参考</strong>：ML-KEM-768 的 TVLA v2 Enhanced (N=10,000) 通过经验表明，FIBEMATE 有能力独立完成高样本量 TVLA。SM2 对标 ML-KEM 的测试方法是可行的。<strong>SM2 v1.3（归档平行版）已完成从一阶到四阶矩、从 N=2,000 到 N=5,000 / N=10,000 的验证；当前真源 v1.4 的修复后正式 JSON 待补（P2）。</strong>
 </div>
 
 <!-- ==================== 8. 参考文献 ==================== -->
