@@ -28,13 +28,21 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'tvla-gates-'));
 let failures = 0;
 let cases = 0;
 
+// Child-process output and report text can contain newlines; strip them so a
+// failed case cannot forge extra log lines (CWE-117, alert #904).
+function logSafe(value) {
+  return String(value).replace(/\n|\r/g, '').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, '');
+}
+
 function report(name, ok, detail) {
   cases++;
+  const label = logSafe(name);
   if (ok) {
-    console.log(`  PASS ${name}`);
+    console.log(`  PASS ${label}`);
   } else {
     failures++;
-    console.log(`  FAIL ${name}${detail ? ' - ' + detail : ''}`);
+    const suffix = detail ? ' - ' + logSafe(detail) : '';
+    console.log(`  FAIL ${label}${suffix}`);
   }
 }
 
