@@ -181,6 +181,9 @@ B="$(git -C "$SANDBOX/repo" rev-parse HEAD)"
 printf 'console.log("C");\n' > "$SANDBOX/repo/src/index.js"
 git -C "$SANDBOX/repo" commit -qam "C"
 C="$(git -C "$SANDBOX/repo" rev-parse HEAD)"
+printf 'console.log("D");\n' > "$SANDBOX/repo/src/index.js"
+git -C "$SANDBOX/repo" commit -qam "D"
+D="$(git -C "$SANDBOX/repo" rev-parse HEAD)"
 
 export FIBEMATE_ROOT="$SANDBOX/fibemate"
 export REPO_DIR="$SANDBOX/repo"
@@ -269,12 +272,12 @@ check "live-acceptance failure exits non-zero and does not roll back" "$?"
 # exit 2 is UNKNOWN (network/probe/channel failure), not a code mismatch. It must
 # exit 2, stay not-PASS, leave the tree current and not print byte-mismatch wording.
 printf '2' > "$LIVE_STUB_RC_FILE"
-deploy --sha "$C"
+deploy --sha "$D"
 rc=$?
 printf '0' > "$LIVE_STUB_RC_FILE"
 current_after="$(readlink -f "$SANDBOX/fibemate/current")"
 printf '      rc=%s current=%s (expected 2, not rolled back)\n' "$rc" "$current_after"
-[ "$rc" -eq 2 ] && [ "$current_after" = "$SANDBOX/fibemate/releases/$C" ] \
+[ "$rc" -eq 2 ] && [ "$current_after" = "$SANDBOX/fibemate/releases/$D" ] \
   && grep -q "UNKNOWN: check-live could not obtain delivery evidence" "$SANDBOX/deploy.log" \
   && grep -q "channel/evidence failure" "$SANDBOX/deploy.log" \
   && ! grep -qi "byte mismatch" "$SANDBOX/deploy.log"
