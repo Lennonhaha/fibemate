@@ -3,7 +3,6 @@
 'use strict';
 
 // Negative controls for check-live's UNKNOWN (exit 2) vs FAIL (exit 1) split and --ref.
-const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { spawn } = require('child_process');
