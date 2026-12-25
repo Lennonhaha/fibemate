@@ -4,6 +4,7 @@
 # email matches the commit author or committer (internal same-identity rule).
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 skipped=0
 
 check_commit() {
@@ -100,9 +101,15 @@ check_range() {
 }
 
 self_test() {
-  local tmp base prev branch failures=0 cases=0
+  local tmp trash_dir base prev branch failures=0 cases=0
   tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
+  trash_dir=$(mktemp -d)
+  cleanup() {
+    node "$SCRIPT_DIR/safe-destructive.cjs" --apply --trash-dir "$trash_dir" "$tmp" >/dev/null 2>&1 \
+      || echo "warning: could not move self-test temp dir to trash: $tmp" >&2
+    trap - EXIT
+  }
+  trap cleanup EXIT
   git -C "$tmp" init -q
   git -C "$tmp" config user.name "DCO Self Test"
   git -C "$tmp" config user.email "base@example.com"
@@ -166,8 +173,7 @@ self_test() {
   fi
 
   cd - >/dev/null || true
-  rm -rf "$tmp"
-  trap - EXIT
+  cleanup
   if [ "$failures" -ne 0 ]; then
     echo "$((cases - failures))/$cases cases passed"
     return 1
