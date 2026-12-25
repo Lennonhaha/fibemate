@@ -39,7 +39,8 @@
 #
 # Exit: 0 deployed, healthy and delivered; 1 failed - a health or alignment failure
 # restores the previous release, a live-acceptance failure leaves the new tree current
-# and prints the rollback command; 2 usage.
+# and prints the rollback command; 2 usage, or check-live exit 2 UNKNOWN (channel or
+# evidence failure: delivery is not PASS and the release is left current).
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -465,8 +466,21 @@ BASE_URL="${BASE_URL:-https://fibemate.net}"
 # script: check-live requires ../src/lib/tree-hash, so a script sitting outside a tree
 # cannot load, and the gate should judge a commit with that commit's own checker.
 CHECK_SCRIPT="${LIVE_CHECK_SCRIPT:-$TARGET/scripts/check-live.cjs}"
-if ! LIVE_OUT="$(node "$CHECK_SCRIPT" --repo "$TARGET" --base "$BASE_URL" \
+if LIVE_OUT="$(node "$CHECK_SCRIPT" --repo "$TARGET" --base "$BASE_URL" \
       --expect-commit "$FULL_SHA" 2>&1)"; then
+  LIVE_RC=0
+else
+  LIVE_RC=$?
+fi
+if [ "$LIVE_RC" -eq 2 ]; then
+  printf '%s\n' "$LIVE_OUT" >&2
+  printf 'UNKNOWN: check-live could not obtain delivery evidence (exit 2): channel/evidence failure.\n' >&2
+  printf 'delivery of %s is NOT PASS; this is not a byte mismatch; the new tree remains current.\n' "${FULL_SHA:0:7}" >&2
+  printf 'not rolling back automatically. Re-run when the channel is healthy:\n' >&2
+  printf '  node %s --repo %s --base %s --expect-commit %s\n' "$CHECK_SCRIPT" "$TARGET" "$BASE_URL" "$FULL_SHA" >&2
+  printf 'roll back only if you decide the release itself is bad:  bash scripts/rollback-release.sh --to %s --apply\n' "${CURRENT_BEFORE:-<sha>}" >&2
+  exit 2
+elif [ "$LIVE_RC" -ne 0 ]; then
   printf '%s\n' "$LIVE_OUT" >&2
   printf 'FAIL: check-live did not confirm %s at %s\n' "${FULL_SHA:0:7}" "$BASE_URL" >&2
   printf 'the new tree is current and nginx is serving it; not rolling back automatically.\n' >&2

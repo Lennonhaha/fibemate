@@ -19,13 +19,15 @@
 //   node scripts/deploy-evidence.cjs --out <dir>     # default docs/deploy-evidence
 //   node scripts/deploy-evidence.cjs --prev <sha>    # explain the served file-count delta
 //
-// Exit: 0 aligned, 1 mismatch (no record written), 2 usage or network failure.
+// Exit: 0 aligned, 1 mismatch (no record written), 2 usage, UNKNOWN network/timeout
+// failure or missing source object (no record written).
 
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const http = require('http');
 const { execFileSync } = require('child_process');
 const { RUNTIME_PATHS } = require('./runtime-paths.cjs');
 const { escapeMdTable } = require('./md-escape.cjs');
@@ -48,18 +50,34 @@ function arg(name, fallback) {
   return i > -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : fallback;
 }
 
-function get(url, headers) {
+function get(url, headers, timeout) {
+  const transport = url.indexOf('http://') === 0 ? http : https;
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: Object.assign({ 'user-agent': 'fibemate-deploy-evidence' }, headers || {}) }, (res) => {
+    let settled = false;
+    const done = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(value);
+    };
+    const req = transport.get(url, { headers: Object.assign({ 'user-agent': 'fibemate-deploy-evidence' }, headers || {}) }, (res) => {
       // utf8 decode is set before any chunk is concatenated: without this, a multi-byte
       // character split across chunks becomes U+FFFD and the byte count silently grows.
       res.setEncoding('utf8');
       let body = '';
       res.on('data', (c) => { body += c; });
-      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+      res.on('end', () => done(resolve, { status: res.statusCode, headers: res.headers, body }));
+      res.on('error', (err) => done(reject, err));
+      res.on('aborted', () => done(reject, new Error('response aborted ' + url)));
     });
-    req.on('error', reject);
-    req.setTimeout(20000, () => req.destroy(new Error('timeout ' + url)));
+    const timer = setTimeout(() => {
+      req.destroy(new Error('timeout after ' + timeout + ' ms: ' + url));
+      done(reject, new Error('timeout after ' + timeout + ' ms: ' + url));
+    }, timeout);
+    req.on('error', (err) => done(reject, err));
+    req.on('timeout', () => {
+      req.destroy(new Error('socket timeout after ' + timeout + ' ms: ' + url));
+    });
   });
 }
 
@@ -78,8 +96,16 @@ function firstDivergence(a, b) {
 }
 
 
-(async () => {
-  const health = await get(BASE + '/health');
+async function main() {
+  const timeoutText = arg('timeout', '20000');
+  const timeout = Number(timeoutText);
+  if (!Number.isFinite(timeout) || timeout < 1) {
+    console.error('--timeout must be a positive integer (got ' + timeoutText + ')');
+    process.exit(2);
+  }
+  const base = String(arg('base', BASE)).replace(/\/+$/, '');
+  const rawBase = String(arg('raw-base', RAW)).replace(/\/+$/, '');
+  const health = await get(arg('health-url', base + '/health'), null, timeout);
   if (health.status !== 200) { console.error('health status ' + health.status); process.exit(2); }
   let h;
   try { h = JSON.parse(health.body); } catch (e) { console.error('/health is not JSON'); process.exit(2); }
@@ -89,9 +115,9 @@ function firstDivergence(a, b) {
   const sha = arg('sha', build);
   if (!sha) { console.error('cannot resolve a commit to record'); process.exit(2); }
 
-  const home = await get(BASE + '/');
+  const home = await get(arg('home-url', base + '/'), null, timeout);
   if (home.status !== 200) { console.error('home status ' + home.status); process.exit(2); }
-  const rawIndex = await get(RAW + '/' + sha + '/www/index.html');
+  const rawIndex = await get(arg('raw-index-url', rawBase + '/' + sha + '/www/index.html'), null, timeout);
   if (rawIndex.status !== 200) { console.error('raw index at ' + sha + ' -> ' + rawIndex.status); process.exit(2); }
 
   const liveBytes = Buffer.byteLength(home.body, 'utf8');
@@ -242,4 +268,14 @@ function firstDivergence(a, b) {
   fs.writeFileSync(file, lines.join('\n'), 'utf8');
   console.log('ALIGNED ' + sha.slice(0, 8) + ' -> ' + path.relative(process.cwd(), file) + ' (' + liveBytes + ' bytes, byte-identical)');
   for (const [name, , value] of checks) console.log('  ok  ' + name + ': ' + value);
-})();
+  process.exitCode = 0;
+}
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('UNKNOWN: deploy-evidence could not reach a verdict: ' + (err && err.message ? err.message : err));
+    process.exit(2);
+  });
+}
+
+module.exports = { get, main };

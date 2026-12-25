@@ -76,6 +76,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
       - name: Resolve the commit and refuse anything that is not on main
         id: target
         run: |
@@ -112,6 +116,11 @@ jobs:
             echo "| environment | production (required reviewer) |"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Required deploy host variable must be explicit
+        env:
+          GATE_VALUE: ${{ vars.DEPLOY_HOST || vars.NGINX_HOST }}
+        run: node scripts/assert-gate-var.cjs --name DEPLOY_HOST
+
       - name: Ask the host to deploy this commit
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_APPLY_KEY }}
@@ -122,8 +131,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${DEPLOY_KEY:-}" ]; then
-            echo "::error::DEPLOY_APPLY_KEY is not set; nothing was deployed"
-            exit 1
+            echo "::error title=UNKNOWN::DEPLOY_APPLY_KEY is not set; nothing was deployed (exit 2)"
+            exit 2
           fi
           mkdir -p "$HOME/.ssh"
           install -m 600 /dev/null "$HOME/.ssh/id_ed25519_deploy"
@@ -210,8 +219,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${DEPLOY_KEY:-}" ]; then
-            echo "::notice::DEPLOY_READ_KEY is not set; skipping the disk cross-check"
-            exit 0
+            echo "::error title=UNKNOWN::DEPLOY_READ_KEY is not set; disk cross-check cannot reach a verdict (exit 2)"
+            exit 2
           fi
           mkdir -p "$HOME/.ssh"
           install -m 600 /dev/null "$HOME/.ssh/id_ed25519_readonly"
