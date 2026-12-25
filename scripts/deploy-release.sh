@@ -466,11 +466,12 @@ BASE_URL="${BASE_URL:-https://fibemate.net}"
 # script: check-live requires ../src/lib/tree-hash, so a script sitting outside a tree
 # cannot load, and the gate should judge a commit with that commit's own checker.
 CHECK_SCRIPT="${LIVE_CHECK_SCRIPT:-$TARGET/scripts/check-live.cjs}"
-set +e
-LIVE_OUT="$(node "$CHECK_SCRIPT" --repo "$TARGET" --base "$BASE_URL" \
-      --expect-commit "$FULL_SHA" 2>&1)"
-LIVE_RC=$?
-set -e
+if LIVE_OUT="$(node "$CHECK_SCRIPT" --repo "$TARGET" --base "$BASE_URL" \
+      --expect-commit "$FULL_SHA" 2>&1)"; then
+  LIVE_RC=0
+else
+  LIVE_RC=$?
+fi
 if [ "$LIVE_RC" -eq 2 ]; then
   printf '%s\n' "$LIVE_OUT" >&2
   printf 'UNKNOWN: check-live could not obtain delivery evidence (exit 2): channel/evidence failure.\n' >&2
