@@ -104,7 +104,7 @@ jobs:
 
   # === Seam checker (fibemate-tools, cross-repo) ===
   # G 层：C2/OPK 模型 TLC 实跑 + S 层接缝闭合报告
-  # 前提：PR #32 MERGED (mergeCommit a0643e35b5e880c7048c3735e9bda4e3c4de5f11) — 含 #29 OPK 抽样模式
+  # 前提：fibemate-tools PR #326 MERGED (mergeCommit 26921475431047641ca6d0e710b7cba224dbea5b) — 含 #29 OPK 抽样模式与 #1077 G 层非通过判定修复
   # 注意：REF_COMMIT=8a1977bfe344deb2764a1e0f2f6e40f8783778bb 是 FIBEMATE 主仓 SHA（非 fibemate-tools）
   #       跨仓误钉 tools SHA 会导致 git show 失败 -> REF_MISSING（阴性对照失效），务必传主仓 SHA
   # #1077：seam-checker 的 G 层对 TIMEOUT/UNKNOWN/DEADLOCK 不置 gPass=false；本 job 在
@@ -125,7 +125,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Lennonhaha/fibemate-tools
-          ref: a0643e35b5e880c7048c3735e9bda4e3c4de5f11   # PR #32（含 #29 OPK 抽样模式）；#1077 升级 pin
+          ref: 26921475431047641ca6d0e710b7cba224dbea5b   # PR #326（含 #29 OPK 抽样模式 + #1077 G 层修复）
           path: fibemate-tools
           # public 仓 + read-all 权限：默认 GITHUB_TOKEN 可读，无需 PAT
 
