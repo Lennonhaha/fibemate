@@ -18,7 +18,7 @@ Measured 2026-12-24 against `main` at `ec693fc8`:
 
 | Area | Value | How |
 |:---|:---|:---|
-| CI on `main` | 74 check runs: 72 success, 2 skipped, 0 failed | `commits/ec693fc8/check-runs` |
+| CI on `main` | 74 check runs (as of 2026-12-24; 72 success, 2 skipped, 0 failed) | `commits/ec693fc8/check-runs` |
 | CodeQL | 0 open alerts | `code-scanning/alerts?state=open` |
 | Dependabot | 0 open alerts | `dependabot/alerts?state=open` |
 | Tracked `.tsr` files | 368 | `git ls-files "*.tsr"` |

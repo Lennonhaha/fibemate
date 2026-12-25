@@ -21,6 +21,7 @@ FIBEMATE 是**中文 PQC 可执行教科书 · 国密 × PQC 混合验证平台*
 | 2026-Q4 | 硬件安全审计 (物理 TVLA / ChipWhisperer) | ⏳ 规划 |
 | 2027-Q1 | 跨平台扩展 (Python/Rust 原生绑定) | 📋 规划 |
 | 2027-Q2 | 形式化安全审计 (第三方机构) | 📋 规划 |
+| 2027-H2 | TLS 层混合后量子握手重新评估 (需 OpenSSL ≥3.5 或更换 TLS 终止器；非 2026 Q4 待办) | 📋 规划 |
 | 2027-2028 | 社区成长 (FALCON 等新标准支持) | 📋 规划 |
 
 ## 发布前 (8/31 前) — 必做
@@ -85,6 +86,7 @@ Scope: the next twelve months, from November 2026.
 | 2026 Q4 | Physical side-channel audit (TVLA with ChipWhisperer hardware) | Planned — as of 2026-12-24, 7 days remain before the window closes (12-31) |
 | 2027 Q1 | Cross-platform native bindings (Python / Rust) | Planned |
 | 2027 Q2 | Third-party security review | Planned |
+| 2027 H2 | Re-evaluate TLS-layer hybrid PQ handshake (requires OpenSSL ≥3.5 or a replacement TLS terminator) | Backlog — 2027, not 2026 Q4 |
 | 2027-2028 | Additional PQC standards support, community growth | Planned |
 
 Deliberately out of scope: experimental components (VWZ, LookingGlass) default-on or on

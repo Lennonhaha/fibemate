@@ -628,7 +628,7 @@ IANA's TLS Supported Groups registry lists code point **4590** as `curveSM2MLKEM
 
 FIBEMATE implements engineering verification of the SM2+ML-KEM-768 hybrid scheme:
 
-- **TLS Layer** (Path A): X25519MLKEM768 — Active via OpenSSL 3.x provider; nginx native NamedGroup integration shelved due to browser/nginx technical blockers, build artifacts retained for reference
+- **TLS Layer** (Path A): X25519MLKEM768 — shelved (permanently closed 2026-08-25; hybrid TLS requires OpenSSL ≥ 3.5 or a replacement TLS terminator — 2027 backlog); build artifacts retained for reference
 - **Application Layer** (Path C-2): SM2+ML-KEM-768 HTTP-layer hybrid KEX, TSR lg-053/lg-057
 
 See [draft-yang-tls-hybrid-sm2-mlkem](https://datatracker.ietf.org/doc/draft-yang-tls-hybrid-sm2-mlkem/).
