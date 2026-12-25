@@ -104,11 +104,11 @@ jobs:
 
   # === Seam checker (fibemate-tools, cross-repo) ===
   # G 层：C2/OPK 模型 TLC 实跑 + S 层接缝闭合报告
-  # 前提：PR #27 MERGED (mergeCommit f21f36ed53b1f4709abccd465937a085db7d8f91) — v2 锚点层已合
+  # 前提：fibemate-tools PR #326 MERGED (mergeCommit 26921475431047641ca6d0e710b7cba224dbea5b) — 含 #29 OPK 抽样模式与 #1077 G 层非通过判定修复
   # 注意：REF_COMMIT=8a1977bfe344deb2764a1e0f2f6e40f8783778bb 是 FIBEMATE 主仓 SHA（非 fibemate-tools）
   #       跨仓误钉 tools SHA 会导致 git show 失败 -> REF_MISSING（阴性对照失效），务必传主仓 SHA
-  # 注意：本 job 接入后 nightly 预期转红 — OPK O4_ConsumedNotReusable 为已证模型缺陷
-  #        (非工具误报，是 seam-checker 拦截能力的证明，见 seam-checklist-v1)
+  # #1077：seam-checker 的 G 层对 TIMEOUT/UNKNOWN/DEADLOCK 不置 gPass=false；本 job 在
+  #       工具层修复前先由 workflow 硬闸兜底：C2 仅接受 PASS，OPK 接受 PASS/SAMPLING_VERIFIED，其余判定一律失败。
   seam-check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -125,7 +125,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Lennonhaha/fibemate-tools
-          ref: f21f36ed53b1f4709abccd465937a085db7d8f91   # PR #27 merge 后 main SHA（钉死，密封）— 升 v1->v2
+          ref: 26921475431047641ca6d0e710b7cba224dbea5b   # PR #326（含 #29 OPK 抽样模式 + #1077 G 层修复）
           path: fibemate-tools
           # public 仓 + read-all 权限：默认 GITHUB_TOKEN 可读，无需 PAT
 
@@ -151,9 +151,28 @@ jobs:
           MAIN_REPO_DIR: ${{ github.workspace }}/main   # ← 与上面 checkout path: main 严格一致
           TLA2TOOLS_JAR: /tmp/tla2tools.jar
           REF_COMMIT: 8a1977bfe344deb2764a1e0f2f6e40f8783778bb   # 主仓已合基线（已知良树，钉死；阴性对照 ref 源，非 tools SHA）
-        run: node fibemate-tools/tla-verifier/seam-checker.js
-        # exit 1（G 层失败，OPK O4 违反）→ nightly 红（预期，非回归）
-        # 已知缺陷标注：红是预期信号，非工具故障（避免误读为 CI 回归）
+        run: |
+          set -o pipefail
+          rc=0
+          node fibemate-tools/tla-verifier/seam-checker.js | tee /tmp/seam-checker.log || rc=$?
+          bad=$(grep -E '^### (C2|OPK) -> ' /tmp/seam-checker.log | grep -vE '^### C2 -> PASS |^### OPK -> (PASS|SAMPLING_VERIFIED) ' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::seam-checker non-pass model verdict (C2 requires PASS; OPK requires PASS/SAMPLING_VERIFIED): $bad"
+            exit 1
+          fi
+          if ! grep -qE '^### C2 -> PASS ' /tmp/seam-checker.log; then
+            echo "::error::seam-checker missing C2 PASS verdict"
+            exit 1
+          fi
+          if ! grep -qE '^### OPK -> (PASS|SAMPLING_VERIFIED) ' /tmp/seam-checker.log; then
+            echo "::error::seam-checker missing OPK PASS/SAMPLING_VERIFIED verdict"
+            exit 1
+          fi
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::seam-checker exited $rc"
+            exit "$rc"
+          fi
+        # exit 1（G 层失败）→ nightly 红；TIMEOUT/UNKNOWN 不得被 G 层吞成 PASS（#1077）
       - name: Annotate known defect (expected RED)
         if: failure()
         run: |
