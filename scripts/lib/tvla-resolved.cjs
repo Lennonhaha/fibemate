@@ -54,6 +54,7 @@ const REASON = {
   ESTIMATOR_CONFLICT: 'estimator-conflict',
   CONTROL_CROSSING: 'control-crossing',
   AMBIGUOUS_EFFECT: 'ambiguous-effect',
+  UNSPECIFIED: 'unspecified',
 };
 
 function resolvedVerdict(input, opts = {}) {

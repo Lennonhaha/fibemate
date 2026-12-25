@@ -22,6 +22,8 @@
 
 'use strict';
 
+const { REASON } = require('./tvla-resolved.cjs');
+
 const DECISION_STATISTIC = 't';
 
 const STATISTIC_LABELS = {
@@ -58,15 +60,18 @@ function classifyRuns({ tValues, welchValues, controlValues, threshold }) {
 
   let status;
   let reason = null;
+  let reasonCode = null;
   if (controlMax > threshold) {
     status = 'inconclusive';
     reason = `control group above threshold (${controlMax} > ${threshold})`;
+    reasonCode = REASON.CONTROL_CROSSING;
   } else if (conflict) {
     status = 'inconclusive';
     reason =
       `decision statistics disagree: ${DECISION_STATISTIC}=${t.fail ? 'fail' : 'pass'} ` +
       `(${t.breaches}/${tValues.length}), t_welch=${w.fail ? 'fail' : 'pass'} ` +
       `(${w.breaches}/${(welchValues || []).length})`;
+    reasonCode = REASON.ESTIMATOR_CONFLICT;
   } else {
     status = t.fail ? 'fail' : 'pass';
   }
@@ -74,6 +79,7 @@ function classifyRuns({ tValues, welchValues, controlValues, threshold }) {
   return {
     status,
     reason,
+    reason_code: reasonCode,
     verdict_conflict: conflict,
     disagreements,
     breaches: t.breaches,

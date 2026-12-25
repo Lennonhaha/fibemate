@@ -172,6 +172,16 @@ function classify(report, opts) {
       controlMax,
       conflict: test.verdict_conflict === true,
       reason: typeof test.verdict_reason === 'string' ? test.verdict_reason : null,
+      reasonCode:
+        verdict !== 'inconclusive'
+          ? null
+          : typeof test.reason_code === 'string' && test.reason_code
+            ? test.reason_code
+            : controlMax !== null && controlMax > threshold
+              ? REASON.CONTROL_CROSSING
+              : test.verdict_conflict === true
+                ? REASON.ESTIMATOR_CONFLICT
+                : REASON.UNSPECIFIED,
       status: verdict,
     });
   }
@@ -391,6 +401,9 @@ function applyResolvedVerdict(verdict, report, opts) {
   for (const row of verdict.rows) {
     const src = report.tests.find((t) => t.name === row.name) || {};
     const input = extractResolvedInputs(src, deltaMin, report, opts.threshold);
+    const legacyReasonCode =
+      row.reasonCode ||
+      (typeof src.reason_code === 'string' && src.reason_code ? src.reason_code : null);
 
     let resolved;
     try {
@@ -417,7 +430,10 @@ function applyResolvedVerdict(verdict, report, opts) {
     row.resolved = resolved.resolved;
     row.resolvedVerdict = resolved.verdict;
     row.resolvedReason = resolved.reason;
-    row.reasonCode = resolved.reasonCode;
+    row.reasonCode =
+      resolved.verdict === 'INCONCLUSIVE'
+        ? resolved.reasonCode || legacyReasonCode || REASON.UNSPECIFIED
+        : null;
     row.noisyControl = resolved.noisyControl;
     row.noiseState = resolved.noiseState;
 
@@ -682,6 +698,14 @@ function main(argv = process.argv.slice(2), deps = {}) {
   }
 
   if (verdict.inconclusive.length > 0) {
+    const codes = [
+      ...new Set(
+        verdict.rows
+          .filter((r) => r.status === 'inconclusive')
+          .map((r) => r.reasonCode || REASON.UNSPECIFIED),
+      ),
+    ].sort();
+    console.log(`[TVLA] tvla-reason=${codes.join(',')}`);
     for (const line of formatInconclusive(verdict.rows, opts.threshold)) console.error(line);
     console.error('  INCONCLUSIVE is not a pass: fix the cause named above, then re-run.');
     return EXIT.INCONCLUSIVE;

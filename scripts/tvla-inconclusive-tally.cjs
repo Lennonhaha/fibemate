@@ -39,8 +39,10 @@
 'use strict';
 
 const { spawnSync } = require('child_process');
+const { REASON } = require('./lib/tvla-resolved.cjs');
 
 const VERDICTS = ['pass', 'inconclusive', 'leak', 'usage', 'environment'];
+const REASON_CODES = Object.values(REASON);
 
 // Primary source: the workflow prints exactly one `tvla-verdict=<v>` token per
 // run, from the case branch it actually took. Counting anything else would mean
@@ -67,6 +69,25 @@ function noiseFromLog(text) {
   for (const m of body.matchAll(NOISE_TOKEN)) seen.add(m[1]);
   if (seen.size === 1) return [...seen][0];
   return 'unknown';
+}
+
+// INCONCLUSIVE advisory reason_code (#960 candidate 4 follow-up). The gate
+// prints one [TVLA] tvla-reason=<code[,code...]> line on the exit-3 branch, so
+// the advisory verdict is countable by cause and a redesign can tell a noisy
+// host from a sub-resolution or conflicting-estimator run.
+const REASON_TOKEN = /(?:^|\t\d{4}-\d\d-\d\dT[\d:.]+Z )(?:\[TVLA\] )?tvla-reason=([a-z0-9,-]+)[ \t\r]*$/gm;
+
+/** Reason codes named by the run's token(s); empty when no valid token exists. */
+function reasonsFromLog(text) {
+  const body = String(text == null ? '' : text);
+  const found = new Set();
+  for (const m of body.matchAll(REASON_TOKEN)) {
+    for (const raw of m[1].split(',')) {
+      if (!raw) continue;
+      found.add(REASON_CODES.includes(raw) ? raw : 'unknown');
+    }
+  }
+  return [...found].sort();
 }
 
 // Fallback for runs recorded before that token existed, so an older 30-run
@@ -187,27 +208,36 @@ function tally(runs, logFor) {
   const counts = { pass: 0, inconclusive: 0, leak: 0, usage: 0, environment: 0, unknown: 0 };
   // Label counter (#960 candidate 4). Never feeds the exit code.
   const noiseCounts = { clean: 0, 'control-noisy': 0, unknown: 0 };
+  const reasonCounts = { unknown: 0 };
+  for (const code of REASON_CODES) reasonCounts[code] = 0;
   const rows = [];
   for (const run of runs) {
     // CodeQL flagged the initialiser as dead: both paths below assign before
     // the value is read. Leave it undefined and let the try/catch decide.
     let verdict;
     let noise;
+    let reasons = [];
     try {
       const log = logFor(run.id);
       verdict = verdictFromLog(log);
       noise = noiseFromLog(log);
+      reasons = reasonsFromLog(log);
     } catch (e) {
       verdict = 'unknown';
       noise = 'unknown';
+      reasons = [];
     }
     counts[verdict] += 1;
     // An unexpected value must land in `unknown`, not create a NaN bucket.
     if (!Object.prototype.hasOwnProperty.call(noiseCounts, noise)) noise = 'unknown';
     noiseCounts[noise] += 1;
-    rows.push({ ...run, verdict, noise });
+    if (verdict === 'inconclusive') {
+      if (reasons.length === 0) reasonCounts.unknown += 1;
+      else for (const code of reasons) reasonCounts[code] = (reasonCounts[code] || 0) + 1;
+    }
+    rows.push({ ...run, verdict, noise, reasons });
   }
-  return { counts, rows, noiseCounts };
+  return { counts, rows, noiseCounts, reasonCounts };
 }
 
 function main(argv) {
@@ -234,7 +264,7 @@ function main(argv) {
     return 2;
   }
   console.error(`SHAPE CHECK: OK runs=${shape.total} ids=numeric`);
-  const { counts, rows, noiseCounts } = tally(runs, (id) => gh(['run', 'view', String(id), '--repo', opts.repo, '--log']));
+  const { counts, rows, noiseCounts, reasonCounts } = tally(runs, (id) => gh(['run', 'view', String(id), '--repo', opts.repo, '--log']));
 
   const total = rows.length;
   const pct = (n) => `${((100 * n) / total).toFixed(1)}%`;
@@ -249,6 +279,10 @@ function main(argv) {
   for (const k of ['clean', 'control-noisy', 'unknown']) {
     console.log(`  ${k.padEnd(13)} ${String(noiseCounts[k]).padStart(3)}  ${pct(noiseCounts[k])}`);
   }
+  console.log('\nInconclusive reason_code counts (advisory; one run may name several):');
+  for (const k of [...REASON_CODES, 'unknown']) {
+    console.log(`  ${k.padEnd(26)} ${String(reasonCounts[k] || 0).padStart(3)}  ${pct(reasonCounts[k] || 0)}`);
+  }
   console.log('\n#970 D-02 triggers:');
   console.log(`  INCONCLUSIVE share: ${pct(counts.inconclusive)}${counts.inconclusive === total ? '  <-- 100%: redesign trigger, not a pass streak' : ''}`);
   console.log('  reversal needs 10 consecutive runs with control |t| < 4.5 (docs/security-limitations.md 3.5)');
@@ -260,6 +294,16 @@ function main(argv) {
   return 0;
 }
 
-module.exports = { verdictFromLog, noiseFromLog, parseArgs, tally, main, assertNumericIds, VERDICTS };
+module.exports = {
+  verdictFromLog,
+  noiseFromLog,
+  reasonsFromLog,
+  parseArgs,
+  tally,
+  main,
+  assertNumericIds,
+  VERDICTS,
+  REASON_CODES,
+};
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));

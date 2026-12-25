@@ -145,6 +145,23 @@ console.log('TVLA gate self-test\n');
     `exit=${r.code}`,
   );
 }
+{
+  const f = path.join(TMP, 'with-reason.json');
+  fs.writeFileSync(
+    f,
+    JSON.stringify({
+      schema: 'tvla-live-gate/v2',
+      tests: [{ name: 'one-breacher', samples: 20000, t: 5.2, status: 'inconclusive', reason_code: 'estimator-conflict' }],
+    }),
+    'utf8',
+  );
+  const r = runSummary([`--include=${f}`, '--min-samples=100', '--inconclusive=warn']);
+  report(
+    'summary keeps reason_code visible and exit semantics unchanged for advisory',
+    r.code === 0 && /INCONCLUSIVE with-reason\.json:one-breacher: reason=estimator-conflict/.test(r.out) && /advisory/.test(r.out),
+    `exit=${r.code} line=${(r.out.match(/INCONCLUSIVE with-reason[^\n]*/) || ['<none>'])[0]}`,
+  );
+}
 
 // --- negative control: the same flag must not downgrade a real breach --------
 {
@@ -189,8 +206,26 @@ console.log('TVLA gate self-test\n');
 }
 
 // --- live gate: classifier, #547 plan A protocol ---------------------------
-const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, noiseLabelFor, main } = require('./tvla-live-gate.cjs');
+const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, noiseLabelFor, parseArgs, main } = require('./tvla-live-gate.cjs');
 const opts = { threshold: 4.5, allow: ['NTT'] };
+
+{
+  // #960 candidate 4 follow-up: no default NTT exemption and reason_code is
+  // carried on every INCONCLUSIVE row instead of being dropped.
+  const defaults = parseArgs([]);
+  report('live gate default allowlist is empty (no default NTT exemption)', Array.isArray(defaults.allow) && defaults.allow.length === 0, `allow=${JSON.stringify(defaults.allow)}`);
+  const vNtt = classify({ tests: [{ name: 'NTT', t: 60, status: 'fail' }] }, defaults);
+  report('live gate fails an undeclared NTT breach at the unchanged 4.5 line', vNtt.exitCode === 1 && vNtt.unexpected.includes('NTT'), `exit=${vNtt.exitCode}`);
+  const vCode = classify(
+    { tests: [{ name: 'kept', t: 1, status: 'inconclusive', reason_code: 'k-unset' }] },
+    defaults,
+  );
+  report('classify preserves an input reason_code for INCONCLUSIVE', vCode.exitCode === 3 && vCode.rows[0].reasonCode === 'k-unset', `code=${vCode.rows[0].reasonCode}`);
+  const vCtrl = classify({ tests: [{ name: 'c', t: 1, control_max: 5.1, status: 'inconclusive' }] }, defaults);
+  report('classify derives control-crossing when the input has no reason_code', vCtrl.rows[0].reasonCode === 'control-crossing', `code=${vCtrl.rows[0].reasonCode}`);
+  const vConf = classify({ tests: [{ name: 'd', t: 1, verdict_conflict: true, status: 'inconclusive' }] }, defaults);
+  report('classify derives estimator-conflict when the input has no reason_code', vConf.rows[0].reasonCode === 'estimator-conflict', `code=${vConf.rows[0].reasonCode}`);
+}
 
 {
   const v = classify({ tests: [{ name: 'NTT', t: 85, status: 'fail' }] }, opts);
@@ -424,6 +459,14 @@ const { classifyRuns } = require('./lib/tvla-verdict.cjs');
     'harness report carries a per-test conflict flag',
     j !== null && j.tests.every((t) => typeof t.verdict_conflict === 'boolean'),
     j === null ? 'no report' : 'flag missing',
+  );
+  report(
+    'harness report preserves reason_code for an inconclusive test',
+    j !== null &&
+      j.tests.every((t) => t.status !== 'inconclusive' || (typeof t.reason_code === 'string' && t.reason_code.length > 0)),
+    j === null
+      ? 'no report'
+      : `tests=${j.tests.map((t) => `${t.name}:${t.status}:${t.reason_code}`).join(',')}`,
   );
 }
 
@@ -793,6 +836,65 @@ const { resolvedVerdict, formatResolvedLine } = require('./tvla-effect-floor-fix
       `probe=${probe} need=${need}`,
     );
   }
+}
+
+// #960 candidate 4 follow-up: classifyRuns carries reason_code for its two
+// INCONCLUSIVE causes, and the live gate emits one countable token.
+{
+  const conflict = classifyRuns({ tValues: [9, 9, 9], welchValues: [0.1, 0.1, 0.1], controlValues: [0.2], threshold: 4.5 });
+  report(
+    'classifyRuns names estimator-conflict as reason_code',
+    conflict.status === 'inconclusive' && conflict.reason_code === 'estimator-conflict',
+    `status=${conflict.status} code=${conflict.reason_code}`,
+  );
+  const control = classifyRuns({ tValues: [1, 1, 1], welchValues: [1, 1, 1], controlValues: [5.1], threshold: 4.5 });
+  report(
+    'classifyRuns names control-crossing as reason_code',
+    control.status === 'inconclusive' && control.reason_code === 'control-crossing',
+    `status=${control.status} code=${control.reason_code}`,
+  );
+  const pass = classifyRuns({ tValues: [1, 1, 1], welchValues: [1, 1, 1], controlValues: [0.2], threshold: 4.5 });
+  report('classifyRuns leaves reason_code null on a decided run', pass.status === 'pass' && pass.reason_code === null, `status=${pass.status} code=${pass.reason_code}`);
+}
+{
+  const logs = [];
+  const origLog = console.log;
+  const origErr = console.error;
+  let code;
+  try {
+    console.log = (...a) => logs.push(a.join(' '));
+    console.error = (...a) => logs.push(a.join(' '));
+    const report = {
+      runs: 5,
+      samples_per_group: 20000,
+      tests: [
+        {
+          name: 'noise-only',
+          t: 1,
+          t_welch_median: 1,
+          control_max: 5.1,
+          effect_ns: 0.5,
+          noise_floor_ns: 0.05,
+          status: 'inconclusive',
+          runs: [{ diag: { control_diffs: { n: 100, sd_ns: 0.01 } } }],
+        },
+      ],
+    };
+    code = main([], { runHarness: () => ({ ok: true, report }) });
+  } finally {
+    console.log = origLog;
+    console.error = origErr;
+  }
+  report(
+    'gate emits a countable tvla-reason token and keeps exit 3',
+    code === 3 && logs.some((l) => l === '[TVLA] tvla-reason=control-crossing'),
+    `exit=${code} token=${logs.find((l) => l.includes('tvla-reason')) || '<none>'}`,
+  );
+  report(
+    'gate prints reason= on the advisory row',
+    logs.some((l) => /noise-only: reason=control-crossing/.test(l)),
+    logs.find((l) => l.includes('noise-only:') && l.includes('reason=')) || '<none>',
+  );
 }
 
 // #970 D-02: INCONCLUSIVE is an advisory verdict - not a pass and not a code
