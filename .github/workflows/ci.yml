@@ -540,6 +540,14 @@ jobs:
       - name: "Gate self-test - TVLA summary and live gate"
         run: node scripts/test-tvla-gates.cjs
 
+      # #1085: verify-release treated the packument's first dist-tags.latest
+      # snapshot as final and fetched attestations once, so a false FAIL was
+      # created inside the normal registry propagation window (run 51889303561).
+      # These cases hold metadata and attestations back, and negative controls
+      # require stale tags, missing provenance and tampered bytes to stay red.
+      - name: "Gate self-test - release verification waits out registry propagation"
+        run: node --test scripts/test-verify-release.cjs
+
       # 2026-12-11: the v1.1 whitepaper was built with xelatex + monofont=Consolas.
       # Every ASCII hyphen in a code span came out of the PDF as U+2010 (41 of them),
       # so §9's commands became `‐‐fibemate` when pasted. The rendered page looked
