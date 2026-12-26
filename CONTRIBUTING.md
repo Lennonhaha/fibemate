@@ -260,7 +260,13 @@ By contributing to this project, you certify the terms of the [Developer Certifi
 - (b) The contribution is based upon previous work that, to the best of your knowledge, is covered under an appropriate open source license and you have the right under that license to submit that work with modifications; or
 - (c) The contribution was provided directly to you by some other person who certified (a), (b) or (c) and you have not modified it.
 
-**All commits must be signed (`git commit -s`).** PRs without DCO sign-off are rejected by the [`dco.yml`](./.github/workflows/dco.yml) CI check, which verifies every commit in the PR range carries a `Signed-off-by` trailer.
+**All commits must be signed (`git commit -s`)** with a `Signed-off-by` trailer whose email matches the commit author (`%ae`) or committer (`%ce`). PRs that are missing a sign-off, or whose sign-off email matches neither, are rejected by the [`dco.yml`](./.github/workflows/dco.yml) CI check. Set your identity so the trailer and author agree:
+
+```bash
+git config user.email research@fibemate.net
+```
+
+On a GitHub squash merge the committer is `noreply@github.com`; a sign-off that matches the author is accepted. Run the gate locally with `bash scripts/dco-check.sh --self-test`.
 
 ## License
 
