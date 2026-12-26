@@ -15,7 +15,8 @@ name: publish
 # found six of the eight not publishable: six had no LICENSE, four had no README, and
 # three shipped `python/__pycache__/*.pyc` plus their KAT files inside the tarball.
 # A tag that publishes seven surprises is worse than no automation, so the fan-out is
-# gone: there is one publishable package, and its path is written out literally.
+# gone. The allowlist has two packages: fml-dsa and fibemate-pqc-kem (packages/pqc-kem).
+# Each tag still names exactly one package and one version.
 #
 # Publishing uses npm trusted publishing (OIDC): the workflow requests an id-token
 # and npm exchanges it with the registry. No repository publish token is required.
@@ -25,6 +26,7 @@ name: publish
 #
 # Usage:
 #   git tag v0.1.0-fml-dsa && git push origin v0.1.0-fml-dsa
+#   git tag v0.1.1-fibemate-pqc-kem && git push origin v0.1.1-fibemate-pqc-kem
 #   gh workflow run publish --ref main -f package=fml-dsa -f tag=v0.1.0-fml-dsa
 #
 # Only a tag push publishes. A dispatch is a rehearsal: it checks out the tag named in
@@ -36,10 +38,11 @@ on:
   push:
     tags:
       - 'v*-fml-dsa'
+      - 'v*-fibemate-pqc-kem'
   workflow_dispatch:
     inputs:
       package:
-        description: 'Package directory under packages/ (currently: fml-dsa)'
+        description: 'Package directory under packages/ (fml-dsa or pqc-kem)'
         required: true
         type: string
       tag:
@@ -59,12 +62,28 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Refuse anything outside the publish allowlist
+      - name: Resolve package directory and enforce the publish allowlist
+        id: pkgdir
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_PACKAGE: ${{ inputs.package }}
         run: |
           set -euo pipefail
-          pkg="${{ inputs.package || 'fml-dsa' }}"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            pkg="${INPUT_PACKAGE:-}"
+          else
+            case "$REF_NAME" in
+              *-fml-dsa) pkg="fml-dsa" ;;
+              *-fibemate-pqc-kem) pkg="pqc-kem" ;;
+              *) echo "::error::tag ${REF_NAME} is not a publishable package"; exit 1 ;;
+            esac
+          fi
           case "$pkg" in
-            fml-dsa) echo "allowed: $pkg" ;;
+            fml-dsa|pqc-kem)
+              echo "allowed: $pkg"
+              echo "dir=packages/$pkg" >> "$GITHUB_OUTPUT"
+              ;;
             *) echo "::error::$pkg is not in the publish allowlist"; exit 1 ;;
           esac
 
@@ -123,7 +142,7 @@ jobs:
 
       - name: Resolve package identity
         id: pkg
-        working-directory: packages/fml-dsa
+        working-directory: ${{ steps.pkgdir.outputs.dir }}
         run: |
           node -e "
             const p = require('./package.json');
@@ -136,7 +155,7 @@ jobs:
       - name: The tag must name the version it publishes
         # Reads package.json itself rather than depending on the previous step's
         # outputs, so the check can be run standalone (and is, before every tag).
-        working-directory: packages/fml-dsa
+        working-directory: ${{ steps.pkgdir.outputs.dir }}
         run: |
           set -euo pipefail
           name=$(node -p "require('./package.json').name")
@@ -158,6 +177,7 @@ jobs:
 
       - name: Skip when this exact version is already on the registry
         id: guard
+        working-directory: ${{ steps.pkgdir.outputs.dir }}
         run: |
           set +e
           name=$(node -p "require('./package.json').name")
@@ -198,7 +218,7 @@ jobs:
 
       - name: Preflight — licence and docs ship, tests do not
         if: steps.guard.outputs.skip != 'true'
-        working-directory: packages/fml-dsa
+        working-directory: ${{ steps.pkgdir.outputs.dir }}
         run: |
           set -euo pipefail
           for f in LICENSE README.md; do
@@ -220,9 +240,14 @@ jobs:
           done
           echo "contents ok: $(wc -l < /tmp/entries.txt) entries"
 
+      - name: Preflight — unpacked tarball fails clearly when tests are absent
+        if: steps.guard.outputs.skip != 'true'
+        working-directory: ${{ steps.pkgdir.outputs.dir }}
+        run: node "$GITHUB_WORKSPACE/scripts/verify-packed-tarball.cjs" --dir . --expect clear-fail
+
       - name: Preflight — install and import in a clean directory
         if: steps.guard.outputs.skip != 'true'
-        working-directory: packages/fml-dsa
+        working-directory: ${{ steps.pkgdir.outputs.dir }}
         run: |
           set -euo pipefail
           name=$(node -p "require('./package.json').name")
@@ -242,8 +267,8 @@ jobs:
           "
 
       - name: Preflight — sign and verify through the installed package
-        if: steps.guard.outputs.skip != 'true'
-        working-directory: packages/fml-dsa
+        if: steps.guard.outputs.skip != 'true' && steps.pkgdir.outputs.dir == 'packages/fml-dsa'
+        working-directory: ${{ steps.pkgdir.outputs.dir }}
         run: |
           set -euo pipefail
           tarball=$(npm pack --silent | tail -n 1)
@@ -274,11 +299,36 @@ jobs:
             }
           "
 
+      - name: Preflight — ML-KEM round trip through the installed package
+        if: steps.guard.outputs.skip != 'true' && steps.pkgdir.outputs.dir == 'packages/pqc-kem'
+        working-directory: ${{ steps.pkgdir.outputs.dir }}
+        run: |
+          set -euo pipefail
+          tarball=$(npm pack --silent | tail -n 1)
+          tarball_path="$PWD/$tarball"
+          trap 'rm -f "$tarball_path"' EXIT
+          work=$(mktemp -d)
+          cd "$work"
+          npm init -y >/dev/null
+          npm install "$tarball_path" --no-audit --no-fund
+          node -e "
+            const kem = require('fibemate-pqc-kem');
+            const { publicKey, secretKey } = kem.generateKeypair();
+            const { ciphertext, sharedSecret } = kem.encapsulate(publicKey);
+            const recovered = kem.decapsulate(secretKey, ciphertext);
+            const ok = Buffer.compare(Buffer.from(sharedSecret), Buffer.from(recovered)) === 0;
+            console.log('pk=' + publicKey.length + ' sk=' + secretKey.length + ' ct=' + ciphertext.length + ' ss=' + sharedSecret.length + ' roundtrip=' + ok);
+            if (!ok) throw new Error('ML-KEM round trip failed');
+            if (publicKey.length !== 1184 || secretKey.length !== 2400 || ciphertext.length !== 1088 || sharedSecret.length !== 32) {
+              throw new Error('encoded sizes differ from FIPS 203 ML-KEM-768');
+            }
+          "
+
       - name: Publish with provenance
         # One condition, no input: a tag push. A dispatch has no way to satisfy it, so
         # there is nothing to flip and nothing to remember to turn back off.
         if: steps.guard.outputs.skip != 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-        working-directory: packages/fml-dsa
+        working-directory: ${{ steps.pkgdir.outputs.dir }}
         run: npm publish --provenance --access public
 
       - name: Rehearsal - every preflight ran, nothing was published

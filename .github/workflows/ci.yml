@@ -104,6 +104,10 @@ jobs:
         shell: bash
         run: node packages/pqc-kem/test/internal-invariants.test.js
 
+      - name: Packed tarball smoke - unpacked npm test fails clearly without tests
+        shell: bash
+        run: node scripts/verify-packed-tarball.cjs --dir packages/pqc-kem --expect clear-fail
+
       - name: Attribute - ML-KEM KAT digest
         if: always()
         shell: bash
