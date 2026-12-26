@@ -94,6 +94,13 @@ FIBEMATE 是一个**中文 PQC 可执行教科书 · 国密 × PQC 混合验证�
 
 - ⚠️ **TLS 1.3 传输层混合后量子握手（Path A，X25519MLKEM768）已搁置**：服务器 nginx 链接的 OpenSSL 3.0.13 无 ML-KEM，且 OpenSSL 3.0.x provider auto-loading bug 与 Nginx 不支持 `-provider` 使旧路线无法启用（2026-08-25 永久关闭）。当前对外 TLS 仍为经典 X25519；如需在该层启用混合握手，需 OpenSSL ≥3.5 或更换 TLS 终止器，列入 2027 评估待办。应用层 Path C-2（SM2+ML-KEM-768，IANA 4590）仍可用。
 
+### 4.5 结构性评分与长期技术债（2026-12-26 记录）
+
+<!-- verifact: begin disposition=narrative why="OpenSSF Scorecard 结构性扣分项与长期待办是协作/治理口径的记录，不是可由仓内产物核验的实测声明；按日期记录，不参与自动绑定" -->
+- **结构性扣分项（记录，不修）**：OpenSSF Scorecard Code-Review 0、Contributors 3、Branch-Protection 4。属于单维护者协作结构与保护配置的既有状态；不为提升分数修改分支保护、不提交形式化审批，按原样公开。
+- **长期技术债（记录，不阻塞）**：verifact 核验率 7.4%（2026-11-27 历史快照，105/1,410；当前读数以 `verifact verify --no-cache --format json` 输出为准，2026-12-26 同步 main `d2c7442` 实测 verified=124 / claims=1,859）；第三方正式密码安全审计；侧信道评估（含 SM4 恒定时间实现）。
+<!-- verifact: end -->
+
 ---
 
 ## 五、2026-2027 路线图
