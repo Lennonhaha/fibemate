@@ -95,7 +95,7 @@ function tarballAudit() {
   }
   const files = (info.files || []).map((f) => f.path);
   const problems = [];
-  for (const required of ['package.json', 'README.md', 'LICENSE', 'src/index.js']) {
+  for (const required of ['package.json', 'README.md', 'LICENSE', 'src/index.js', 'test-guard.cjs']) {
     if (!files.includes(required)) problems.push(`missing ${required}`);
   }
   const forbidden = [
@@ -184,9 +184,39 @@ function installSmoke() {
     if (ran.status !== 0 || !out.includes('SMOKE OK')) {
       return { status: 'FAIL', details: 'installed package failed the round-trip', stdout: tail(out) };
     }
+    const unpackedDir = path.join(tmp, 'unpacked');
+    fs.mkdirSync(unpackedDir, { recursive: true });
+    const untar = spawnSync('tar', ['-xzf', tgzName, '-C', 'unpacked'], {
+      cwd: tmp,
+      encoding: 'utf8',
+      timeout: 120000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const unpackedPkg = path.join(unpackedDir, 'package');
+    if (untar.status !== 0 || !fs.existsSync(path.join(unpackedPkg, 'package.json'))) {
+      return { status: 'FAIL', details: 'could not unpack the packed tarball', stderr: tail(untar.stderr) };
+    }
+    const guardRun = spawnSync(NPM, ['test'], {
+      cwd: unpackedPkg,
+      encoding: 'utf8',
+      shell: process.platform === 'win32',
+      timeout: 300000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const guardOut = `${guardRun.stdout || ''}${guardRun.stderr || ''}`;
+    const falseGreen = /\btests\s+0\b/.test(guardOut);
+    const rawMissing = /(?:ERR_)?MODULE_NOT_FOUND/.test(guardOut);
+    const clearMessage = guardOut.includes('Tests are not shipped in the npm package');
+    if (guardRun.status === 0 || !clearMessage || falseGreen || rawMissing) {
+      return {
+        status: 'FAIL',
+        details: `unpacked npm test did not fail clearly: rc=${guardRun.status}, clear=${clearMessage}, tests0=${falseGreen}, moduleNotFound=${rawMissing}`,
+        stdout: tail(guardOut),
+      };
+    }
     return {
       status: 'PASS',
-      details: `installed ${tgzName} (sha256 ${sha256.slice(0, 12)}…) and ran 44/65/87 round-trip`,
+      details: `installed ${tgzName} (sha256 ${sha256.slice(0, 12)}…) and ran 44/65/87 round-trip; unpacked npm test clear-fails`,
       sha256,
     };
   } finally {
