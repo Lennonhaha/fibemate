@@ -23,9 +23,59 @@ const OPK_TTL_MS = 7 * 86400000;
 const LOW_SUPPLY_THRESHOLD = 20;
 
 
-// 内存缓存 { userId → [{keyId, publicKey, status, createdAt}] }
-// SQLite one_time_prekeys 是权威状态；缓存仅作镜像，读取与发放都以数据库为准
-const opkCache = {};
+// SQLite one_time_prekeys 是权威状态；缓存仅作镜像，读取与发放都以数据库为准。
+// 用 Map 保存键值，避免把请求里的 userId 作为普通对象属性名写入（原型污染/属性注入）。
+const opkCacheStore = new Map();
+
+// 兼容旧调用方的下标读写（opkCache[userId] / Object.keys / delete），
+// 内部一律走 Map，避免动态对象属性写入。
+const opkCache = new Proxy(opkCacheStore, {
+  get(target, prop) {
+    if (typeof prop === 'string') {
+      switch (prop) {
+        case 'get': return target.get.bind(target);
+        case 'set': return target.set.bind(target);
+        case 'delete': return target.delete.bind(target);
+        case 'has': return target.has.bind(target);
+        case 'clear': return target.clear.bind(target);
+        case 'keys': return target.keys.bind(target);
+        case 'values': return target.values.bind(target);
+        case 'entries': return target.entries.bind(target);
+        case 'size': return target.size;
+        default: return target.get(prop);
+      }
+    }
+    if (prop === Symbol.iterator) return target.entries.bind(target);
+    return Reflect.get(target, prop, target);
+  },
+  set(target, prop, value) {
+    if (typeof prop === 'string') {
+      target.set(prop, value);
+      return true;
+    }
+    return Reflect.set(target, prop, value, target);
+  },
+  deleteProperty(target, prop) {
+    if (typeof prop === 'string') {
+      target.delete(prop);
+      return true;
+    }
+    return Reflect.deleteProperty(target, prop);
+  },
+  has(target, prop) {
+    if (typeof prop === 'string') return target.has(prop);
+    return Reflect.has(target, prop);
+  },
+  ownKeys(target) {
+    return Array.from(target.keys());
+  },
+  getOwnPropertyDescriptor(target, prop) {
+    if (typeof prop === 'string' && target.has(prop)) {
+      return { value: target.get(prop), writable: true, enumerable: true, configurable: true };
+    }
+    return undefined;
+  }
+});
 
 function opkStoreError(message, cause) {
   const err = new Error(message);
@@ -60,12 +110,30 @@ function refreshOpkCache(db, cache, userId) {
     SELECT keyId, publicKey, status, created_at FROM one_time_prekeys
     WHERE userId = ? ORDER BY created_at ASC, keyId ASC
   `).all(userId);
-  cache[userId] = rows.map((r) => ({
+  const entries = rows.map((r) => ({
     keyId: r.keyId,
     publicKey: r.publicKey,
     status: r.status,
     createdAt: r.created_at
   }));
+  if (cache instanceof Map) {
+    cache.set(userId, entries);
+    return;
+  }
+  if (typeof userId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
+    Object.defineProperty(cache, userId, {
+      value: entries,
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+  }
+}
+
+function cacheHasUser(cache, userId) {
+  if (!cache || typeof userId !== 'string') return false;
+  if (cache instanceof Map) return cache.has(userId);
+  return Object.prototype.hasOwnProperty.call(cache, userId);
 }
 
 function consumeOneTimePreKey(db, cache, ownerUserId, consumerUserId) {
@@ -104,10 +172,12 @@ function consumeOneTimePreKey(db, cache, ownerUserId, consumerUserId) {
     throw opkStoreError('一次性密钥消费失败', e);
   }
 
-  try {
-    refreshOpkCache(db, cache, ownerUserId);
-  } catch (e) {
-    console.warn('[OPK-Server] 缓存刷新失败 (数据库已提交):', e.message);
+  if (result.available || cacheHasUser(cache, ownerUserId)) {
+    try {
+      refreshOpkCache(db, cache, ownerUserId);
+    } catch (e) {
+      console.warn('[OPK-Server] 缓存刷新失败 (数据库已提交):', e.message);
+    }
   }
   return result;
 }
@@ -177,7 +247,7 @@ function init(expressApp, db, authMiddleware) {
 
     try {
       const { inserted, available } = storeUploadedOpks(db, opkCache, userId, oneTimePreKeys, Date.now());
-      console.log(`[OPK-Server] ${userId}: 上传 ${oneTimePreKeys.length} 个 OPK (新增 ${inserted}), 可用 ${available}`);
+      console.log(`[OPK-Server] uploaded ${inserted} OPK(s), available ${available}`);
       res.json({ success: true, uploaded: inserted, available });
     } catch (e) {
       console.error('[OPK-Server] upload error:', e);
@@ -221,7 +291,7 @@ function init(expressApp, db, authMiddleware) {
       if (!result.available) {
         return res.json({ available: false, reason: result.reason || 'pool_empty' });
       }
-      console.log(`[OPK-Server] consume: ${userId} 消耗 ${peerUserId} 的 OPK ${result.keyId}, 剩余 ${result.remaining}`);
+      console.log(`[OPK-Server] consumed one OPK, remaining ${result.remaining}`);
       res.json(result);
     } catch (e) {
       console.error('[OPK-Server] consume error:', e);
@@ -256,13 +326,14 @@ function init(expressApp, db, authMiddleware) {
     `).all();
 
     for (const r of rows) {
-      if (!opkCache[r.userId]) opkCache[r.userId] = [];
-      opkCache[r.userId].push({
+      const list = opkCache.get(r.userId) || [];
+      list.push({
         keyId: r.keyId,
         publicKey: r.publicKey,
         status: r.status,
         createdAt: r.created_at
       });
+      opkCache.set(r.userId, list);
     }
 
     const total = rows.length;
@@ -301,15 +372,28 @@ function expireOldOPKs(db, cache) {
     }
   }
 
-  for (const userId of Object.keys(cache)) {
-    cache[userId] = cache[userId].filter(k => {
-      // 保留 used (历史记录) 和未过期的 available
-      if (k.status === 'available' && k.createdAt < cutoff) {
-        if (!hasDb) expired++;
-        return false;
-      }
-      return true;
-    });
+  if (cache instanceof Map) {
+    for (const [userId, entries] of cache) {
+      cache.set(userId, entries.filter(k => {
+        // 保留 used (历史记录) 和未过期的 available
+        if (k.status === 'available' && k.createdAt < cutoff) {
+          if (!hasDb) expired++;
+          return false;
+        }
+        return true;
+      }));
+    }
+  } else {
+    for (const userId of Object.keys(cache)) {
+      cache[userId] = cache[userId].filter(k => {
+        // 保留 used (历史记录) 和未过期的 available
+        if (k.status === 'available' && k.createdAt < cutoff) {
+          if (!hasDb) expired++;
+          return false;
+        }
+        return true;
+      });
+    }
   }
 
   if (expired > 0) {

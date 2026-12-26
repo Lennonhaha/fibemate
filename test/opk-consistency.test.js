@@ -431,6 +431,30 @@ test('GET /api/users/:userId/keys fails closed with 503 E_OPK_STORE on storage f
   assert.equal(again.json.oneTimePreKey, null);
 });
 
+test('remote peerUserId cannot pollute opkCache or add arbitrary cache entries', async () => {
+  assertOpkTableShape();
+  const OPK = require('../src/opk-server');
+  const consumer = await register('opk_remote_actor');
+  const before = Object.keys(OPK.opkCache).length;
+
+  for (const peerUserId of ['__proto__', 'constructor', 'arbitrary_unknown_peer']) {
+    const res = await call('POST', '/api/keys/opk/consume', {
+      token: consumer.token,
+      body: { peerUserId },
+    });
+    assert.equal(res.status, 200, res.text);
+    assert.equal(res.json.available, false);
+    assert.equal(res.json.reason, 'pool_empty');
+  }
+
+  assert.equal(OPK.opkCache['__proto__'], undefined);
+  assert.equal(OPK.opkCache.has('__proto__'), false);
+  assert.equal(OPK.opkCache.has('constructor'), false);
+  assert.equal(OPK.opkCache.has('arbitrary_unknown_peer'), false);
+  assert.equal(Object.getPrototypeOf(OPK.opkCache), Map.prototype);
+  assert.equal(Object.keys(OPK.opkCache).length, before, 'unknown peers must not grow opkCache');
+});
+
 test('consumeOneTimePreKey maps a lost conditional update to E_OPK_CAS', () => {
   const { consumeOneTimePreKey } = require('../src/opk-server');
   const fakeDb = {
