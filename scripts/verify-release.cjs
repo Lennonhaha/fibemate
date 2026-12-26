@@ -17,14 +17,17 @@
 //   5. sha512 of the downloaded bytes == dist.integrity
 //   6. attestations carry SLSA provenance
 //
-// Steps 1-4 retry for --wait-seconds (default 180) because the registry has a
-// processing window between "publish succeeded" and "installable". A 404 inside
-// that window is not a failure, it is a "not yet", so the checker waits instead
-// of turning a propagation delay into an incident.
+// Steps 1-4 and 6 retry for --wait-seconds (default 180) with exponential
+// backoff (--retry-base-ms 1000, --retry-max-ms 10000). The registry converges
+// in stages, not atomically: the packument can still advertise the previous
+// dist-tags.latest after the new version document exists, and attestations
+// appear after the tarball. Inside that window those states are "not yet", not
+// failures. An integrity mismatch is a real failure and is never retried.
 //
-// Tarball fetches append a cache-busting query. A negative 404 for a tarball URL
-// can be cached at the edge, so the plain URL keeps answering 404 for minutes
-// after the object exists; the query makes the edge see a new key.
+// Tarball retries append a fresh cache-busting query on every attempt. A
+// negative 404 for a tarball URL can be cached at the edge, so reusing one URL
+// keeps answering 404 after the object exists; a new query gives the edge a
+// new key.
 //
 // Exit codes: 0 verified, 1 failed, 2 could not verify (network/auth), 3 usage.
 //
@@ -39,13 +42,24 @@ const crypto = require('crypto');
 
 const REGISTRY = process.env.NPM_REGISTRY_OVERRIDE || 'https://registry.npmjs.org';
 
+function parseNumericFlag(value, flag) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) {
+    console.error(`invalid ${flag}: ${value}`);
+    process.exit(3);
+  }
+  return n;
+}
+
 function parseArgs(argv) {
-  const out = { waitSeconds: 180, json: false };
+  const out = { waitSeconds: 180, retryBaseMs: 1000, retryMaxMs: 10000, json: false };
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--package') out.pkg = argv[++i];
     else if (a === '--version') out.version = argv[++i];
-    else if (a === '--wait-seconds') out.waitSeconds = Number(argv[++i]);
+    else if (a === '--wait-seconds') out.waitSeconds = parseNumericFlag(argv[++i], a);
+    else if (a === '--retry-base-ms') out.retryBaseMs = parseNumericFlag(argv[++i], a);
+    else if (a === '--retry-max-ms') out.retryMaxMs = parseNumericFlag(argv[++i], a);
     else if (a === '--json') out.json = true;
     else if (a === '--help' || a === '-h') out.help = true;
     else {
@@ -79,49 +93,81 @@ async function get(url, { parse = 'json', timeoutMs = 20000, allow404 = true } =
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Retry only the propagation-sensitive steps. A 404 here means "the publish may
-// still be processing", not "the package is broken".
-async function withPropagationWindow(fn, waitSeconds) {
+function backoffDelay(attempt, baseMs, maxMs) {
+  return Math.min(maxMs, baseMs * 2 ** Math.min(attempt, 30));
+}
+
+// Retry only propagation-sensitive states. A stale dist-tag, a 404, or an empty
+// attestation list inside the window means "the publish is still converging",
+// not "the release is broken".
+async function waitForReady(fn, isReady, { waitSeconds, retryBaseMs, retryMaxMs }) {
   const deadline = Date.now() + waitSeconds * 1000;
-  let last;
+  let attempt = 0;
   for (;;) {
-    last = await fn();
-    if (last && last.status === 200) return last;
-    if (Date.now() >= deadline) return last;
-    await sleep(10000);
+    const value = await fn(attempt);
+    if (isReady(value)) return value;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return value;
+    await sleep(Math.min(backoffDelay(attempt, retryBaseMs, retryMaxMs), remaining));
+    attempt += 1;
   }
+}
+
+function attestationList(res) {
+  if (res.status !== 200 || !res.json || !Array.isArray(res.json.attestations)) return [];
+  return res.json.attestations;
+}
+
+function hasSlsaProvenance(list) {
+  return list.some((a) => /slsa\.dev\/provenance/.test((a && a.predicateType) || ''));
 }
 
 async function main() {
   const args = parseArgs(process.argv);
   if (args.help || !args.pkg || !args.version) {
-    console.error('usage: node scripts/verify-release.cjs --package <name> --version <x.y.z> [--wait-seconds N] [--json]');
+    console.error('usage: node scripts/verify-release.cjs --package <name> --version <x.y.z> [--wait-seconds N] [--retry-base-ms N] [--retry-max-ms N] [--json]');
+    process.exit(3);
+  }
+  if (args.retryBaseMs < 1 || args.retryMaxMs < args.retryBaseMs) {
+    console.error('--retry-base-ms must be >= 1 and --retry-max-ms must be >= --retry-base-ms');
     process.exit(3);
   }
 
   const { pkg, version } = args;
+  const retryOpts = { waitSeconds: args.waitSeconds, retryBaseMs: args.retryBaseMs, retryMaxMs: args.retryMaxMs };
   const checks = [];
   const add = (name, ok, detail) => checks.push({ name, ok, detail });
 
   try {
-    const doc = await withPropagationWindow(() => get(`${REGISTRY}/${encodeURIComponent(pkg)}`), args.waitSeconds);
+    const doc = await waitForReady(
+      () => get(`${REGISTRY}/${encodeURIComponent(pkg)}`),
+      (r) => r.status === 200 && (((r.json || {})['dist-tags'] || {}).latest === version),
+      retryOpts,
+    );
     add('packument exists', doc.status === 200, `HTTP ${doc.status}`);
     if (doc.status !== 200) return finish(checks, args, 'packument missing after waiting');
 
     const tags = doc.json['dist-tags'] || {};
     add('dist-tags.latest', tags.latest === version, `latest=${tags.latest || '(none)'} expected=${version}`);
 
-    const vdoc = await withPropagationWindow(
+    const vdoc = await waitForReady(
       () => get(`${REGISTRY}/${encodeURIComponent(pkg)}/${encodeURIComponent(version)}`),
-      args.waitSeconds,
+      (r) => r.status === 200,
+      retryOpts,
     );
     add('version document exists', vdoc.status === 200, `HTTP ${vdoc.status}`);
     if (vdoc.status !== 200) return finish(checks, args, 'version missing after waiting');
 
     const dist = vdoc.json.dist || {};
     const tarballUrl = dist.tarball;
-    const bust = `${tarballUrl}${tarballUrl.includes('?') ? '&' : '?'}cachebust=${Date.now()}`;
-    const tar = await withPropagationWindow(() => get(bust, { parse: 'bytes' }), args.waitSeconds);
+    const tar = await waitForReady(
+      (attempt) => {
+        const sep = tarballUrl.includes('?') ? '&' : '?';
+        return get(`${tarballUrl}${sep}cachebust=${Date.now()}-${attempt}`, { parse: 'bytes' });
+      },
+      (r) => r.status === 200,
+      retryOpts,
+    );
     add('tarball downloadable', tar.status === 200 && tar.bytes.length > 0, tar.status === 200 ? `${tar.bytes.length} bytes` : `HTTP ${tar.status}`);
     if (tar.status !== 200) return finish(checks, args, 'tarball missing after waiting');
 
@@ -130,9 +176,16 @@ async function main() {
     const digest = 'sha512-' + crypto.createHash('sha512').update(tar.bytes).digest('base64');
     add('tarball matches dist.integrity', digest === dist.integrity, `${digest.slice(0, 24)}… vs ${String(dist.integrity).slice(0, 24)}…`);
 
-    const att = await get(`${REGISTRY}/-/npm/v1/attestations/${encodeURIComponent(pkg)}@${encodeURIComponent(version)}`, { allow404: true });
-    const list = att.status === 200 ? att.json.attestations || [] : [];
-    const hasProvenance = list.some((a) => /slsa\.dev\/provenance/.test(a.predicateType || ''));
+    const att = await waitForReady(
+      () => get(`${REGISTRY}/-/npm/v1/attestations/${encodeURIComponent(pkg)}@${encodeURIComponent(version)}`, { allow404: true }),
+      (r) => {
+        const list = attestationList(r);
+        return list.length > 0 && hasSlsaProvenance(list);
+      },
+      retryOpts,
+    );
+    const list = attestationList(att);
+    const hasProvenance = hasSlsaProvenance(list);
     add('attestations present', list.length > 0, `${list.length} attestation(s)`);
     add('SLSA provenance present', hasProvenance, hasProvenance ? 'slsa.dev/provenance' : 'missing');
 
@@ -163,10 +216,16 @@ function finish(checks, args, error, code) {
     if (error) console.log(`\n${exit === 2 ? 'UNVERIFIED' : 'FAILED'}: ${error}`);
     else console.log('\nVERIFIED');
   }
-  process.exit(exit);
+  // Let pending fetch handles close first: process.exit() here asserts in
+  // libuv on Windows when a keep-alive socket is still closing.
+  process.exitCode = exit;
 }
 
-main().catch((e) => {
-  console.error('verify-release crashed:', e && e.stack ? e.stack : e);
-  process.exit(2);
-});
+if (require.main === module) {
+  main().catch((e) => {
+    console.error('verify-release crashed:', e && e.stack ? e.stack : e);
+    process.exitCode = 2;
+  });
+}
+
+module.exports = { backoffDelay };
