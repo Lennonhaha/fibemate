@@ -52,6 +52,7 @@ const suites = [
   ['ML-DSA sk encoding contract', ['node', 'packages/fml-dsa/test/sk-encoding.test.js']],
   ['CI cancellation classifier (#964)', ['node', '--test', 'test/ci-cancel-classifier.test.cjs']],
   ['Backup prune guard (prod dir + count-only)', ['node', '--test', 'test/backup-db-guard.test.cjs']],
+  ['OPK state consistency (SQLite authoritative)', ['node', '--test', 'test/opk-consistency.test.js']],
 ];
 
 let failed = 0;
