@@ -12,7 +12,8 @@
   },
   "files": [
     "src/",
-    "README.md"
+    "README.md",
+    "test-guard.cjs"
   ],
   "repository": {
     "type": "git",
@@ -39,17 +40,17 @@
   },
   "sideEffects": false,
   "scripts": {
-    "test": "node test/fml-dsa.test.js",
-    "test:edge": "node test/edge.test.js",
-    "test:ntt": "node test/ntt.test.js",
-    "test:noble": "node test/noble-oracle.test.js",
-    "test:kat": "node test/kat-verify.mjs",
-    "test:input": "node test/input-validation.test.js",
-    "test:tvla": "node test/tvla-timing.test.js",
-    "test:all": "node test/ntt.test.js && node test/noble-oracle.test.js && node test/fml-dsa.test.js && node test/edge.test.js && node test/input-validation.test.js && node test/context-passthrough.test.js && node test/interop-oracle.test.js && node test/verify-constant-time.test.js && node test/sk-encoding.test.js && node test/sign-deterministic-parity.test.js",
-    "test:interop": "node test/interop-oracle.test.js",
-    "test:sk": "node test/sk-encoding.test.js",
-    "test:det": "node test/sign-deterministic-parity.test.js"
+    "test": "node test-guard.cjs test",
+    "test:edge": "node test-guard.cjs test:edge",
+    "test:ntt": "node test-guard.cjs test:ntt",
+    "test:noble": "node test-guard.cjs test:noble",
+    "test:kat": "node test-guard.cjs test:kat",
+    "test:input": "node test-guard.cjs test:input",
+    "test:tvla": "node test-guard.cjs test:tvla",
+    "test:all": "node test-guard.cjs test:all",
+    "test:interop": "node test-guard.cjs test:interop",
+    "test:sk": "node test-guard.cjs test:sk",
+    "test:det": "node test-guard.cjs test:det"
   },
   "license": "GPL-3.0-only"
 }

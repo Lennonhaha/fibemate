@@ -1,6 +1,6 @@
 {
   "name": "fibemate-pqc-kem",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "ML-KEM-768 (FIPS 203) - post-quantum KEM with optional C native addon.",
   "keywords": [
     "ml-kem",
@@ -22,7 +22,8 @@
   "main": "index.js",
   "files": [
     "index.js",
-    "src/"
+    "src/",
+    "test-guard.cjs"
   ],
   "dependencies": {
     "@noble/hashes": "^2.4.0"
@@ -32,15 +33,15 @@
     "node-gyp": "^11.0.0"
   },
   "scripts": {
-    "test": "node test/basic.test.js && node test/hybrid.test.js && node test/internal-invariants.test.js && node test/fallback-logging.test.js && node test/hash-backends.test.js && node test/input-length.test.js && node test/fo-coordinate-mutation.test.js",
-    "test:acvp": "node test/acvp-kat.test.cjs && node test/acvp-encapDecap.test.cjs",
-    "test:parity": "node test/native-parity.test.js",
+    "test": "node test-guard.cjs test",
+    "test:acvp": "node test-guard.cjs test:acvp",
+    "test:parity": "node test-guard.cjs test:parity",
     "build:native": "node-gyp rebuild -C native",
     "build:native:release": "node-gyp rebuild -C native --release --msvs-version 2022",
-    "test:native": "node ../../scripts/test-native-addon.cjs",
+    "test:native": "node test-guard.cjs test:native",
     "ci:build": "npm run build:native:release && npm run test:native",
     "bench:native": "node ../../scripts/mlkem-bench-native.cjs 500",
-    "test:length": "node test/input-length.test.js",
-    "test:fo-timing": "node test/fo-coordinate-mutation.test.js --timing"
+    "test:length": "node test-guard.cjs test:length",
+    "test:fo-timing": "node test-guard.cjs test:fo-timing"
   }
 }
