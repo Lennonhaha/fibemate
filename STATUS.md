@@ -1,6 +1,6 @@
 # FIBEMATE Project Status
 
-> Last updated: 2026-12-24 (previous: 2026-12-07)
+> Last updated: 2026-12-26 (previous: 2026-12-24)
 
 ## Overview
 
@@ -14,12 +14,12 @@ Version fields are aligned on 3.3.5 (`package.json`, `package-lock.json`, `VERSI
 
 ## Verified state
 
-Measured 2026-12-24 against `main` at `ec693fc8`:
+Measured 2026-12-24 against `main` at `ec693fc8` (CodeQL refreshed 2026-12-26):
 
 | Area | Value | How |
 |:---|:---|:---|
 | CI on `main` | 74 check runs (as of 2026-12-24; 72 success, 2 skipped, 0 failed) | `commits/ec693fc8/check-runs` |
-| CodeQL | 0 open alerts | `code-scanning/alerts?state=open` |
+| CodeQL | 1 open alert (#904, `js/log-injection`, medium; as of 2026-12-26) | `code-scanning/alerts?state=open` |
 | Dependabot | 0 open alerts | `dependabot/alerts?state=open` |
 | Tracked `.tsr` files | 368 | `git ls-files "*.tsr"` |
 | Markdown under `docs/` | 289 | `git ls-files docs \| grep '\.md$'` |
