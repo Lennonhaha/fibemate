@@ -1698,22 +1698,13 @@ app.get('/api/users/:userId/keys', authMiddleware, (req, res) => {
   // 消耗一个 OPK（如果有的话）
   let oneTimePreKey = null;
   try {
-    const { opkCache } = require('./opk-server');
-    const cache = opkCache[req.params.userId] || [];
-    const opk = cache.find(k => k.status === 'available');
-    if (opk) {
-      opk.status = 'used';
-      opk.usedBy = req.user.userId;
-      opk.usedAt = Date.now();
-      oneTimePreKey = { keyId: opk.keyId, publicKey: opk.publicKey };
-      // 持久化
-      try {
-        db._db.prepare(`UPDATE one_time_prekeys SET status='used', used_by=?, used_at=? WHERE id=?`)
-          .run(req.user.userId, Date.now(), `${req.params.userId}_${opk.keyId}`);
-      } catch (_) {}
+    const result = opkServer.consumeOneTimePreKey(db, opkServer.opkCache, req.params.userId, req.user.userId);
+    if (result.available) {
+      oneTimePreKey = { keyId: result.keyId, publicKey: result.publicKey };
     }
   } catch (e) {
-    console.warn('[keys] OPK consume failed:', e.message);
+    console.error('[keys] OPK consume failed:', e);
+    return res.status(503).json({ error: '一次性密钥存储不可用', code: 'E_OPK_STORE' });
   }
 
   res.json({

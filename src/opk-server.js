@@ -23,8 +23,198 @@ const OPK_TTL_MS = 7 * 86400000;
 const LOW_SUPPLY_THRESHOLD = 20;
 
 
-// 内存缓存 { userId → [{keyId, publicKey, status, createdAt}] }
-const opkCache = {};
+// SQLite one_time_prekeys 是权威状态；缓存仅作镜像，读取与发放都以数据库为准。
+// 用 Map 保存键值，避免把请求里的 userId 作为普通对象属性名写入（原型污染/属性注入）。
+const opkCacheStore = new Map();
+
+// 兼容旧调用方的下标读写（opkCache[userId] / Object.keys / delete），
+// 内部一律走 Map，避免动态对象属性写入。
+const opkCache = new Proxy(opkCacheStore, {
+  get(target, prop) {
+    if (typeof prop === 'string') {
+      switch (prop) {
+        case 'get': return target.get.bind(target);
+        case 'set': return target.set.bind(target);
+        case 'delete': return target.delete.bind(target);
+        case 'has': return target.has.bind(target);
+        case 'clear': return target.clear.bind(target);
+        case 'keys': return target.keys.bind(target);
+        case 'values': return target.values.bind(target);
+        case 'entries': return target.entries.bind(target);
+        case 'size': return target.size;
+        default: return target.get(prop);
+      }
+    }
+    if (prop === Symbol.iterator) return target.entries.bind(target);
+    return Reflect.get(target, prop, target);
+  },
+  set(target, prop, value) {
+    if (typeof prop === 'string') {
+      target.set(prop, value);
+      return true;
+    }
+    return Reflect.set(target, prop, value, target);
+  },
+  deleteProperty(target, prop) {
+    if (typeof prop === 'string') {
+      target.delete(prop);
+      return true;
+    }
+    return Reflect.deleteProperty(target, prop);
+  },
+  has(target, prop) {
+    if (typeof prop === 'string') return target.has(prop);
+    return Reflect.has(target, prop);
+  },
+  ownKeys(target) {
+    return Array.from(target.keys());
+  },
+  getOwnPropertyDescriptor(target, prop) {
+    if (typeof prop === 'string' && target.has(prop)) {
+      return { value: target.get(prop), writable: true, enumerable: true, configurable: true };
+    }
+    return undefined;
+  }
+});
+
+function opkStoreError(message, cause) {
+  const err = new Error(message);
+  err.code = 'E_OPK_STORE';
+  if (cause) err.cause = cause;
+  return err;
+}
+
+function requireOpkDb(db) {
+  if (!db || !db._db || typeof db._db.prepare !== 'function' || typeof db._db.transaction !== 'function') {
+    throw opkStoreError('一次性密钥存储不可用');
+  }
+  return db._db;
+}
+
+function countAvailableOpks(db, userId, now = Date.now()) {
+  const conn = requireOpkDb(db);
+  try {
+    return conn.prepare(`
+      SELECT COUNT(*) AS count FROM one_time_prekeys
+      WHERE userId = ? AND status = 'available' AND created_at >= ?
+    `).get(userId, now - OPK_TTL_MS).count;
+  } catch (e) {
+    throw opkStoreError('一次性密钥计数失败', e);
+  }
+}
+
+function refreshOpkCache(db, cache, userId) {
+  if (!cache) return;
+  const conn = requireOpkDb(db);
+  const rows = conn.prepare(`
+    SELECT keyId, publicKey, status, created_at FROM one_time_prekeys
+    WHERE userId = ? ORDER BY created_at ASC, keyId ASC
+  `).all(userId);
+  const entries = rows.map((r) => ({
+    keyId: r.keyId,
+    publicKey: r.publicKey,
+    status: r.status,
+    createdAt: r.created_at
+  }));
+  if (cache instanceof Map) {
+    cache.set(userId, entries);
+    return;
+  }
+  if (typeof userId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
+    Object.defineProperty(cache, userId, {
+      value: entries,
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+  }
+}
+
+function cacheHasUser(cache, userId) {
+  if (!cache || typeof userId !== 'string') return false;
+  if (cache instanceof Map) return cache.has(userId);
+  return Object.prototype.hasOwnProperty.call(cache, userId);
+}
+
+function consumeOneTimePreKey(db, cache, ownerUserId, consumerUserId) {
+  const conn = requireOpkDb(db);
+  const now = Date.now();
+  const cutoff = now - OPK_TTL_MS;
+  let result;
+  try {
+    const run = conn.transaction(() => {
+      const row = conn.prepare(`
+        SELECT id, keyId, publicKey FROM one_time_prekeys
+        WHERE userId = ? AND status = 'available' AND created_at >= ?
+        ORDER BY created_at ASC, keyId ASC LIMIT 1
+      `).get(ownerUserId, cutoff);
+      if (!row) return { available: false, reason: 'pool_empty' };
+
+      const info = conn.prepare(`
+        UPDATE one_time_prekeys SET status = 'used', used_by = ?, used_at = ?
+        WHERE id = ? AND status = 'available'
+      `).run(consumerUserId, now, row.id);
+      if (info.changes !== 1) {
+        const err = new Error('OPK 条件更新未命中');
+        err.code = 'E_OPK_CAS';
+        throw err;
+      }
+
+      const remaining = conn.prepare(`
+        SELECT COUNT(*) AS count FROM one_time_prekeys
+        WHERE userId = ? AND status = 'available' AND created_at >= ?
+      `).get(ownerUserId, cutoff).count;
+      return { available: true, keyId: row.keyId, publicKey: row.publicKey, remaining };
+    });
+    result = run.immediate();
+  } catch (e) {
+    if (e && e.code === 'E_OPK_CAS') throw e;
+    throw opkStoreError('一次性密钥消费失败', e);
+  }
+
+  if (result.available || cacheHasUser(cache, ownerUserId)) {
+    try {
+      refreshOpkCache(db, cache, ownerUserId);
+    } catch (e) {
+      console.warn('[OPK-Server] 缓存刷新失败 (数据库已提交):', e.message);
+    }
+  }
+  return result;
+}
+
+function storeUploadedOpks(db, cache, userId, entries, now) {
+  const conn = requireOpkDb(db);
+  let result;
+  try {
+    const run = conn.transaction((items) => {
+      const insert = conn.prepare(`
+        INSERT OR IGNORE INTO one_time_prekeys (id, userId, keyId,
+          publicKey, status, created_at)
+        VALUES (?, ?, ?, ?, 'available', ?)
+      `);
+      let inserted = 0;
+      for (const k of items) {
+        const id = `${userId}_${k.keyId}`;
+        inserted += insert.run(id, userId, k.keyId, k.publicKey, now).changes;
+      }
+      const available = conn.prepare(`
+        SELECT COUNT(*) AS count FROM one_time_prekeys
+        WHERE userId = ? AND status = 'available' AND created_at >= ?
+      `).get(userId, now - OPK_TTL_MS).count;
+      return { inserted, available };
+    });
+    result = run.immediate(entries);
+  } catch (e) {
+    throw opkStoreError('一次性密钥上传失败', e);
+  }
+
+  try {
+    refreshOpkCache(db, cache, userId);
+  } catch (e) {
+    console.warn('[OPK-Server] 缓存刷新失败 (数据库已提交):', e.message);
+  }
+  return result;
+}
 
 function init(expressApp, db, authMiddleware) {
   const router = require('express').Router();
@@ -35,58 +225,33 @@ function init(expressApp, db, authMiddleware) {
   // POST /upload — 上传 OPK 公钥批次
   // ============================================================
   router.post('/upload', (req, res) => {
+    const userId = req.user?.userId;
+    if (!userId) return res.status(401).json({ error: '未认证' });
+
+    const { oneTimePreKeys } = req.body || {};
+    if (!Array.isArray(oneTimePreKeys) || oneTimePreKeys.length === 0) {
+      return res.status(400).json({ error: '需要 oneTimePreKeys 数组' });
+    }
+
+    const seenKeyIds = new Set();
+    for (const k of oneTimePreKeys) {
+      if (!k || typeof k.keyId !== 'string' || typeof k.publicKey !== 'string' ||
+          k.keyId.length < 4 || k.publicKey.length < 32) {
+        return res.status(400).json({ error: `格式错误: keyId=${k && k.keyId}` });
+      }
+      if (seenKeyIds.has(k.keyId)) {
+        return res.status(400).json({ error: `重复 keyId: ${k.keyId}`, code: 'E_OPK_DUPLICATE_KEY_ID' });
+      }
+      seenKeyIds.add(k.keyId);
+    }
+
     try {
-      const userId = req.user?.userId;
-      if (!userId) return res.status(401).json({ error: '未认证' });
-
-      const { oneTimePreKeys } = req.body;
-      if (!Array.isArray(oneTimePreKeys) || oneTimePreKeys.length === 0) {
-        return res.status(400).json({ error: '需要 oneTimePreKeys 数组' });
-      }
-
-      // 验证格式
-      for (const k of oneTimePreKeys) {
-        if (!k.keyId || !k.publicKey || k.keyId.length < 4 || k.publicKey.length < 32) {
-          return res.status(400).json({ error: `格式错误: keyId=${k.keyId}` });
-        }
-      }
-
-      // 写入内存缓存
-      if (!opkCache[userId]) opkCache[userId] = [];
-      const now = Date.now();
-      for (const k of oneTimePreKeys) {
-        opkCache[userId].push({
-          keyId: k.keyId,
-          publicKey: k.publicKey,
-          status: 'available',
-          createdAt: now
-        });
-      }
-
-      // 写入 SQLite（异步持久化，不阻塞响应）
-      try {
-        const insert = db._db.prepare(`
-          INSERT OR IGNORE INTO one_time_prekeys (id, userId, keyId,
-            publicKey, status, created_at)
-          VALUES (?, ?, ?, ?, 'available', ?)
-        `);
-        const batchInsert = db._db.transaction((entries) => {
-          for (const k of entries) {
-            const id = `${userId}_${k.keyId}`;
-            insert.run(id, userId, k.keyId, k.publicKey, now);
-          }
-        });
-        batchInsert(oneTimePreKeys);
-      } catch (e) {
-        console.warn('[OPK-Server] SQLite 写入失败 (非致命):', e.message);
-      }
-
-      const available = opkCache[userId].filter(k => k.status === 'available').length;
-      console.log(`[OPK-Server] ${userId}: 上传 ${oneTimePreKeys.length} 个 OPK, 池总量 ${available}`);
-      res.json({ success: true, uploaded: oneTimePreKeys.length, available });
+      const { inserted, available } = storeUploadedOpks(db, opkCache, userId, oneTimePreKeys, Date.now());
+      console.log(`[OPK-Server] uploaded ${inserted} OPK(s), available ${available}`);
+      res.json({ success: true, uploaded: inserted, available });
     } catch (e) {
       console.error('[OPK-Server] upload error:', e);
-      res.status(500).json({ error: e.message });
+      res.status(503).json({ error: '一次性密钥存储不可用', code: 'E_OPK_STORE' });
     }
   });
 
@@ -94,17 +259,15 @@ function init(expressApp, db, authMiddleware) {
   // GET /count — 查询可用 OPK 数量
   // ============================================================
   router.get('/count', (req, res) => {
+    const userId = req.user?.userId;
+    if (!userId) return res.status(401).json({ error: '未认证' });
+
     try {
-      const userId = req.user?.userId;
-      if (!userId) return res.status(401).json({ error: '未认证' });
-
-      const cache = opkCache[userId] || [];
-      const available = cache.filter(k => k.status === 'available').length;
-
-      res.json({ available, needsRefill: available < 20 });
+      const available = countAvailableOpks(db, userId);
+      res.json({ available, needsRefill: available < LOW_SUPPLY_THRESHOLD });
     } catch (e) {
       console.error('[OPK-Server] count error:', e);
-      res.status(500).json({ error: e.message });
+      res.status(503).json({ error: '一次性密钥存储不可用', code: 'E_OPK_STORE' });
     }
   });
 
@@ -115,48 +278,24 @@ function init(expressApp, db, authMiddleware) {
   // 返回: { keyId, publicKey } 或 { error: 'pool_empty' }
   // ============================================================
   router.post('/consume', (req, res) => {
+    const userId = req.user?.userId;
+    if (!userId) return res.status(401).json({ error: '未认证' });
+
+    const { peerUserId } = req.body || {};
+    if (typeof peerUserId !== 'string' || peerUserId.length === 0) {
+      return res.status(400).json({ error: '需要 peerUserId' });
+    }
+
     try {
-      const userId = req.user?.userId;
-      if (!userId) return res.status(401).json({ error: '未认证' });
-
-      const { peerUserId } = req.body;
-      if (!peerUserId) return res.status(400).json({ error: '需要 peerUserId' });
-
-      // 从 peer 的缓存中取第一个 available OPK
-      const cache = opkCache[peerUserId] || [];
-      const opk = cache.find(k => k.status === 'available');
-
-      if (!opk) {
-        return res.json({ available: false, reason: 'pool_empty' });
+      const result = consumeOneTimePreKey(db, opkCache, peerUserId, userId);
+      if (!result.available) {
+        return res.json({ available: false, reason: result.reason || 'pool_empty' });
       }
-
-      // 标记为 used（一次性）
-      opk.status = 'used';
-      opk.usedBy = userId;
-      opk.usedAt = Date.now();
-
-      // SQLite 持久化
-      try {
-        db._db.prepare(`
-          UPDATE one_time_prekeys SET status = 'used', used_by = ?, used_at = ?
-          WHERE id = ?
-        `).run(userId, Date.now(), `${peerUserId}_${opk.keyId}`);
-      } catch (e) {
-        console.warn('[OPK-Server] SQLite consume 写入失败:', e.message);
-      }
-
-      const remaining = cache.filter(k => k.status === 'available').length;
-      console.log(`[OPK-Server] consume: ${userId} 消耗 ${peerUserId} 的 OPK ${opk.keyId}, 剩余 ${remaining}`);
-
-      res.json({
-        available: true,
-        keyId: opk.keyId,
-        publicKey: opk.publicKey,
-        remaining
-      });
+      console.log(`[OPK-Server] consumed one OPK, remaining ${result.remaining}`);
+      res.json(result);
     } catch (e) {
       console.error('[OPK-Server] consume error:', e);
-      res.status(500).json({ error: e.message });
+      res.status(503).json({ error: '一次性密钥存储不可用', code: 'E_OPK_STORE' });
     }
   });
 
@@ -168,6 +307,10 @@ function init(expressApp, db, authMiddleware) {
       const result = expireOldOPKs(db, opkCache);
       res.json({ success: true, ...result });
     } catch (e) {
+      console.error('[OPK-Server] check-expiry error:', e);
+      if (e && e.code === 'E_OPK_STORE') {
+        return res.status(503).json({ error: '一次性密钥存储不可用', code: 'E_OPK_STORE' });
+      }
       res.status(500).json({ error: e.message });
     }
   });
@@ -183,13 +326,14 @@ function init(expressApp, db, authMiddleware) {
     `).all();
 
     for (const r of rows) {
-      if (!opkCache[r.userId]) opkCache[r.userId] = [];
-      opkCache[r.userId].push({
+      const list = opkCache.get(r.userId) || [];
+      list.push({
         keyId: r.keyId,
         publicKey: r.publicKey,
         status: r.status,
         createdAt: r.created_at
       });
+      opkCache.set(r.userId, list);
     }
 
     const total = rows.length;
@@ -213,29 +357,42 @@ function init(expressApp, db, authMiddleware) {
 function expireOldOPKs(db, cache) {
   const now = Date.now();
   const cutoff = now - OPK_TTL_MS;
+  const hasDb = !!(db && db._db);
   let expired = 0;
 
-  for (const userId of Object.keys(cache)) {
-    const before = cache[userId].length;
-    cache[userId] = cache[userId].filter(k => {
-      // 保留 used (历史记录) 和未过期的 available
-      if (k.status === 'available' && k.createdAt < cutoff) {
-        expired++;
-        return false;
-      }
-      return true;
-    });
-  }
-
-  // SQLite 清理
-  if (db && db._db) {
+  if (hasDb) {
     try {
-      db._db.prepare(`
+      const info = db._db.prepare(`
         DELETE FROM one_time_prekeys
         WHERE status = 'available' AND created_at < ?
       `).run(cutoff);
+      expired = info.changes;
     } catch (e) {
-      console.warn('[OPK-Server] SQLite 过期清理失败:', e.message);
+      throw opkStoreError('一次性密钥过期清理失败', e);
+    }
+  }
+
+  if (cache instanceof Map) {
+    for (const [userId, entries] of cache) {
+      cache.set(userId, entries.filter(k => {
+        // 保留 used (历史记录) 和未过期的 available
+        if (k.status === 'available' && k.createdAt < cutoff) {
+          if (!hasDb) expired++;
+          return false;
+        }
+        return true;
+      }));
+    }
+  } else {
+    for (const userId of Object.keys(cache)) {
+      cache[userId] = cache[userId].filter(k => {
+        // 保留 used (历史记录) 和未过期的 available
+        if (k.status === 'available' && k.createdAt < cutoff) {
+          if (!hasDb) expired++;
+          return false;
+        }
+        return true;
+      });
     }
   }
 
@@ -249,10 +406,20 @@ function expireOldOPKs(db, cache) {
 // 定时过期检查 (每小时)
 function startExpiryCron(db, cache) {
   // 启动时清理一次
-  expireOldOPKs(db, cache);
+  try {
+    expireOldOPKs(db, cache);
+  } catch (e) {
+    console.warn('[OPK-Server] 启动时过期清理失败:', e.message);
+  }
   // 每小时自动清理
-  setInterval(() => expireOldOPKs(db, cache), 3600000);
+  setInterval(() => {
+    try {
+      expireOldOPKs(db, cache);
+    } catch (e) {
+      console.warn('[OPK-Server] 定时过期清理失败:', e.message);
+    }
+  }, 3600000);
   console.log('[OPK-Server] 过期检查已启动 (每 1 小时)');
 }
 
-module.exports = { init, opkCache, expireOldOPKs, startExpiryCron };
+module.exports = { init, opkCache, expireOldOPKs, startExpiryCron, consumeOneTimePreKey };
