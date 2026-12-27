@@ -4,34 +4,34 @@
   "policy": "N3 single source: external numbers must come from this file. Every entry carries value + scope + date + reproducible command. scripts/check-metrics.cjs recomputes the git-derived entries and fails on drift.",
   "metrics": {
     "tsr.files": {
-      "value": 368,
+      "value": 370,
       "unit": "files",
       "scope": "tracked RFC 3161 .tsr files, git ls-files (no dedupe); the 2026-12-05 integrity-manifest pair added 2026-12-07; every remaining file classified valid by scripts/count-tsr.cjs",
-      "date": "2026-12-07",
+      "date": "2026-12-27",
       "command": "git ls-files '*.tsr' | wc -l",
       "recompute": "git"
     },
     "tsr.uniqueTokens": {
-      "value": 263,
+      "value": 264,
       "unit": "tokens",
       "scope": "sha256 of each tracked .tsr blob, duplicates collapsed",
-      "date": "2026-12-05",
+      "date": "2026-12-27",
       "command": "for f in $(git ls-files '*.tsr'); do git show HEAD:$f | sha256sum; done | sort -u | wc -l",
       "recompute": "git"
     },
     "tsq.files": {
-      "value": 247,
+      "value": 249,
       "unit": "files",
       "scope": "tracked RFC 3161 .tsq files, git ls-files (no dedupe)",
-      "date": "2026-12-07",
+      "date": "2026-12-27",
       "command": "git ls-files '*.tsq' | wc -l",
       "recompute": "git"
     },
     "tsq.uniqueTokens": {
-      "value": 138,
+      "value": 139,
       "unit": "tokens",
       "scope": "sha256 of each tracked .tsq blob, duplicates collapsed",
-      "date": "2026-12-05",
+      "date": "2026-12-27",
       "command": "for f in $(git ls-files '*.tsq'); do git show HEAD:$f | sha256sum; done | sort -u | wc -l",
       "recompute": "git"
     },
