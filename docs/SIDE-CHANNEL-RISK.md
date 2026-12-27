@@ -29,6 +29,18 @@ Two consequences follow directly from the table.
   browser. They are reference implementations, and the pages that host them now
   say so.
 
+### 1.1 SM4 bit-sliced direction (P2 reference, not implemented)
+
+The SM4 row above is unchanged: the current SM4 is an 8-bit table lookup with no timing
+claim. For the P2 bit-sliced constant-time item only, **ePrint 2026/3520** (*Lowering
+Depth for Large Substitution Boxes: Depth-9 Record for AES over {AND, XOR, XNOR}*, Baek
+et al.; as-of 2026-12-27) reports a pure two-input `{AND, XOR, XNOR}` circuit for the SM4
+S-box at depth 9, down from depth 19 (Saarinen, SECRISC-V 2020) and depth 16 (Volokitin,
+cited in ePrint 2026/3520; as-of 2026-12-27). The paper's 975-gate figure is for the AES S-box, not SM4. This is an author
+claim, not reproduced here: no bit-sliced SM4 implementation exists in this repository,
+and no measurement has been taken against one. It is listed only as a depth reference
+should the P2 work start.
+
 ## 2. Capability boundaries (claims corrected on 2026-12-07)
 
 These four statements circulated in review notes and are wrong in ways that
@@ -51,9 +63,9 @@ TVLA answers a narrow question: with this sample size, on this device, is there
 a statistically detectable difference between the two input classes. It does not
 answer what a stronger attack model would find.
 
-External work worth reading. Both items reached this repository as review notes;
-neither paper has been read here, and neither experiment has been run against this
-code. They are pointers, not citations.
+External work worth reading. The items below reached this repository as review notes or
+ePrint briefings; none has been read in full here, and no experiment has been run against
+this code unless stated. They are pointers, not citations.
 
 - A 2026 report on second-order DPA against first-order Boolean masking of HQC,
   described in those notes as recovering a key from thousands of traces (tens in
@@ -61,8 +73,17 @@ code. They are pointers, not citations.
   first-order masking did not hold under a second-order attack.
 - A EUROCRYPT 2025 result on masking under the random probing model, described as
   achieving `2^k`-level security at `O(|C| * k^2.8)`.
+- **ePrint 2026/3601** (*Wavelet Scattering Transform for Correlation Power Analysis of
+  ML-KEM Pair-Pointwise Multiplication under Temporal Countermeasures*, Yliess Menet;
+  as-of 2026-12-27): on public Cortex-M4 single-multiplication traces, the author reports
+  that WST preprocessing recovers non-profiled CPA correlations under random delay and
+  clock jitter where re-alignment and spectral baselines fail; WST was the only tested
+  baseline to survive clock jitter. The implication for the audit baseline is that random
+  delay and clock jitter are not reliable countermeasures on their own, and WST belongs in
+  the non-profiled baseline. Author claim, not reproduced here; no trace experiment has
+  been run against this repository.
 
-Neither result has been run against this repository. They matter here for one
+None of these results has been run against this repository. They matter here for one
 reason: they separate "no leak detected at first order" from "no leak exists".
 Our own documentation used to blur that line.
 

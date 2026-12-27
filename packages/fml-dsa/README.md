@@ -73,6 +73,12 @@ exact size for the parameter set throw `RangeError` naming the expected length.
   fatal, and that property is worth more than a clean console.
 - Not constant-time in the JIT/v8 sense. Do not treat it as hardened against local timing attackers.
 - Not audited by a third party.
+- Not proven secure by a scheme-level reduction. **ePrint 2026/3637** (Liu; as-of
+  2026-12-27) gives a linear-loss reduction from self-target problems to MLWE, with better
+  parameter conditions, covering ML-DSA (Dilithium) among other schemes. That is a result
+  about the scheme under stated assumptions in the QROM, not a proof that this JavaScript
+  implementation, its keys, or its parameters are secure; no claim of provable security is
+  made for this package.
 - Not a replacement for a validated cryptographic module when one is required.
 
 ## License
