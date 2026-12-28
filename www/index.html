@@ -951,7 +951,7 @@
                 <summary style="cursor:pointer;color:#8b949e;font-size:0.85rem;list-style:none;">▸ 展开：算法栈与验证指标</summary>
                 <div style="margin-top:14px;">
                 <div class="hero-badge">
-                    🔒 Web <span id="web-app-version">v3.3.5</span> | ML-KEM-768 · SM2 · SLH-DSA · ML-DSA-44/65/87 (fml-dsa · 已发布 npm 0.1.1（2026-12-18），带 SLSA/Sigstore 证明 · 75 条 keyGen NIST ACVP KAT 逐字节通过（sigGen/sigVer 未入库）) · OPK · FPGA v5 · ML-KEM-768 KAT 10,000 · SM2 11/11 功能测试 (v1.3，产物待补) + Mersenne 快速约减 1.8× · SLH-DSA WASM · OPK 预密钥协议
+                    🔒 Web <span id="web-app-version">v3.3.5</span> | ML-KEM-768 · SM2 · SLH-DSA · ML-DSA-44/65/87 (fml-dsa · 已发布 npm 0.1.2（2026-12-28），带 SLSA/Sigstore 证明 · 75 条 keyGen NIST ACVP KAT 逐字节通过（sigGen/sigVer 未入库）) · OPK · FPGA v5 · ML-KEM-768 KAT 10,000 · SM2 11/11 功能测试 (v1.3，产物待补) + Mersenne 快速约减 1.8× · SLH-DSA WASM · OPK 预密钥协议
                 </div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(0,229,195,0.06);">🏆 2026-06 历史读数：ML-KEM-768 KAT 10,000 轮一致性 + TVLA v2 Enhanced (N=10,000) 时序评估（当前分项见 Security Model：ML-KEM-768 3/9 PASS @ N=5,000）· <br><small style="color:#646c78;">C Native Addon (AVX2) 做了恒定时间实现尝试（未经独立 fuzzing / 侧信道审计，self-assessment）⚠ | 纯 JS 参考实现 时域泄漏评估见报告</small> · <a href="/crypto/test-ml-kem-kat.html" style="color:#00E5C3;text-decoration:underline;font-weight:600;">查看 KAT 10,000 轮验证报告 →</a></div>
                 <div class="hero-badge" style="margin-top:8px;background:rgba(255,165,0,0.06);border:1px solid rgba(255,165,0,0.15);">⚡ FPGA 合成通过 · ILA+L4 确认闭环 · UART TX 外部验证通过（CP2102/3.3V）· RX 实板待验证 ⚠️ · Artix-7 35T 时序收敛 · <a href="/docs/fpga-report.html" style="color:#10b981;text-decoration:underline;font-weight:600;">查看硬件文档 ↓</a></div>
@@ -1062,8 +1062,8 @@
                     <div class="layer-title">后量子数字签名</div>
                 </div>
                 <div class="layer-desc">
-                    SLH-DSA (FIPS 205) + <strong style="color:#7ee787;">fml-dsa (ML-DSA-44/65/87 · 纯 JS · npm 0.1.1 已发布（2026-12-18）)</strong><br>
-                    · fml-dsa：<strong style="color:#00d4aa;">已发布 npm 0.1.1（2026-12-18）</strong>（<a href="https://www.npmjs.com/package/fml-dsa" style="color:#00d4aa;text-decoration:underline;">npmjs.com/package/fml-dsa</a>），构建带 <strong>Sigstore provenance</strong>，来源可在 npm 页面直接核验<br>
+                    SLH-DSA (FIPS 205) + <strong style="color:#7ee787;">fml-dsa (ML-DSA-44/65/87 · 纯 JS · npm 0.1.2 已发布（2026-12-28）)</strong><br>
+                    · fml-dsa：<strong style="color:#00d4aa;">已发布 npm 0.1.2（2026-12-28）</strong>（<a href="https://www.npmjs.com/package/fml-dsa" style="color:#00d4aa;text-decoration:underline;">npmjs.com/package/fml-dsa</a>），构建带 <strong>Sigstore provenance</strong>，来源可在 npm 页面直接核验<br>
                     · FIPS 204 层（keygen / sign / verify / 编码）为本仓自研，<strong>75 条 keyGen NIST ACVP KAT 逐字节通过（sigGen/sigVer 向量未入库）</strong>，与 @noble 的确定性签名逐字节一致；NTT 与采样原语来自 @noble/post-quantum<br>
                     · 一条命令自证：<code>node scripts/verify-all.cjs</code> 跑完 10 项检查（KAT / 对拍 / 非规范签名拒绝 / 输入校验 / 打包内容 / 冷安装往返），产出 <code>evidence-report.json</code>；已发布产物用 <code>scripts/verify-release.cjs</code> 对注册表版本核验 tarball sha512 与 SLSA 证明<br>
                     · <strong style="color:#f59e0b;">范围</strong>：参考实现，<strong>未审计、不在生产路径</strong>（见 <a href="https://github.com/Lennonhaha/fibemate/blob/main/packages/fml-dsa/src/core/README.md" style="color:#00d4aa;text-decoration:underline;">packages/fml-dsa/src/core/README.md</a>）<br>
@@ -1406,7 +1406,7 @@
             <!-- cbom-tools 版本号：发版时与 fibemate-tools/cbom-tools/package.json 同步（keep in sync with fibemate-tools/cbom-tools/package.json） -->
             <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(0,229,195,0.18);">
                 <a href="https://www.npmjs.com/package/cbom-tools" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;">
-                    <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.3.7</span></span>
+                    <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.3.8</span></span>
                     <span style="color:#c9d1d9;font-size:0.92rem;font-weight:600;">cbom-tools &middot; 物料清单生成器</span>
                 </a>
                 <span style="color:#8b949e;font-size:0.85rem;">&mdash; <strong style="color:#c9d1d9;">① 生成 CBOM</strong>：扫描代码产出 CycloneDX 1.7 清单（旧版可用 <code style="background:none;border:0;padding:0;color:#8b949e;">--spec 1.6</code>），交给 verifact 核对</span>
@@ -1421,7 +1421,7 @@
 
             <!-- verifact 版本号：发版时与 fibemate-tools/verifact/package.json 同步（keep in sync with fibemate-tools/verifact/package.json） -->
             <a href="https://www.npmjs.com/package/verifact" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;">
-                <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.2.6</span></span>
+                <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.2.7</span></span>
                 <span style="color:#c9d1d9;font-size:0.92rem;font-weight:600;">verifact &middot; 事实哨兵</span>
             </a>
             <span style="color:#8b949e;font-size:0.85rem;">&mdash; <strong style="color:#c9d1d9;">② 审计与门禁核对</strong>：文档声明对产出物，漂移即红</span>
@@ -1432,7 +1432,7 @@
             <!-- crypto-hallucination-detector 版本号：发版时与 fibemate-tools/hallucination-detector/package.json 同步 -->
             <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(0,229,195,0.18);">
                 <a href="https://www.npmjs.com/package/crypto-hallucination-detector" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;">
-                    <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.1.3</span></span>
+                    <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.1.4</span></span>
                     <span style="color:#c9d1d9;font-size:0.92rem;font-weight:600;">crypto-hallucination-detector &middot; 密码幻觉检测器</span>
                 </a>
                 <span style="color:#8b949e;font-size:0.85rem;">&mdash; <strong style="color:#c9d1d9;">③ 检测 AI 编造的密码学写法</strong>：声称常数时间却按秘密分支、用下标索引秘密数组、调用不存在的加密 API</span>
@@ -1444,7 +1444,7 @@
             <!-- fibemate-xdiff 版本号：发版时与 fibemate-tools/xdiff/package.json 同步（keep in sync with fibemate-tools/xdiff/package.json） -->
             <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(0,229,195,0.18);">
                 <a href="https://www.npmjs.com/package/fibemate-xdiff" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;">
-                    <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.1.2</span></span>
+                    <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.1.3</span></span>
                     <span style="color:#c9d1d9;font-size:0.92rem;font-weight:600;">fibemate-xdiff &middot; 差分哨兵</span>
                 </a>
                 <span style="color:#8b949e;font-size:0.85rem;">&mdash; <strong style="color:#c9d1d9;">④ 抓同一算法的实现分叉</strong>：拿两份实现比对派生路径与 KAT 输出，悄悄改了一处就红（命令行仍叫 <code style="background:none;border:0;padding:0;color:#8b949e;">xdiff</code>）</span>
@@ -1468,12 +1468,12 @@
             <!-- fibemate-core 版本号：发版时与 fibemate-core/package.json 同步（keep in sync with fibemate-core/package.json） -->
             <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(0,229,195,0.18);">
                 <a href="https://www.npmjs.com/package/fibemate-core" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;">
-                    <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.1.2</span></span>
+                    <span style="display:inline-flex;border-radius:4px;overflow:hidden;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1;vertical-align:middle;"><span style="background:#3d444d;color:#e6edf3;padding:5px 9px;">npm</span><span style="background:#00d4aa;color:#04120f;padding:5px 9px;font-weight:700;">v0.1.3</span></span>
                     <span style="color:#c9d1d9;font-size:0.92rem;font-weight:600;">fibemate-core &middot; 可嵌入式 PQC 核心（ML-KEM-768）</span>
                 </a>
                 <span style="color:#8b949e;font-size:0.85rem;">&mdash; <strong style="color:#c9d1d9;">Apache-2.0</strong>，可闭源集成；纯 JS 无原生依赖，GitHub Actions 发布并带 Sigstore provenance</span>
                 <div style="margin-top:10px;">
-                    <code style="display:inline-block;padding:7px 14px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#00d4aa;font-family:Consolas,'Courier New',monospace;font-size:0.85rem;">npm install fibemate-core@0.1.2</code>
+                    <code style="display:inline-block;padding:7px 14px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#00d4aa;font-family:Consolas,'Courier New',monospace;font-size:0.85rem;">npm install fibemate-core@0.1.3</code>
                 </div>
             </div>
 
@@ -1510,7 +1510,7 @@
             <strong>Node.js · 零依赖</strong><br>
             扫描 JS/TS 代码里 AI 容易编出来的写法：声称常数时间却按秘密分支、用数组下标索引秘密、调用不存在的加密 API。<br>
             <span style="color:#8b949e;">CI 13s · needs-human-review · 样本测试全过</span><br>
-            <a href="https://www.npmjs.com/package/crypto-hallucination-detector" style="color:#8b949e;text-decoration:none;">npm crypto-hallucination-detector@0.1.2 · Sigstore 签名</a>
+            <a href="https://www.npmjs.com/package/crypto-hallucination-detector" style="color:#8b949e;text-decoration:none;">npm crypto-hallucination-detector@0.1.4 · Sigstore 签名</a>
           </div>
           <a class="cta" href="/tools/detector/" style="display:inline-block;margin-top:12px;padding:8px 18px;border:2px solid #00E5C3;border-radius:4px;color:#00E5C3;font-weight:600;text-decoration:none;transition:background .3s, color .3s;">查看演示 →</a>
         </div>
@@ -2672,7 +2672,7 @@
 <li><span style="color:#7d8590;">历史快照仓 <code>fibemate-vwz</code>（18 sorry）已于 2026-11-10 废弃并归档，现行仓为 <code>vwz-formalization</code>。</span></li>
           <li><strong style="color:#e6edf3;">Reference implementation (pure JS)</strong> —
             <a href="https://github.com/Lennonhaha/fibemate-core" style="color:#00d4aa;">github.com/Lennonhaha/fibemate-core</a>
-            <span style="color:#7d8590;">· ML-KEM-768, no native addon · <a href="https://www.npmjs.com/package/fibemate-core" style="color:#00d4aa;">npm 0.1.2</a> · Apache-2.0</span></li>
+            <span style="color:#7d8590;">· ML-KEM-768, no native addon · <a href="https://www.npmjs.com/package/fibemate-core" style="color:#00d4aa;">npm 0.1.3</a> · Apache-2.0</span></li>
           <li><strong style="color:#e6edf3;">ORCID</strong> —
             <a href="https://orcid.org/0009-0009-1407-686X" style="color:#00d4aa;">0009-0009-1407-686X</a>
             <span style="color:#7d8590;">· Tianhe Liu · 上述 DOI 与仓库的作者标识</span></li>
@@ -2704,7 +2704,7 @@
         </p>
         <p style="margin:8px 0;font-size:0.8rem;color:#94a3b8;line-height:1.6;">
             最后更新：以仓库 CHANGELOG 为准 &nbsp;|&nbsp; 路径 A 编译链就绪 / 生产 nginx 未启用 · 路径 C-2 ✅ 验证通过 &nbsp;|&nbsp; FPGA v5 43/43 行为级交叉验证（2026-11-14，非上板）+ bitstream 完整性链 &nbsp;|&nbsp; LG v2.4.0 ❄️🔥 36 passed, 2 ignored（当前研究线功能测试，非生产路径，无安全保证；run 产物待补） &nbsp;|&nbsp; SM2 11/11 功能测试 (v1.3，产物待补) &nbsp;|&nbsp; SLH-DSA WASM &nbsp;|&nbsp; ML-KEM-768 NTT 域 ✅ 独立实现 ✓ 200/200 · FIPS 203 参照 ✓ 10,000/10,000 &nbsp;|&nbsp; 全回归：所有套件通过（`node test/test-all.js`） ✅ &nbsp;|&nbsp; TSR 存证清单见 <code>docs/tsa/</code>（编号段 lg-001~lg-118，空号不复用；编号数 ≠ 文件数） ✓<br>
-            后量子密码参考实现：ML-KEM-768 (WASM + C Native) + SLH-DSA (FIPS 205) + <strong style="color:#7ee787;">fml-dsa (ML-DSA-44/65/87 纯 JS · FIPS 204 层本仓自研 · 已发布 npm 0.1.1（2026-12-18）带 SLSA/Sigstore 证明)</strong> + OpenSSL 3.x 编译链就绪 (路径 A：provider + systemd override 已备，生产 nginx 未启用) &nbsp;|&nbsp; SM2-SM4 Hybrid 混合加密 &nbsp;|&nbsp; 发布核验：<code>verify-all</code> 10 项一键自证 + <code>verify-release</code> 对注册表核验 &nbsp;|&nbsp; A2A 接口：v1.0
+            后量子密码参考实现：ML-KEM-768 (WASM + C Native) + SLH-DSA (FIPS 205) + <strong style="color:#7ee787;">fml-dsa (ML-DSA-44/65/87 纯 JS · FIPS 204 层本仓自研 · 已发布 npm 0.1.2（2026-12-28）带 SLSA/Sigstore 证明)</strong> + OpenSSL 3.x 编译链就绪 (路径 A：provider + systemd override 已备，生产 nginx 未启用) &nbsp;|&nbsp; SM2-SM4 Hybrid 混合加密 &nbsp;|&nbsp; 发布核验：<code>verify-all</code> 10 项一键自证 + <code>verify-release</code> 对注册表核验 &nbsp;|&nbsp; A2A 接口：v1.0
         </p>
         <div class="oss-statement" style="margin-top:12px;padding:12px 20px;background:rgba(0,212,170,0.04);border:1px solid rgba(0,212,170,0.15);border-radius:8px;display:inline-block;text-align:left;">
             <p style="margin:0 0 6px;font-size:0.85rem;color:#10b981;"><strong>🎉 已开源 (2026-08-31)</strong></p>
