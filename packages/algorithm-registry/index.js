@@ -54,7 +54,7 @@ const ALGORITHMS = {
     },
     evidence: {
       kat: '10000 rounds, 100% pass',
-      tvla: '36/36 pass (timing side-channel)',
+      tvla: 'per-suite: 3/9 @ N=5,000 (JS 9-op suite, 2026-06-25, evidence/tvla/tvla-mlkem-9ops-3pass-6fail.json; core keygen/encapsulate/decapsulate pass, 6 non-core ops exceed the |t|<4.5 threshold, self-assessed non-exploitable); 8/9 @ N=10,000 (v2 Enhanced corrected, C addon AVX2, 2026-06-02, evidence/tvla/tvla-mlkem-report-v2-final.json; compress |t|=23.93 public-data, low severity, historical reading); suites differ in object/ops/N, not comparable',
       tsr: 'TSR lg-001~099'
     }
   },
