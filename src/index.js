@@ -1120,7 +1120,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// 用户计数API - 公开访问（测试用户管理）
+// 用户计数API（需 Bearer 认证，非公开；返回含 testUsers，供测试用户管理与容量展示）
 app.get('/api/users/count', authMiddleware, (req, res) => {
   try {
     const users = db.data.users || {};
