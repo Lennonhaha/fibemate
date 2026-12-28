@@ -9,7 +9,7 @@
 
 工具只报告能核验的。「没证据」不当作「错」。
 
-- verifact 的 `unbound` 不报红——1836 条「找不到依据」不等于「文档在说谎」
+- verifact 的 `unbound` 不报红——1836 条「找不到依据」（2026-09-27 历史快照；2026-12-28 修复配置后隔离全量：docs 316 / artifacts 2,132 / claims 1,859 / verified 121 / drift 0 / EXIT 0，verified 121 为去掉 coverage 假绑定后的诚实读数，unbound 1,546，坐标见 README 第三锚点）不等于「文档在说谎」
 - SECURITY.md 主动列出「纯 JS 非常量时间」——不藏在脚注
 - 论文里「未引入已知攻击」视为作者主张——不写成「已验证安全」
 

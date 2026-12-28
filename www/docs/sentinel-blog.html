@@ -77,7 +77,7 @@ footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border);col
 <p>这套分级的关键是<strong>不把「没证据」当「错」</strong>。unbound 1836 条不等于文档在说谎——可能证据没导出成机器可读格式，可能是叙述性文字。把 unbound 也算失败，工具会在第一天就被噪音淹没。红只留给一种情况：<strong>找到了依据，但数字对不上</strong>。</p>
 
 <h2>实测</h2>
-<p>2026-09-27，对 fibemate 全仓 + 待发布文章 + benchmark 产出物跑全量：</p>
+<p>2026-09-27 历史快照（非当前权威读数），对 fibemate 全仓 + 待发布文章 + benchmark 产出物跑全量：</p>
 <pre><code>文档 341 份 产出物 5369 条 声明 2251 条
 verified 145 drift 24 ambiguous 227 unbound 1836
 引用型 19（存在 17 / 缺失 2） 另有 17 条声明经 ignore 规则收敛、不计入六态
@@ -85,7 +85,7 @@ verified 145 drift 24 ambiguous 227 unbound 1836
 用语线索 high 5 medium 117 low 10
 耗时 4.1s（workers=6，冷缓存）</code></pre>
 <p>核验率的计算口径：<strong>（verified 145 + 引用存在 17）÷ 可判定声明 2251</strong>。可判定 = 六态合计，被 ignore 规则收敛的 17 条不计入。计算在 <code>bin/verifact.js:117</code>，读者可以自己验。</p>
-<p>核验率 7.2%，不高。这是诚实的上限：能自动核验的前提是产出物机器可读，而大多数声明（叙事、对比、非数值）没有对应格式。工具的作用是<strong>守住有依据的那部分</strong>，不是假装能核全部。</p>
+<p>核验率 7.2%（2026-09-27 历史口径），不高。这是诚实的上限：能自动核验的前提是产出物机器可读，而大多数声明（叙事、对比、非数值）没有对应格式。工具的作用是<strong>守住有依据的那部分</strong>，不是假装能核全部。</p>
 <p>回归测试 19 项（<code>test/run.js</code>），全部 PASS。</p>
 
 <h2>在 CI 里：sentinel.yml</h2>
