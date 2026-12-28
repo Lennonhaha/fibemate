@@ -14,3 +14,4 @@
 TVLA 36/36	. :(exclude)docs/audit-log :(exclude)www/docs/tsa :(exclude)scripts/hooks/forbidden-literals.txt
 3 implementations x 12	. :(exclude)docs/audit-log :(exclude)scripts/hooks/forbidden-literals.txt
 3 实现 × 12	. :(exclude)docs/audit-log :(exclude)scripts/hooks/forbidden-literals.txt
+tvla['"]? *: *['"]?36/36	. :(exclude)docs/audit-log :(exclude)www/docs/tsa :(exclude)scripts/hooks/forbidden-literals.txt
