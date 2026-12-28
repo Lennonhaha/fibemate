@@ -98,7 +98,7 @@ FIBEMATE 是一个**中文 PQC 可执行教科书 · 国密 × PQC 混合验证�
 
 <!-- verifact: begin disposition=narrative why="OpenSSF Scorecard 结构性扣分项与长期待办是协作/治理口径的记录，不是可由仓内产物核验的实测声明；按日期记录，不参与自动绑定" -->
 - **结构性扣分项（记录，不修）**：OpenSSF Scorecard Code-Review 0、Contributors 3、Branch-Protection 4。属于单维护者协作结构与保护配置的既有状态；不为提升分数修改分支保护、不提交形式化审批，按原样公开。
-- **长期技术债（记录，不阻塞）**：verifact 核验率 7.4%（2026-11-27 历史快照，105/1,410）；2026-12-28 修复配置后隔离全量权威读数：fixed config `stage-verifact-fixed.json`（基于 `fibemate-tools#334` / `105cc616`，`cache.enabled=false`）+ 快照 fibemate `2ced404a`、fibemate-tools `8349389c`、fibemate-core `3dfa0775`、pqc-hw-bench `ed5756ab` + `--no-cache`，docs=316 / artifacts=2,132 / claims=1,859 / verified=121 / drift=0 / EXIT=0（依赖配置内本机 roots；CI 窄口径 314/1,561/1,804/112/0 不合并计算）；2026-12-26 同步 `d2c7442` 的 verified=124 / claims=1,859 为历史读数；第三方正式密码安全审计；侧信道评估（含 SM4 恒定时间实现）。
+- **长期技术债（记录，不阻塞）**：verifact 核验率 7.4%（2026-11-27 历史快照，105/1,410）；2026-12-28 修复配置后隔离全量权威读数：fixed config `stage-verifact-fixed.json`（基于 `fibemate-tools#334` / `105cc616`，`cache.enabled=false`）+ 快照 fibemate `2ced404a`、fibemate-tools `8349389c`、fibemate-core `3dfa0775`、pqc-hw-bench `ed5756ab` + `--no-cache`，docs=316 / artifacts=2,132 / claims=1,859 / verified=121 / drift=0 / EXIT=0（verified 121 为去掉 coverage 假绑定后的诚实读数，修复前 122 含一条 coverage 假阳性，非核验退步；依赖配置内本机 roots 及固定 root 路径标签；CI 窄口径 314/1,561/1,804/112/0 不合并计算）；2026-12-26 同步 `d2c7442` 的 verified=124 / claims=1,859 为历史读数；第三方正式密码安全审计；侧信道评估（含 SM4 恒定时间实现）。
 <!-- verifact: end -->
 
 ---
