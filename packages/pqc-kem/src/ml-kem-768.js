@@ -376,7 +376,11 @@ function generateKeypair(){
     if (!_webcrypto) throw new Error('Web Crypto API (crypto.getRandomValues) required');
     const d=crypto.getRandomValues(new Uint8Array(32));
     const z=crypto.getRandomValues(new Uint8Array(32));
-    return keygenDerand(d,z);
+    try {
+        return keygenDerand(d,z);
+    } finally {
+        zeroizeU8(d); zeroizeU8(z);
+    }
 }
 
 /**
@@ -399,6 +403,7 @@ function keygenDerand(d,z){
             const seed=new Uint8Array(34);
             seed.set(rho);seed[32]=j;seed[33]=i;
             A[i][j]=sampleNTT(seed);
+            zeroizeU8(seed);
         }
     }
 
@@ -435,8 +440,16 @@ function keygenDerand(d,z){
 // ============================================================================
 function encapsulate(publicKey){
     if (!_webcrypto) throw new Error('Web Crypto API (crypto.getRandomValues) required');
+    if(!(publicKey instanceof Uint8Array))
+        throw new TypeError(`encapsulate: publicKey must be a Uint8Array, got ${publicKey===null?'null':typeof publicKey}`);
+    if(publicKey.length !== KYBER_PUBLICKEYBYTES)
+        throw new RangeError(`encapsulate: publicKey must be ${KYBER_PUBLICKEYBYTES} bytes, got ${publicKey.length}`);
     const m=crypto.getRandomValues(new Uint8Array(32));
-    return encapsDerand(publicKey,m);
+    try {
+        return encapsDerand(publicKey,m);
+    } finally {
+        zeroizeU8(m);
+    }
 }
 
 /**
@@ -445,6 +458,10 @@ function encapsulate(publicKey){
  */
 function encapsDerand(publicKey,m){
     if(!(m instanceof Uint8Array)||m.length!==32) throw new Error('encapsDerand: m must be 32 bytes');
+    if(!(publicKey instanceof Uint8Array))
+        throw new TypeError(`encapsDerand: publicKey must be a Uint8Array, got ${publicKey===null?'null':typeof publicKey}`);
+    if(publicKey.length !== KYBER_PUBLICKEYBYTES)
+        throw new RangeError(`encapsDerand: publicKey must be ${KYBER_PUBLICKEYBYTES} bytes, got ${publicKey.length}`);
     const K = KYBER_K, eta1 = _KYBER_ETA1, eta2 = _KYBER_ETA2;
     const duBytes = 32 * KYBER_DU;
     const rho=publicKey.slice(K*384,K*384+32);

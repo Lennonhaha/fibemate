@@ -15,7 +15,7 @@ Every number below can be re-measured with the command next to it. If it does no
 | 锚点 | 值 | 测量时间 | 复核命令 |
 | :-- | :-- | :-- | :-- |
 | ML-KEM-768 KAT | **100/100 向量（本仓 100 向量抽样集、500 断言；非 NIST 全量 ACVP 覆盖）** | 2026-11-17 | `node scripts/ci-mlkem-kat.cjs` |
-| 时间戳证据链 | **368 个 `.tsr`**（258 个不同 basename，91 个 `lg-NNN` 令牌（另有 4 个无连字符别名 lg047–lg050）；机器可读：`tools/tsr-count.json`） | 2026-12-22 | `node scripts/count-tsr.cjs --check tools/tsr-count.json` |
+| 时间戳证据链 | **370 个 `.tsr`**（259 个不同 basename，92 个 `lg-NNN` 令牌（另有 4 个无连字符别名 lg047–lg050）；机器可读：`tools/tsr-count.json`） | 2026-12-22 | `node scripts/count-tsr.cjs --check tools/tsr-count.json` |
 | 文档-证据一致 | **该快照已绑定项 drift 0**（当次 denied 10） | 2026-11-27 · fibemate-tools `38d469a` | `verifact verify --no-cache --format json` |
 
 > 第三个锚点的意思：**2026-11-27 那次快照**里，仓库 1,410 条“文档声称的代码数字”被逐条评估，105 条已绑定到真实产物（该快照 drift 0，denied 10）。被拒绑的每条“真值在哪、候选为什么不算”都写在 `verifact.json` 的 `note` 里。
@@ -54,7 +54,7 @@ Every number below can be re-measured with the command next to it. If it does no
 
 > **五条设计原则** → [不假装完整 · 证据链优先 · 边界公开 · 发布前预检 · 诚实纠错](PRINCIPLES.md)
 
-**v3.3.5** · 2026-12-03 · TSR 令牌 `lg-001`~`lg-118`（空号不回收；91 个 `lg-NNN` 令牌（另有 4 个无连字符别名 lg047–lg050）、258 个 basename，口径见 `scripts/count-tsr.cjs`，2026-12-22 复测）· [fibemate.net](https://fibemate.net) · [PQC Readiness](https://fibemate.net/docs/pqc-readiness.html) · [TSR Manifest 2026-10-29](docs/TSR-MANIFEST-20261029.md)（冻结快照；更早的 [TSR-MANIFEST.md](docs/TSR-MANIFEST.md) 是 2026-09-04 快照，其摘要被封存在时间戳包内）
+**v3.3.5** · 2026-12-03 · TSR 令牌 `lg-001`~`lg-119`（空号不回收；92 个 `lg-NNN` 令牌（另有 4 个无连字符别名 lg047–lg050）、259 个 basename，口径见 `scripts/count-tsr.cjs`，2026-12-22 复测）· [fibemate.net](https://fibemate.net) · [PQC Readiness](https://fibemate.net/docs/pqc-readiness.html) · [TSR Manifest 2026-10-29](docs/TSR-MANIFEST-20261029.md)（冻结快照；更早的 [TSR-MANIFEST.md](docs/TSR-MANIFEST.md) 是 2026-09-04 快照，其摘要被封存在时间戳包内）
 
 > **Engineering evaluation platform — not production ready**: 🟢 Verified (default-on, self-tested) | 🔬 Experimental (default-off, no security guarantees). Experimental components are **never in the production encryption path**. See [Security Model](#security-model).
 >
@@ -441,7 +441,7 @@ fibemate/
 ├── www/                 # Frontend resources
 │   ├── index.html       # Main site
 │   ├── crypto/          # Browser crypto modules (ML-KEM, SM2, SM3, SM4, PQC hybrid)
-│   └── docs/            # Documentation + TSR evidence (lg-001~lg-118, gaps not reused)
+│   └── docs/            # Documentation + TSR evidence (lg-001~lg-119, gaps not reused)
 ├── fpga/rtl/            # FPGA RTL (Verilog) — 26 modules, published in full
 │   └── (bitstreams: release fpga-bitstreams-v4, SHA-256 in README.md)
 ├── c-stm32/             # STM32 C framework

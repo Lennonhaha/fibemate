@@ -1,0 +1,72 @@
+{
+  "package": "§11.9 integrity baseline re-anchor, 2026-12-27",
+  "issue": "#1093",
+  "refs": [
+    "#1094"
+  ],
+  "supersedes": "docs/tsa/2026-12-05-integrity-manifest/lg-118-integrity-manifest.tsr",
+  "context": {
+    "source_fix_commit": "2d57a19f4a29eef526016fc75ac1bf7b541962d6",
+    "bundle_rebuild_commit": "acd41b66da4d8305ecf5b8678f4560bf8561bea6",
+    "baseline_refresh_commit": "b3c3572f138008565b6a7ffa3a191225709f71ad",
+    "break_glass": "Maintainer Lennonhaha posted the audit line on PR #1094: scoped to this PR, not an independent third-party audit; independent review still owed."
+  },
+  "old_token": {
+    "file": "docs/tsa/2026-12-05-integrity-manifest/lg-118-integrity-manifest.tsr",
+    "status": "historical only — superseded by baseline refresh",
+    "reason": "lg-118 anchored test/INTEGRITY-MANIFEST.json sha f65aa6aeaa082e902995932a9c9313c3b19e26d7588f050575e7abaeff5f9f68 (module a0a042b6). The baseline refreshed to module f3258f95 (manifest ad216d9c) in commit b3c3572f138008565b6a7ffa3a191225709f71ad following the acd41b66 ct-census bundle rebuild. lg-118 imprint no longer matches the current manifest; it still verifies against its own request (OK). Not modified or reused.",
+    "imprint": "f65aa6aeaa082e902995932a9c9313c3b19e26d7588f050575e7abaeff5f9f68",
+    "imprint_matches_current_manifest": false,
+    "object_bytes": 211,
+    "object_git_commit": "aa7d60d837d15a9aa88fd6af3fa885c42560ee48",
+    "bound_module_sha256": "a0a042b6b442e529b4e558910cdfba7b79af895cb0ddeb78c7dbd9828daa9999",
+    "bound_module_bytes": 51562
+  },
+  "object": {
+    "file": "test/INTEGRITY-MANIFEST.json",
+    "bytes": 211,
+    "sha256": "ad216d9cc5d51e136b31e9f9aac168573c127935da67fd499de0091b2569ddb7",
+    "git_commit": "b3c3572f138008565b6a7ffa3a191225709f71ad"
+  },
+  "bound_module": {
+    "file": "www/crypto/ml-kem-768.js",
+    "bytes": 52397,
+    "sha256": "f3258f95deb377dfc9f8af034e280a1a2b90afbdecc6168b4a70e07c6ac6775a",
+    "note": "The manifest asserts this hash for the shipped module; the token covers the manifest, and the manifest covers this value."
+  },
+  "index": {
+    "file": "SHA256SUMS",
+    "bytes": 186,
+    "sha256": "a1fd543ed83ff8f7083982bbb85f4d3cd37dfd4290fd687a6045c65d98a1e00d",
+    "covered_by_token": false,
+    "note": "Convenience index of the two objects. Deliberately not timestamped by this token; nothing in this package claims otherwise."
+  },
+  "token": {
+    "id": "lg-119",
+    "tsq": "lg-119-integrity-manifest.tsq",
+    "tsq_bytes": 59,
+    "tsq_sha256": "509a37e35afc1ca2f45e39e99c0d0d19536b56ab22cb2f79fe84a70dea187c64",
+    "tsr": "lg-119-integrity-manifest.tsr",
+    "tsr_bytes": 4651,
+    "tsr_sha256": "6bce60a912f3c9f15ed95f360a77173469e0c89fc5f6348233b6f4cf08dd7dba",
+    "tsa": "FreeTSA",
+    "tsa_url": "https://freetsa.org/tsr",
+    "serial": "0x0B2C5A1B",
+    "timestamp": "Dec 27 08:36:41.865 2026 GMT",
+    "status": "Granted",
+    "signature_verified_against": "docs/tsa/2026-09-06-vwz-rank2/freetsa-root-ca.pem",
+    "openssl_verify": "OK",
+    "imprint_matches_object": true
+  },
+  "negative_control": {
+    "command": "openssl ts -verify -in docs/tsa/2026-12-05-integrity-manifest/lg-118-integrity-manifest.tsr -data test/INTEGRITY-MANIFEST.json -CAfile docs/tsa/2026-09-06-vwz-rank2/freetsa-root-ca.pem",
+    "result": "Verification: FAILED — ts_check_imprints: message imprint mismatch",
+    "meaning": "lg-118 still verifies as a token (tsq vs tsr: OK) but does not match the refreshed manifest bytes. A moved object, not a broken signature."
+  },
+  "positive_control": {
+    "command": "openssl ts -verify -in docs/tsa/2026-12-27-integrity-manifest/lg-119-integrity-manifest.tsr -data test/INTEGRITY-MANIFEST.json -CAfile docs/tsa/2026-09-06-vwz-rank2/freetsa-root-ca.pem",
+    "result": "Verification: OK",
+    "cross_check": "token message imprint == sha256(test/INTEGRITY-MANIFEST.json) == ad216d9cc5d51e136b31e9f9aac168573c127935da67fd499de0091b2569ddb7 (independent hexdump extraction, 64 hex chars)"
+  },
+  "claim_boundary": "The token proves the manifest file existed in this exact form at 2026-12-27T08:36:41Z. It does not prove the module hash inside the manifest was correct at any earlier time, and it does not re-sign lg-118 or the 2026-06-08 token. Break-glass audit line posted by maintainer Lennonhaha on PR #1094 (scoped to this PR, not an independent third-party audit; independent review still owed)."
+}
