@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:e83e0d9c-e907-53cc-2d25-518b1884e377",
+  "serialNumber": "urn:uuid:86a4c683-e2b0-53b4-cbe9-6c6204bd8546",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -968,10 +968,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "@noble/hashes@2.5.0",
+      "bom-ref": "@noble/hashes@2.5.1",
       "name": "@noble/hashes",
-      "version": "2.5.0",
-      "purl": "pkg:npm/%40noble/hashes@2.5.0",
+      "version": "2.5.1",
+      "purl": "pkg:npm/%40noble/hashes@2.5.1",
       "licenses": [
         {
           "license": {
@@ -982,10 +982,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "@noble/post-quantum@0.8.0",
+      "bom-ref": "@noble/post-quantum@0.8.1",
       "name": "@noble/post-quantum",
-      "version": "0.8.0",
-      "purl": "pkg:npm/%40noble/post-quantum@0.8.0",
+      "version": "0.8.1",
+      "purl": "pkg:npm/%40noble/post-quantum@0.8.1",
       "licenses": [
         {
           "license": {
@@ -996,10 +996,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "@noble/curves@2.5.0",
+      "bom-ref": "@noble/curves@2.5.2",
       "name": "@noble/curves",
-      "version": "2.5.0",
-      "purl": "pkg:npm/%40noble/curves@2.5.0",
+      "version": "2.5.2",
+      "purl": "pkg:npm/%40noble/curves@2.5.2",
       "licenses": [
         {
           "license": {
@@ -3488,10 +3488,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "playwright@1.66.0",
+      "bom-ref": "playwright@1.66.1",
       "name": "playwright",
-      "version": "1.66.0",
-      "purl": "pkg:npm/playwright@1.66.0",
+      "version": "1.66.1",
+      "purl": "pkg:npm/playwright@1.66.1",
       "licenses": [
         {
           "license": {
@@ -3502,10 +3502,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "playwright-core@1.66.0",
+      "bom-ref": "playwright-core@1.66.1",
       "name": "playwright-core",
-      "version": "1.66.0",
-      "purl": "pkg:npm/playwright-core@1.66.0",
+      "version": "1.66.1",
+      "purl": "pkg:npm/playwright-core@1.66.1",
       "licenses": [
         {
           "license": {
