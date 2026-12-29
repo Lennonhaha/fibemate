@@ -44,6 +44,7 @@ const suites = [
   ['Client IP source (realClientKey)', ['node', '--test', 'test/client-ip.test.js']],
   ['ML-KEM 500 error redaction (F-05)', ['node', '--test', 'test/http-errors.test.js']],
   ['CORS origin allowlist + batch token guard', ['node', 'test/cors-origin.test.js']],
+  ['Legacy unmounted community assets absent (F-08)', ['node', '--test', 'test/legacy-community-assets.test.js']],
   ['ML-KEM-768 oracle interop', ['node', '--test', 'test/ml-kem-768-oracle-interop.test.js']],
   ['ML-KEM-768 WASM artifact (FIPS 203 vs noble)', ['node', '--test', 'test/mlkem-wasm-fips.test.cjs']],
   ['Regression guards', ['node', '--test', 'test/regression-guards.test.js']],
