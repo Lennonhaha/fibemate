@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 /**
  * Runs the suites that touch the server and the crypto layer under one V8
- * coverage session, then enforces the statement threshold.
+ * coverage session, then enforces the statement and branch thresholds.
  *
  * Each suite is a separate process; NODE_V8_COVERAGE makes every one of them
  * write into the same directory, so the report is a merge rather than four
@@ -26,7 +26,7 @@ const SUITES = [
   'regression-guards.test.js',
 ];
 
-const THRESHOLDS = ['--lines', '80', '--statements', '80'];
+const THRESHOLDS = ['--lines', '80', '--statements', '80', '--branches', '70'];
 
 const coverageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibemate-coverage-'));
 const root = path.join(__dirname, '..');
