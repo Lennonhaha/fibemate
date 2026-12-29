@@ -1294,7 +1294,7 @@ app.post('/api/auth/login', rateLimitMiddleware, async (req, res) => {
 
     const user = db.getUserByUsername(username);
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-      recordFailedLogin(username, req.ip);
+      recordFailedLogin(username, realClientKey(req));
       logSecurity('login_fail', null, { username }, req);
       return res.status(401).json({ error: '用户名或密码错误' });
     }

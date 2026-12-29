@@ -83,3 +83,19 @@ test('the rate limiter and the audit log share one implementation', () => {
   assert.match(src, /require\('\.\/lib\/client-ip'\)/);
   assert.match(src, /keyGenerator:\s*realClientKey/);
 });
+
+test('failed-login recording uses realClientKey, not req.ip (F-07)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'src/index.js'), 'utf8');
+  assert.equal(
+    /recordFailedLogin\([^)]*req\.ip\b/.test(src),
+    false,
+    'recordFailedLogin still receives req.ip'
+  );
+  assert.match(src, /recordFailedLogin\(username, realClientKey\(req\)\)/);
+});
+
+test('negative control: the F-07 predicate catches the old call shape', () => {
+  const predicate = /recordFailedLogin\([^)]*req\.ip\b/;
+  assert.equal(predicate.test('recordFailedLogin(username, req.ip);'), true);
+  assert.equal(predicate.test('recordFailedLogin(username, realClientKey(req));'), false);
+});
