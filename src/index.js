@@ -317,38 +317,42 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
   hsts: { maxAge: 31536000, includeSubDomains: true, preload: true }
 }));
-// CORS: 限制为本地来源（Electron 内嵌页 + 本地开发）
-const ALLOWED_ORIGINS = [
+// CORS: 限制为自有客户端来源（精确 origin + 回环 hostname 白名单）
+const ALLOWED_EXACT = new Set([
   'app://-',           // Electron app:// 协议
   'tauri://localhost',  // Tauri 协议
   'http://tauri.localhost',  // Tauri v2 WebView (Windows)
   'https://tauri.localhost', // Tauri HTTPS
-  'file://',           // 本地文件
-  'http://localhost',
-  'http://localhost:',
-  'http://127.0.0.1:',
-  'http://127.0.0.1',
-  'http://fibemate.net',
   'https://fibemate.net',
-  'https://localhost',   // Capacitor Android WebView origin
-  'https://localhost:',
-];
+]);
 // 生产环境专属 origin 通过环境变量注入，避免将生产服务器 IP 硬编码进公开仓库
 // (制度 2: 生产配置外置。开发/通用 origin 保留在上方常量，生产 IP 由部署侧 .env 提供)
 if (process.env.ALLOWED_ORIGINS_EXTRA) {
   for (const o of process.env.ALLOWED_ORIGINS_EXTRA.split(',')) {
     const t = o.trim();
-    if (t) ALLOWED_ORIGINS.push(t);
+    if (t) ALLOWED_EXACT.add(t);
   }
+}
+function isAllowedOrigin(origin) {
+  // 无 Origin 头（非浏览器请求，Electron/Tauri 内嵌页也可能是 undefined）保持放行；
+  // 字符串 "null"（file:// 等）无法被 URL 解析，按拒绝处理。
+  if (!origin) return true;
+  let u;
+  try {
+    u = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (ALLOWED_EXACT.has(origin)) return true;
+  return (u.hostname === 'localhost' || u.hostname === '127.0.0.1')
+    && (u.protocol === 'http:' || u.protocol === 'https:');
 }
 app.use(cors({
 
   origin: (origin, callback) => {
-    // Electron/Tauri 内嵌页面 origin 为 undefined，允许通过
-    if (!origin || ALLOWED_ORIGINS.some(allowed => origin.startsWith(allowed))) {
+    if (isAllowedOrigin(origin)) {
       callback(null, true);
     } else {
-      // 开发模式下宽松处理，生产环境可改为 callback(new Error('CORS blocked'))
       console.error('[CORS] 拒绝未识别的 origin:', origin);
       callback(new Error('CORS blocked: origin not allowed'));
     }
@@ -2134,7 +2138,8 @@ const batchTestAuth = (req, res, next) => {
   const token = req.headers['x-batch-test-token'] ||
     (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')
       ? req.headers.authorization.slice(7).trim() : null);
-  if (!token || token !== process.env.BATCH_TEST_TOKEN) {
+  const expected = process.env.BATCH_TEST_TOKEN;
+  if (!token || !expected || !safeCompare(token, expected)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   next();
