@@ -20,7 +20,16 @@ jobs:
       - name: Self-test the DCO checker
         run: bash scripts/dco-check.sh --self-test
 
+      # Dependabot signs its commits with support@github.com, which never matches
+      # its noreply author/committer address, so a Dependabot PR can never pass
+      # the sign-off check. The exemption is limited to PRs authored by
+      # dependabot[bot]; human-authored PRs still run the full check below.
+      - name: Dependabot exemption (explicit)
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        run: 'echo "::notice::dco: dependabot[bot] PR author; sign-off verification skipped by explicit exemption"'
+
       - name: Verify Signed-off-by on all commits
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
