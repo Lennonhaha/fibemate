@@ -75,3 +75,34 @@ jobs:
         env:
           ANALYZE_RESULT: ${{ needs.analyze.result }}
         run: node scripts/codeql-gate.cjs "$ANALYZE_RESULT"
+
+  # F-02 / issue #591 Option B: open alerts at the blocking thresholds fail this
+  # context (security alerts at security_severity high or critical; non-security
+  # alerts at severity error). The ruleset `code_scanning` rule is what blocks a
+  # merge; this job makes the same thresholds visible and testable in the PR.
+  # It runs the tested analysis verdict first, so an incomplete scan can never be
+  # reported as "zero open alerts".
+  codeql-alert-gate:
+    name: codeql-alert-gate
+    runs-on: ubuntu-latest
+    needs: analyze
+    if: always()
+    permissions:
+      contents: read
+      security-events: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Fail unless the analysis ran and completed
+        env:
+          ANALYZE_RESULT: ${{ needs.analyze.result }}
+        run: node scripts/codeql-gate.cjs "$ANALYZE_RESULT"
+
+      # GitHub sets github.ref to refs/pull/<n>/merge on pull_request events and
+      # refs/heads/main on push/schedule, which is exactly the ref the analysis
+      # uploaded its SARIF under.
+      - name: Fail on open CodeQL alerts at the blocking thresholds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_REF: ${{ github.ref }}
+        run: node scripts/codeql-alert-gate.cjs --fetch --repo "${{ github.repository }}" --ref "$ALERT_REF"
