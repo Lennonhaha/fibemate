@@ -13,6 +13,11 @@
 //   - a `paths:` filter added         -> on docs-only PRs the whole workflow is skipped,
 //                                        which is exactly what the summary job exists to
 //                                        make impossible
+//
+// F-02 / #591 adds a second job, codeql-alert-gate: same analysis verdict first, then the
+// open CodeQL alerts for the analyzed ref at the Option B thresholds. It can be turned into
+// decoration in the same ways plus two of its own: a missing security-events read permission
+// (the alerts API call fails) and dropping the alert script's --fetch/github.ref wiring.
 'use strict';
 
 const fs = require('fs');
@@ -20,15 +25,19 @@ const path = require('path');
 
 const WORKFLOW = path.join(__dirname, '..', '.github', 'workflows', 'codeql.yml');
 const GATE_JOB = 'codeql-gate';
+const ALERT_GATE_JOB = 'codeql-alert-gate';
 
-// The gate's own block: from "  codeql-gate:" to the next top-level job key.
-function gateBlock(text) {
-  const start = text.search(new RegExp('^  ' + GATE_JOB + ':\\s*$', 'm'));
+// A job's own block: from "  <job>:" to the next top-level job key.
+function jobBlock(text, job) {
+  const start = text.search(new RegExp('^  ' + job + ':\\s*$', 'm'));
   if (start < 0) return null;
   const rest = text.slice(start + 1);
   const next = rest.search(/^ {2}[A-Za-z0-9_-]+:\s*$/m);
   return next < 0 ? rest : rest.slice(0, next);
 }
+
+const gateBlock = (s) => jobBlock(s, GATE_JOB);
+const alertGateBlock = (s) => jobBlock(s, ALERT_GATE_JOB);
 
 const RULES = [
   {
@@ -80,6 +89,68 @@ const RULES = [
     test: (s) => !/^\s+paths(-ignore)?:/m.test(s),
     expect: 'no paths / paths-ignore filter anywhere in codeql.yml',
   },
+  {
+    id: 'alert-gate-job-exists',
+    why: 'without the job the #591 Option B alert thresholds are never evaluated in the PR',
+    test: (s) => alertGateBlock(s) !== null,
+    expect: 'a job named ' + ALERT_GATE_JOB + ' in codeql.yml',
+  },
+  {
+    id: 'alert-gate-checks-out-repo',
+    why: 'the alert verdict script lives in scripts/, so the job needs the repository checked out',
+    test: (s) => {
+      const b = alertGateBlock(s);
+      return b !== null && /uses:\s*actions\/checkout@[0-9a-f]{40}/.test(b);
+    },
+    expect: 'the alert gate job to check out the repository before running scripts/codeql-alert-gate.cjs',
+  },
+  {
+    id: 'alert-gate-needs-analyze',
+    why: 'without the edge the job can read alerts before this ref\'s analysis has uploaded them',
+    test: (s) => {
+      const b = alertGateBlock(s);
+      return b !== null && /^\s+needs:\s*(\[[^\]]*\banalyze\b[^\]]*\]|\banalyze\b)\s*$/m.test(b);
+    },
+    expect: 'the alert gate job to declare needs: analyze',
+  },
+  {
+    id: 'alert-gate-always-runs',
+    why: 'if: always() lets the alert gate run the analysis verdict when the matrix failed, instead of staying silent',
+    test: (s) => {
+      const b = alertGateBlock(s);
+      return b !== null && /^\s+if:\s*always\(\)\s*$/m.test(b);
+    },
+    expect: 'if: always() on the alert gate job',
+  },
+  {
+    id: 'alert-gate-reads-alerts',
+    why: 'the alerts API rejects the call without security-events read, and a per-job permission block overrides the workflow default',
+    test: (s) => {
+      const b = alertGateBlock(s);
+      return b !== null && /^\s+security-events:\s*read\s*$/m.test(b);
+    },
+    expect: 'security-events: read on the alert gate job',
+  },
+  {
+    id: 'alert-gate-fails-closed-on-analyze',
+    why: 'an analysis that did not complete must fail before any alert list is read, or a failed scan reads as zero alerts',
+    test: (s) => {
+      const b = alertGateBlock(s);
+      if (b === null) return false;
+      return /node scripts\/codeql-gate\.cjs/.test(b) && /needs\.analyze\.result/.test(b);
+    },
+    expect: 'the alert gate job to run scripts/codeql-gate.cjs with needs.analyze.result first',
+  },
+  {
+    id: 'alert-gate-invokes-script',
+    why: 'a job that does not run the tested alert verdict cannot block on alerts at all',
+    test: (s) => {
+      const b = alertGateBlock(s);
+      if (b === null) return false;
+      return /node scripts\/codeql-alert-gate\.cjs --fetch/.test(b) && /github\.ref/.test(b);
+    },
+    expect: 'the alert gate step to run scripts/codeql-alert-gate.cjs --fetch with github.ref',
+  },
 ];
 
 function findings(text) {
@@ -100,19 +171,36 @@ function report(text, label) {
   return bad.length;
 }
 
+function mutateJob(text, job, fn) {
+  const b = jobBlock(text, job);
+  if (b === null) return text;
+  return text.replace(b, () => fn(b));
+}
+
 function selfTest() {
   const real = fs.readFileSync(WORKFLOW, 'utf8');
   const cases = [
     ['baseline', real, 0],
-    ['no checkout', real.replace(/\n {6}- uses: actions\/checkout@[^\n]*\n/g, '\n'), 1],
-    ['no needs edge', real.replace(/^(\s+)needs:\s*analyze\s*$/m, '$1needs: []'), 1],
-    ['no always()', real.replace(/^(\s+)if:\s*always\(\)\s*$/m, '$1if: success()'), 1],
-    ['verdict not invoked', real.replace(/node scripts\/codeql-gate\.cjs/g, 'echo gate-skipped'), 1],
+    ['codeql-gate: no checkout', mutateJob(real, GATE_JOB, (b) => b.replace(/- uses: actions\/checkout@[^\n]*\n/, '')), 1],
+    ['codeql-gate: no needs edge', mutateJob(real, GATE_JOB, (b) => b.replace(/^(\s+)needs:\s*analyze\s*$/m, '$1needs: []')), 1],
+    ['codeql-gate: no always()', mutateJob(real, GATE_JOB, (b) => b.replace(/^(\s+)if:\s*always\(\)\s*$/m, '$1if: success()')), 1],
+    ['codeql-gate: verdict not invoked', mutateJob(real, GATE_JOB, (b) => b.replace(/node scripts\/codeql-gate\.cjs/g, 'echo gate-skipped')), 1],
     [
       'paths filter added',
       real.replace(/( {2}pull_request:\n {4}branches: \[main\])/, '$1\n    paths:\n      - "**.js"'),
       1,
     ],
+    [
+      'alert-gate job removed',
+      mutateJob(real, ALERT_GATE_JOB, () => ''),
+      7,
+    ],
+    ['alert-gate: no checkout', mutateJob(real, ALERT_GATE_JOB, (b) => b.replace(/- uses: actions\/checkout@[^\n]*\n/, '')), 1],
+    ['alert-gate: no needs edge', mutateJob(real, ALERT_GATE_JOB, (b) => b.replace(/^(\s+)needs:\s*analyze\s*$/m, '$1needs: []')), 1],
+    ['alert-gate: no always()', mutateJob(real, ALERT_GATE_JOB, (b) => b.replace(/^(\s+)if:\s*always\(\)\s*$/m, '$1if: success()')), 1],
+    ['alert-gate: no security-events read', mutateJob(real, ALERT_GATE_JOB, (b) => b.replace(/security-events:\s*read/, 'security-events: none')), 1],
+    ['alert-gate: no analysis verdict step', mutateJob(real, ALERT_GATE_JOB, (b) => b.replace(/node scripts\/codeql-gate\.cjs/g, 'echo gate-skipped')), 1],
+    ['alert-gate: alert verdict not invoked', mutateJob(real, ALERT_GATE_JOB, (b) => b.replace(/--fetch/g, '--echo')), 1],
   ];
   let pass = 0;
   for (const [name, text, want] of cases) {

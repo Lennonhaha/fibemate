@@ -468,11 +468,14 @@ jobs:
       # #582: the CodeQL gate is a summary job, and its verdict script is the part that can
       # be wrong. Both are tested: the workflow structure (with a mutation per rule) and the
       # verdict itself (skipped/cancelled/failure/neutral/empty must all exit 1).
+      # F-02: the alert-threshold verdict has its own self-test (high/critical security and
+      # error non-security block; medium/low, dismissed and non-CodeQL pass; bad shape -> 2).
       - name: Check that the CodeQL gate can fail
         run: |
           node scripts/test-codeql-gate.cjs
           node scripts/test-codeql-gate.cjs --self-test
           node scripts/codeql-gate.cjs --self-test
+          node scripts/codeql-alert-gate.cjs --self-test
 
   # ─── 文档检查 (single platform) ─────────────────────
   docs-check:
