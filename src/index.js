@@ -29,6 +29,7 @@ const { isUnreadForDevice } = require('./lib/offline-replay');
 const { countUnreadForDevice } = require('./lib/unread-count');
 const { classify: classifyUser, isTestUsername } = require('./lib/test-user');
 const { realClientKey } = require('./lib/client-ip');
+const { sendInternalError } = require('./lib/http-errors');
 const { normalizeDeviceId, staleCutoff } = require('./device-id');
 
 /**
@@ -2053,7 +2054,7 @@ app.post('/api/mlkem/keygen', authMiddleware, (req, res) => {
     const [pk, sk] = mlkem.keygen();
     res.json({ publicKey: pk.toString('hex'), secretKey: sk.toString('hex') });
   } catch (err) {
-    res.status(500).json({ error: 'keygen failed: ' + err.message });
+    sendInternalError(res, '[mlkem] keygen failed:', err);
   }
 });
 
@@ -2069,7 +2070,7 @@ app.post('/api/mlkem/encaps', authMiddleware, (req, res) => {
     const [ct, ss] = mlkem.encaps(pk);
     res.json({ ciphertext: ct.toString('hex'), sharedSecret: ss.toString('hex') });
   } catch (err) {
-    res.status(500).json({ error: 'encaps failed: ' + err.message });
+    sendInternalError(res, '[mlkem] encaps failed:', err);
   }
 });
 
@@ -2090,7 +2091,7 @@ app.post('/api/mlkem/decaps', authMiddleware, (req, res) => {
     const ss = mlkem.decaps(ct, sk);
     res.json({ sharedSecret: ss.toString('hex') });
   } catch (err) {
-    res.status(500).json({ error: 'decaps failed: ' + err.message });
+    sendInternalError(res, '[mlkem] decaps failed:', err);
   }
 });
 
