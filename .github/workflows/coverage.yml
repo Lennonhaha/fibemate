@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   coverage:
-    name: statement coverage (floor 80%)
+    name: statement coverage (floor 80%) + branch coverage (floor 70%)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
