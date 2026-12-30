@@ -52,7 +52,7 @@ jobs:
       # #951: the magnitude floor with an explicit resolution bit, plus the
       # mutation tests that prove delta_min and resolved are load-bearing.
       # This is still an observation job, not a required check.
-      - name: Resolved-gate controls (C1-C5 + mutations)
+      - name: Resolved-gate controls (C1-C11 + mutations)
         run: node scripts/tvla-effect-floor-fixture.cjs --resolved-controls
 
       # Noise-tolerant. Always exits 0; failures surface as ::warning:: lines and

@@ -89,7 +89,7 @@ footer a { color:var(--accent2); }
 
 <p>### 3.2 软硬件安全防护不统一</p>
 
-<p>软件层 SM2、ML-KEM 已完成掩码随机化与常量时间运算（SM2 的 TVLA 记录见 <a href="/docs/sm2-tvla-analysis.html">SM2 TVLA 分析</a>）。<strong>纯 JS 路径的 NTT / invNTT / modMul 已于 2026-11-30 改为无分支实现</strong>：NTT 与 invNTT 不再委托 noble 的 <code>NTT.encode/decode</code>（其 <code>mod()</code> 含符号分支与 46 位乘积上的 <code>%</code>），三条原语全部使用仅含 Smi 的固定迭代运算；输出仍与 noble 逐字节一致。新测量协议（交错采样 + 同输入对照组 + 三连跑）下四项原语中位数 |t| 均 < 1.7，nightly 允许清单已清空（此前 --allow-leak=NTT,invNTT 的历史数据保留在 <a href="/docs/security-limitations.html">安全局限</a> §3.5）。与此并存的是：FPGA 硬件 NTT、椭圆运算模块未同步实现同等防护逻辑，硬件层存在独立侧信道攻击面，软硬件安全防护体系不一致。</p>
+<p>软件层 SM2、ML-KEM 已完成掩码随机化与常量时间运算（SM2 的 TVLA 记录见 <a href="/docs/sm2-tvla-analysis.html">SM2 TVLA 分析</a>）。<strong>纯 JS 路径的 NTT / invNTT / modMul 已于 2026-11-30 改为无分支实现</strong>：NTT 与 invNTT 不再委托 noble 的 <code>NTT.encode/decode</code>（其 <code>mod()</code> 含符号分支与 46 位乘积上的 <code>%</code>），三条原语全部使用仅含 Smi 的固定迭代运算；输出仍与 noble 逐字节一致。新测量协议（交错采样 + 同输入对照组 + 三连跑）下四项原语中位数 |t| 均 < 1.7，nightly 允许清单已清空（此前 --allow-leak=NTT,invNTT 的历史数据保留在 <a href="/docs/security-limitations.html">安全局限</a> §3.5）。与此并存的是：FPGA 硬件 NTT、椭圆运算模块未同步实现同等防护逻辑，硬件层存在独立侧信道攻击面，软硬件安全防护体系不一致。fML-DSA 四条 TVLA 臂自 2026-12-30 起各自声明 <code>delta_min</code>（25 / 1000 / 2000 / 5000 ns，批量臂同时给出单次等效 25 ns），<code>resolved</code> 同时要求噪声地板低于 <code>delta_min</code> 且对照组 |t| &lt; 4.5；4.5 阈值与 PASS / FAIL / INCONCLUSIVE 标签未改动（#1050）。</p>
 
 <blockquote>当前硬件仅完成逻辑时序验证（WNS=+9.755ns），物理侧信道测试（ChipWhisperer）待 Q4 2026 补齐。</blockquote>
 

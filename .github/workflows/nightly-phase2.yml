@@ -173,6 +173,20 @@ jobs:
             ${{ runner.temp }}/tvla-ruler-verdict.json
           if-no-files-found: warn
 
+      # #1050: the four-arm acceptance check (scripts/tvla-four-arm-acceptance.cjs)
+      # needs a calibration record per nightly - runner, commit, time, timer
+      # granularity, control SE at n_cal, and the implementation fingerprint.
+      # This step spawns the raw harness at n_cal=1200 in this same job, so the
+      # record describes the host class the gate above measured. Without it the
+      # arms cannot be accepted, so it runs even when the gate went red.
+      - name: TVLA arm calibration (#1050)
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/tvla-arm-calibration.cjs \
+            --json-out="$RUNNER_TEMP/tvla-arm-calibration.json" 2>&1 | tee "$RUNNER_TEMP/tvla-arm-calibration.log"
+
       # The gate report carries the per-run diagnostics added in #900 (median_ns,
       # sd_ns, lag1, effective_n_ar1_estimate, outlier counts). Until now only the
       # ruler files were uploaded, so the diagnostics were computed and then thrown
@@ -187,6 +201,8 @@ jobs:
           path: |
             ${{ runner.temp }}/live-tvla.json
             ${{ runner.temp }}/tvla-live.log
+            ${{ runner.temp }}/tvla-arm-calibration.json
+            ${{ runner.temp }}/tvla-arm-calibration.log
           if-no-files-found: warn
 
       - name: Attribute - TVLA digest

@@ -478,12 +478,17 @@ function runResolvedControls() {
     { id: 'C6', effect: 65.8, noiseFloor: 46.2, deltaMin: 25, t: 6, tWelch: 6, controlMax: 5.1, want: 'FAIL' },
     { id: 'C7', effect: 10.0, noiseFloor: 46.2, deltaMin: 25, t: 6, tWelch: 6, controlMax: 5.1, want: 'INCONCLUSIVE', reason: 'insufficient-resolution' },
     { id: 'C8', effect: 2.0, noiseFloor: 0.05, deltaMin: 1.0, t: 5.2, tWelch: 4.2, controlMax: 0.5, want: 'INCONCLUSIVE', reason: 'estimator-conflict' },
-    { id: 'C9', effect: 0.5, noiseFloor: 0.05, deltaMin: 1.0, t: 1.0, tWelch: 1.0, controlMax: 5.1, want: 'INCONCLUSIVE', reason: 'control-crossing' },
+    { id: 'C9', effect: 0.5, noiseFloor: 0.05, deltaMin: 1.0, t: 1.0, tWelch: 1.0, controlMax: 5.1, want: 'INCONCLUSIVE', reason: 'control-crossing', wantResolved: false },
+    // #1050: `resolved` now requires a clean control (|t| < 4.5). C10 is a
+    // sub-delta_min both-breach row whose control crossed 4.5 - the old rule
+    // called it PASS; C11 is the same row with a clean control.
+    { id: 'C10', effect: 0.5, noiseFloor: 0.05, deltaMin: 1.0, t: 30, tWelch: 28, controlMax: 5.1, want: 'INCONCLUSIVE', reason: 'control-crossing', wantResolved: false },
+    { id: 'C11', effect: 0.5, noiseFloor: 0.05, deltaMin: 1.0, t: 30, tWelch: 28, want: 'PASS', wantResolved: true },
   ];
   let failed = 0;
   let checks = 0;
 
-  console.log(`SHAPE CHECK: OK controls=${controls.length} mutations=2 fields=effect,noise_floor,delta_min,t,t_welch,control_max`);
+  console.log(`SHAPE CHECK: OK controls=${controls.length} mutations=3 fields=effect,noise_floor,delta_min,t,t_welch,control_max`);
   console.log('RESOLVED-GATE CONTROLS (#951)');
   for (const c of controls) {
     checks += 1;
@@ -491,10 +496,13 @@ function runResolvedControls() {
     const line = formatResolvedLine(c.id, c, result);
     const legacy = c.t > 4.5 ? 'FAIL' : 'PASS';
     const reasonOk = c.reason === undefined || result.reasonCode === c.reason;
-    const pass = result.verdict === c.want && reasonOk;
+    const resolvedOk = c.wantResolved === undefined || result.resolved === c.wantResolved;
+    const pass = result.verdict === c.want && reasonOk && resolvedOk;
     if (!pass) failed += 1;
     console.log(
-      `  ${pass ? 'PASS' : 'FAIL'}  ${line}  expected=${c.want}${c.reason ? '/' + c.reason : ''}  legacy_|t|>4.5=${legacy}`,
+      `  ${pass ? 'PASS' : 'FAIL'}  ${line}  expected=${c.want}${c.reason ? '/' + c.reason : ''}${
+        c.wantResolved === undefined ? '' : ` resolved=${c.wantResolved}`
+      }  legacy_|t|>4.5=${legacy}`,
     );
   }
 
@@ -518,6 +526,18 @@ function runResolvedControls() {
     const detected = mutated.verdict === 'PASS';
     if (!detected) failed += 1;
     console.log(`  ${detected ? 'PASS' : 'FAIL'}  MUTATION drop-resolved: C4b expected=PASS got=${mutated.verdict}`);
+  }
+
+  // Mutation test 3 (#1050): deleting the control condition must turn C10
+  // (sub-delta_min both-breach, control 5.1) back into a PASS. If it does not,
+  // the control term in `resolved` is not doing work.
+  {
+    checks += 1;
+    const c10 = controls.find((c) => c.id === 'C10');
+    const mutated = resolvedVerdict(c10, { ignoreControl: true });
+    const detected = mutated.verdict === 'PASS';
+    if (!detected) failed += 1;
+    console.log(`  ${detected ? 'PASS' : 'FAIL'}  MUTATION drop-control: C10 expected=PASS got=${mutated.verdict}`);
   }
 
   // Shape rule: a missing input must throw before any verdict is printed.
@@ -643,7 +663,7 @@ function main() {
   if (opts.mode === 'help') {
     console.log('node scripts/tvla-effect-floor-fixture.cjs [--self-test] [--resolved-controls] [--strict] [--json-out=path]');
     console.log('  --self-test          assert the #912 verdict and shape logic only (real exit codes)');
-    console.log('  --resolved-controls  assert the #951 magnitude floor, C1-C5 and mutations (real exit codes)');
+    console.log('  --resolved-controls  assert the #951 magnitude floor, C1-C11 and three mutations (real exit codes)');
     console.log('  --strict     enforce measurement outcomes locally; the CI workflow does not use it');
     return 0;
   }

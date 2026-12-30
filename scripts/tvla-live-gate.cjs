@@ -25,6 +25,17 @@
  * adding an entry is a decision to document a known leak, not a way to go green.
  * Every test must be below 4.5 in the majority of runs.
  *
+ * #1050 (2026-12-30): delta_min is per arm, not one global 25 ns.
+ * scripts/lib/tvla-arm-policy.cjs declares the measured quantity and
+ * delta_min for each of the four fml-dsa arms:
+ *
+ *   delta_min = max(delta_min_declared, 2 * timer_granularity)
+ *   resolved  = noise_floor < delta_min AND control |t| < 4.5
+ *
+ * The 4.5 statistic threshold, the FAIL floor max(noise_floor, delta_min) and
+ * the PASS / FAIL / INCONCLUSIVE labels are unchanged. --delta-min-ns remains
+ * the fallback for test names outside the arm policy.
+ *
  * Usage:
  *   node scripts/tvla-live-gate.cjs                          # run and judge
  *   node scripts/tvla-live-gate.cjs --json-out=<path>        # also emit a report
@@ -44,6 +55,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { resolvedVerdict, REASON } = require('./lib/tvla-resolved.cjs');
+const armPolicy = require('./lib/tvla-arm-policy.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const TEST = path.join(ROOT, 'packages', 'fml-dsa', 'test', 'tvla-timing.test.js');
@@ -68,9 +80,9 @@ const DEFAULTS = {
   runs: 3,
   samples: 5000,
   // #951: the smallest effect this gate claims it can detect, in nanoseconds.
-  // 25 ns matches the fixture's delta_min and the coarse Windows timer; it is
-  // a policy value, not a measurement. The control variance decides whether
-  // this host can resolve it at all.
+  // #1050: fallback only. Declared arms (scripts/lib/tvla-arm-policy.cjs) carry
+  // their own delta_min; this value still applies to names outside the policy
+  // so synthetic reports and older harness reports stay judgeable.
   deltaMinNs: 25.0,
 };
 
@@ -120,6 +132,19 @@ function parseArgs(argv) {
     process.exit(2);
   }
   return opts;
+}
+
+/**
+ * #1050: resolve the delta_min for one test row. A name declared in the arm
+ * policy gets its own value (max of the arm's declared line and twice the
+ * measured timer granularity); any other name keeps the --delta-min-ns
+ * fallback. Arms never borrow each other's delta_min.
+ */
+function deltaMinForName(name, opts) {
+  const armDeltaMin = armPolicy.deltaMinNs(name, opts ? opts.timerGranularityNs : undefined);
+  if (armDeltaMin !== null) return armDeltaMin;
+  if (opts && opts.deltaMinNs !== undefined) return opts.deltaMinNs;
+  return DEFAULTS.deltaMinNs;
 }
 
 /**
@@ -243,7 +268,9 @@ function resolvedShape(report, opts) {
   if (tests.length === 0) missing.push('arms');
 
   for (const test of tests) {
-    const input = extractResolvedInputs(test, opts.deltaMinNs);
+    const deltaMin = deltaMinForName(test.name, opts);
+    if (!Number.isFinite(deltaMin) || deltaMin <= 0) missing.push(`${test.name}.delta_min_ns`);
+    const input = extractResolvedInputs(test, deltaMin, report, opts.threshold);
     for (const field of ['effect', 'noiseFloor', 't', 'tWelch']) {
       if (!Number.isFinite(input[field])) missing.push(`${test.name}.${field}`);
     }
@@ -254,8 +281,6 @@ function resolvedShape(report, opts) {
 
   const runs = Number(report.runs);
   if (!Number.isFinite(runs) || runs <= 0) missing.push('runs');
-
-  if (!Number.isFinite(opts.deltaMinNs) || opts.deltaMinNs <= 0) missing.push('delta_min_ns');
 
   const pairCounts = [];
   for (const test of tests) {
@@ -394,12 +419,18 @@ function noiseLabelFor(rows) {
  */
 function applyResolvedVerdict(verdict, report, opts) {
   const allow = new Set(opts.allow);
-  const deltaMin = opts.deltaMinNs === undefined ? DEFAULTS.deltaMinNs : opts.deltaMinNs;
   const unexpected = [];
   const inconclusive = [];
 
   for (const row of verdict.rows) {
     const src = report.tests.find((t) => t.name === row.name) || {};
+    const deltaMin = deltaMinForName(row.name, opts);
+    const arm = armPolicy.armFor(row.name);
+    row.arm = arm ? arm.arm : null;
+    row.k = arm ? arm.k : null;
+    row.deltaMinDeclared = arm ? arm.delta_min_declared_ns : null;
+    row.deltaMinPerOp = arm ? arm.delta_min_per_op_ns : null;
+    row.singleOpEquivalent = arm ? arm.delta_min_declared_ns / arm.k : null;
     const input = extractResolvedInputs(src, deltaMin, report, opts.threshold);
     const legacyReasonCode =
       row.reasonCode ||
@@ -417,6 +448,7 @@ function applyResolvedVerdict(verdict, report, opts) {
       row.resolvedReason = error.message;
       row.reasonCode = REASON.RUNNER_ENVIRONMENT;
       row.noisyControl = false;
+      row.effectPerOp = null;
       // No measurement was produced, so no noise claim is made either.
       row.noiseState = 'unknown';
       row.status = 'inconclusive';
@@ -436,6 +468,14 @@ function applyResolvedVerdict(verdict, report, opts) {
         : null;
     row.noisyControl = resolved.noisyControl;
     row.noiseState = resolved.noiseState;
+    // #1050: the batched arms report their single-operation equivalent next to
+    // the per-sample effect so the batch cannot hide the per-op claim.
+    row.effectPerOp =
+      arm && arm.k > 1 && Number.isFinite(row.effect)
+        ? Number((row.effect / arm.k).toFixed(3))
+        : Number.isFinite(row.effect)
+          ? row.effect
+          : null;
 
     // The resolved verdict decides, not the legacy status. A noisy control is
     // a flag on the row, not a veto: if both statistics breach and the effect
@@ -513,6 +553,14 @@ function main(argv = process.argv.slice(2), deps = {}) {
     );
     return EXIT.PASS;
   }
+  // #1050: delta_min = max(delta_min_declared, 2 * timer_granularity) per arm.
+  // The granularity is measured here, not assumed; a caller that already knows
+  // it (tests) can inject it through deps.
+  const timerGranularityNs =
+    deps && Number.isFinite(deps.timerGranularityNs) && deps.timerGranularityNs > 0
+      ? deps.timerGranularityNs
+      : armPolicy.measureTimerGranularityNs();
+  opts.timerGranularityNs = timerGranularityNs;
 
   console.log('TVLA live gate\n');
   const run = runHarnessImpl(opts);
@@ -547,7 +595,16 @@ function main(argv = process.argv.slice(2), deps = {}) {
   console.log(`  harness:   ${path.relative(ROOT, TEST)}`);
   console.log(`  protocol:  ${opts.runs} run(s), ${opts.samples} samples/group, control group A vs A'`);
   console.log(`  threshold: |t| > ${opts.threshold} fails in the majority of runs; a control above it is noisy_control, not an automatic veto`);
-  console.log(`  resolved:  delta_min=${opts.deltaMinNs}ns; FAIL needs both statistics and effect >= max(noise_floor,delta_min)`);
+  console.log(`  resolved:  per-arm delta_min (${armPolicy.SCHEMA}); fallback --delta-min-ns=${opts.deltaMinNs}ns for undeclared arms`);
+  console.log(`             delta_min = max(delta_min_declared, 2 * timer_granularity=${timerGranularityNs}ns); resolved needs noise_floor < delta_min and control |t| < ${opts.threshold}`);
+  console.log(`             FAIL needs both statistics and effect >= max(noise_floor,delta_min)`);
+  for (const name of armPolicy.armNames()) {
+    if (!report.tests.some((t) => t && t.name === name)) continue;
+    const d = armPolicy.deltaMinDerivation(name, timerGranularityNs);
+    console.log(
+      `  arm:       ${name.padEnd(18)} k=${d.k} delta_min=${d.delta_min_ns}ns (declared=${d.delta_min_declared_ns}ns, single_op_equivalent=${d.single_op_equivalent_ns}ns, route=${d.route})`,
+    );
+  }
   console.log(`  attempt:   ${runAttempt === null ? 'local' : runAttempt} (first_pass=${firstPass})`);
   console.log(`  allowlist: ${opts.allow.length ? opts.allow.join(', ') : '(none)'}\n`);
 
@@ -580,7 +637,9 @@ function main(argv = process.argv.slice(2), deps = {}) {
         ? ''
         : `  effect=${row.effect === null ? '?' : row.effect.toFixed(2)}ns floor=${
             row.noiseFloor === null ? '?' : row.noiseFloor.toFixed(2)
-          }ns dmin=${row.deltaMin}ns resolved=${row.resolved} rv=${row.resolvedVerdict}`;
+          }ns dmin=${row.deltaMin}ns resolved=${row.resolved} rv=${row.resolvedVerdict}${
+            row.k > 1 ? ` k=${row.k}` : ''
+          }`;
     const code = row.reasonCode ? ` code=${row.reasonCode}` : '';
     const noisy = row.noisyControl ? ' noisy_control=true' : '';
     console.log(`  ${text.padEnd(12)} ${row.name.padEnd(20)} median |t|= ${row.t.toFixed(2).padStart(7)}${welch}${max}${ctrl}${resolved}${code}${noisy}`);
@@ -619,6 +678,15 @@ function main(argv = process.argv.slice(2), deps = {}) {
           // verdict then decided the rows it did not already call INCONCLUSIVE.
           verdict_source: 'summary+resolved',
           resolved_source: 'effect-floor-951',
+          // #1050: per-arm resolution policy. Each declared arm carries its own
+          // delta_min in tests[].delta_min_ns; the top-level delta_min_ns below
+          // is now only the fallback for undeclared test names.
+          arm_policy: armPolicy.SCHEMA,
+          timer_granularity_ns: timerGranularityNs,
+          // Which commit produced this report. The four-arm acceptance needs
+          // >= 5 consecutive runs across >= 3 commits; a local report (no
+          // GITHUB_SHA) carries no commit and is not admissible there.
+          commit: process.env.GITHUB_SHA || null,
           delta_min_ns: opts.deltaMinNs,
           // #909: never leave the report ambiguous about which statistic decided.
           decision_statistic: report.decision_statistic || null,
@@ -639,6 +707,14 @@ function main(argv = process.argv.slice(2), deps = {}) {
               effect_ns: r.effect,
               noise_floor_ns: r.noiseFloor,
               delta_min_ns: r.deltaMin,
+              // #1050: which arm declaration produced delta_min_ns.
+              arm: r.arm,
+              k: r.k,
+              batch: src.batch === undefined ? null : src.batch,
+              delta_min_declared_ns: r.deltaMinDeclared,
+              delta_min_per_op_ns: r.deltaMinPerOp,
+              single_op_equivalent_ns: r.singleOpEquivalent,
+              effect_per_op_ns: r.effectPerOp === undefined ? null : r.effectPerOp,
               resolved: r.resolved,
               resolved_verdict: r.resolvedVerdict,
               resolved_reason: r.resolvedReason,
@@ -724,6 +800,8 @@ module.exports = {
   formatInconclusive,
   noiseLabelFor,
   parseArgs,
+  deltaMinForName,
+  armPolicy,
   main,
   EXIT,
   REASON,
