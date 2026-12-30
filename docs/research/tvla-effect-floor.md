@@ -418,3 +418,52 @@ paired variant to a schedule.
 5. Fixing the object is not fixing the threshold. Every change in this series
    touched what was measured - working-set alignment, control-pool independence,
    sample scale - and neither 4.5 nor `classifyRuns` ever moved.
+
+## 12. Four arms, four declarations: #1050 (2026-12-30)
+
+The live gate judged all four fml-dsa arms against one global `delta_min` of
+25 ns. Issue #1050 measured what that means on a hosted runner (run 50621812903,
+commit 3a09883, 20000 samples/group, 5 runs):
+
+- NTT floor 314.14 ns, invNTT 1307.98 ns, modMul (Barrett) 365.82 ns - each
+  above 25 ns, so `noise_floor < delta_min` was false and the arm could only
+  answer INCONCLUSIVE.
+- ctAdd+ctSub floor 5.57 ns < 25 ns, but its control group crossed 4.5
+  (11.7444): the run that claimed resolution was one whose own control said the
+  host was not quiet.
+
+The fix keeps the 4.5 threshold, the FAIL floor `max(noise_floor, delta_min)`
+and the PASS / FAIL / INCONCLUSIVE labels untouched. It changes three things:
+
+1. **Per-arm declaration** (`scripts/lib/tvla-arm-policy.cjs`,
+   `tvla-arm-policy/v1`): ctAdd+ctSub 25 ns (route: stabilise control first,
+   batch as fallback), NTT 1000 ns and invNTT 2000 ns (a natural microsecond
+   effect; one NTT call is 71-78 us), modMul (Barrett) 5000 ns = 200-call batch
+   x 25 ns per op. `single_op_equivalent_ns` (25 ns) is printed next to the
+   batched value so the batch cannot hide the per-op claim; an arm never
+   borrows another arm's `delta_min`. The effective value is
+   `max(delta_min_declared, 2 * timer_granularity)` with the granularity
+   measured at startup, so the Windows host (100 ns tick) lifts ctAdd+ctSub to
+   200 ns while the declared values of the other arms already exceed it.
+2. **Control belongs to resolution**: `resolved = noise_floor < delta_min AND
+   control |t| < 4.5`. A both-breach run below `delta_min` with a crossed
+   control is INCONCLUSIVE (control-crossing); fixture control C10 pins it and
+   the new `ignoreControl` mutation shows C10 would flip to PASS if the term
+   were deleted. The old C1 behaviour (both breach, sub-delta_min, clean
+   control -> PASS) is unchanged (C11).
+3. **Calibration record and acceptance**: `scripts/tvla-arm-calibration.cjs`
+   writes `tvla-arm-calibration/v1` per run - runner, commit, time, timer
+   granularity, control SE at `n_cal` (1200; `n_run` 20000 stays separate) and
+   `measurement_impl_sha256` (`armPolicy.implFingerprint`, covering the harness,
+   stats, resolved verdict, policy and gate). Any edit to those files makes an
+   older record stale. `scripts/tvla-four-arm-acceptance.cjs` is the only judge
+   of the #1050 bar: per arm, >= 5 consecutive passing gate reports across >= 3
+   distinct commits, each row showing the declared k / batch / delta_min at the
+   report's own timer granularity with samples_per_group >= n_run, plus a
+   non-stale calibration for the current implementation. Local reports
+   (commit=null) and old-shape reports are shape failures (exit 4), not runs.
+
+The implementation landing is not the acceptance: as of this writing the
+nightly has not accumulated five consecutive resolved runs on three commits
+with a matching hosted calibration, so #1050 stays open until
+`tvla-four-arm-acceptance.cjs` says ACCEPT for all four arms.

@@ -14,12 +14,17 @@
  * harness three times it uses the maximum noise floor across the runs. `t` is
  * the trimmed statistic and `tWelch` the untrimmed reference.
  *
- * Decision (2026-12-17 review, the "both-breach requires a floor" rule):
+ * Decision (2026-12-17 review, the "both-breach requires a floor" rule; #1050
+ * adds the control term to `resolved`):
  *
  *   both statistics breach AND effect >= max(noiseFloor, deltaMin)  -> FAIL
  *   both statistics breach AND effect <  noiseFloor                 -> INCONCLUSIVE
  *                                                                     (insufficient-resolution)
- *   both statistics breach, noiseFloor <= effect < deltaMin          -> PASS (C1:
+ *   both statistics breach, noiseFloor <= effect < deltaMin, control crossed 4.5
+ *                                                                   -> INCONCLUSIVE
+ *                                                                     (control-crossing)
+ *   both statistics breach, noiseFloor <= effect < deltaMin, clean control
+ *                                                                   -> PASS (C1:
  *                                                                     significance
  *                                                                     without the
  *                                                                     policy magnitude)
@@ -39,8 +44,17 @@
  * effect clears the threshold: noise must not turn a real FAIL into
  * INCONCLUSIVE either.
  *
- * The mutation options exist only so the fixture controls can prove they would
- * catch a deleted term. Production callers must not pass them.
+ * #1050: `resolved` is `noise_floor < delta_min AND control |t| < 4.5`. The
+ * control condition belongs to resolution, not to a side flag: on the hosted
+ * runner ctAdd+ctSub reported noise_floor 5.57 ns < delta_min 25 ns while its
+ * control crossed 4.5 (11.7444), so a run that only compared the floor called
+ * the instrument resolved when its own control said it was not. A both-breach
+ * run below delta_min with a crossed control is therefore INCONCLUSIVE
+ * (control-crossing), not PASS.
+ *
+ * The mutation options (dropDeltaMin, forceResolved, ignoreControl) exist only
+ * so the fixture controls can prove they would catch a deleted term. Production
+ * callers must not pass them.
  */
 
 'use strict';
@@ -77,10 +91,13 @@ function resolvedVerdict(input, opts = {}) {
   const bothBreach = tFail && wFail;
   const oneBreach = tFail !== wFail;
   const noisyControl = Number.isFinite(input.controlMax) && input.controlMax > statThreshold;
+  // #1050: a crossed control means the host was not in a state to resolve
+  // anything, so it fails `resolved` as directly as a thin floor does.
+  const controlOk = opts.ignoreControl ? true : !noisyControl;
 
   const deltaMin = opts.dropDeltaMin ? 0 : input.deltaMin;
   const threshold = Math.max(input.noiseFloor, deltaMin);
-  const resolved = opts.forceResolved ? true : input.noiseFloor < input.deltaMin;
+  const resolved = opts.forceResolved ? true : input.noiseFloor < input.deltaMin && controlOk;
 
   let verdict;
   let reason;
@@ -95,6 +112,12 @@ function resolvedVerdict(input, opts = {}) {
     verdict = 'INCONCLUSIVE';
     reason = 'both statistics breach but the effect is below the noise floor';
     reasonCode = REASON.INSUFFICIENT_RESOLUTION;
+  } else if (bothBreach && !controlOk) {
+    // Below delta_min, but the control crossed 4.5: the instrument did not show
+    // it could resolve this run, so the sub-delta_min PASS is not earned.
+    verdict = 'INCONCLUSIVE';
+    reason = 'both statistics breach below delta_min but the control group crossed the threshold';
+    reasonCode = REASON.CONTROL_CROSSING;
   } else if (bothBreach) {
     // noiseFloor <= effect < deltaMin: the measurement is resolved, but the
     // effect is smaller than the policy minimum (control C1).
@@ -108,7 +131,7 @@ function resolvedVerdict(input, opts = {}) {
     verdict = 'INCONCLUSIVE';
     reason = 'the effect clears the threshold but neither statistic is significant';
     reasonCode = REASON.AMBIGUOUS_EFFECT;
-  } else if (noisyControl) {
+  } else if (!controlOk) {
     verdict = 'INCONCLUSIVE';
     reason = 'the control group crossed the statistic threshold and no signal is significant';
     reasonCode = REASON.CONTROL_CROSSING;

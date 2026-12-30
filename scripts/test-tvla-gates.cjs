@@ -214,7 +214,7 @@ console.log('TVLA gate self-test\n');
 }
 
 // --- live gate: classifier, #547 plan A protocol ---------------------------
-const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, noiseLabelFor, parseArgs, main } = require('./tvla-live-gate.cjs');
+const { classify, applyResolvedVerdict, resolvedShape, explainInconclusive, formatInconclusive, noiseLabelFor, parseArgs, main, deltaMinForName } = require('./tvla-live-gate.cjs');
 const opts = { threshold: 4.5, allow: ['NTT'] };
 
 {
@@ -760,7 +760,7 @@ const { resolvedVerdict, formatResolvedLine } = require('./tvla-effect-floor-fix
   );
   const out = (r.stdout || '') + (r.stderr || '');
   report(
-    'resolved controls: C1-C9 and both mutations pass',
+    'resolved controls: C1-C11 and three mutations pass',
     r.status === 0 && /RESOLVED-GATE CONTROLS: \d+\/\d+ -> OK/.test(out),
     `exit=${r.status}`,
   );
@@ -791,6 +791,235 @@ const { resolvedVerdict, formatResolvedLine } = require('./tvla-effect-floor-fix
     threw = true;
   }
   report('resolved shape: missing tWelch produces no verdict', threw);
+}
+
+// --- #1050: per-arm delta_min, control term, calibration, acceptance -------
+const armPolicy = require('./lib/tvla-arm-policy.cjs');
+{
+  const names = armPolicy.armNames();
+  report(
+    'arm policy declares the four #1050 arms',
+    names.length === 4 &&
+      names.includes('ctAdd+ctSub') &&
+      names.includes('NTT') &&
+      names.includes('invNTT') &&
+      names.includes('modMul (Barrett)'),
+    names.join(', '),
+  );
+  report(
+    'arm policy invariant: declared === k * per_op for every arm',
+    names.every((n) => {
+      const a = armPolicy.armFor(n);
+      return a.delta_min_declared_ns === a.k * a.delta_min_per_op_ns;
+    }),
+    names
+      .map((n) => {
+        const a = armPolicy.armFor(n);
+        return `${n}:${a.delta_min_declared_ns}=${a.k}*${a.delta_min_per_op_ns}`;
+      })
+      .join(' '),
+  );
+  report(
+    'arm policy delta_min at 1 ns granularity: 25 / 1000 / 2000 / 5000',
+    armPolicy.deltaMinNs('ctAdd+ctSub', 1) === 25 &&
+      armPolicy.deltaMinNs('NTT', 1) === 1000 &&
+      armPolicy.deltaMinNs('invNTT', 1) === 2000 &&
+      armPolicy.deltaMinNs('modMul (Barrett)', 1) === 5000,
+    names.map((n) => `${n}:${armPolicy.deltaMinNs(n, 1)}`).join(' '),
+  );
+  report(
+    'arm policy delta_min = max(declared, 2 * granularity): ctAdd+ctSub 25 -> 200 at 100 ns',
+    armPolicy.deltaMinNs('ctAdd+ctSub', 100) === 200 &&
+      armPolicy.deltaMinNs('NTT', 100) === 1000 &&
+      armPolicy.deltaMinNs('modMul (Barrett)', 100) === 5000,
+    `ctAdd+ctSub@100=${armPolicy.deltaMinNs('ctAdd+ctSub', 100)} NTT@100=${armPolicy.deltaMinNs('NTT', 100)}`,
+  );
+  const modMulDerivation = armPolicy.deltaMinDerivation('modMul (Barrett)', 1);
+  report(
+    'modMul batch keeps its single-op equivalent visible (25 ns, k=200)',
+    modMulDerivation.k === 200 &&
+      modMulDerivation.single_op_equivalent_ns === 25 &&
+      modMulDerivation.delta_min_ns === 5000 &&
+      modMulDerivation.delta_min_declared_ns === 5000,
+    JSON.stringify(modMulDerivation),
+  );
+  report(
+    'undeclared arm names are not given a borrowed delta_min',
+    armPolicy.armFor('NTT2') === null &&
+      armPolicy.deltaMinNs('C1', 1) === null &&
+      armPolicy.armFor('toString') === null &&
+      armPolicy.armFor('__proto__') === null,
+  );
+  report(
+    'deltaMinForName uses the arm policy first, --delta-min-ns only as fallback',
+    deltaMinForName('NTT', { timerGranularityNs: 1, deltaMinNs: 25 }) === 1000 &&
+      deltaMinForName('synthetic', { deltaMinNs: 25 }) === 25 &&
+      deltaMinForName('modMul (Barrett)', { timerGranularityNs: 1, deltaMinNs: 25 }) === 5000,
+  );
+}
+{
+  // #1050 run 50621812903 floors: NTT 314.14, invNTT 1307.98, ctAdd+ctSub 5.57,
+  // modMul (Barrett) 365.82 ns. Under the old global 25 ns three of the four
+  // arms could never resolve (floor >= delta_min).
+  const data = {
+    runs: 5,
+    samples_per_group: 20000,
+    tests: [
+      { name: 'NTT', t: 0.5, t_welch_median: 0.4, control_max: 0.6, effect_ns: 10, noise_floor_ns: 314.14, status: 'ok' },
+      { name: 'invNTT', t: 0.4, t_welch_median: 0.3, control_max: 0.5, effect_ns: 20, noise_floor_ns: 1307.98, status: 'ok' },
+      { name: 'ctAdd+ctSub', t: 0.1, t_welch_median: 0.1, control_max: 0.7, effect_ns: 0.2, noise_floor_ns: 5.57, status: 'ok' },
+      { name: 'modMul (Barrett)', t: 0.3, t_welch_median: 0.2, control_max: 0.4, effect_ns: 5, noise_floor_ns: 365.82, status: 'ok' },
+    ],
+  };
+  const armOpts = { threshold: 4.5, allow: [], timerGranularityNs: 1 };
+  const applied = applyResolvedVerdict(classify(data, armOpts), data, armOpts);
+  report(
+    'per-arm delta_min resolves the #1050 floors (314/1308/5.6/366 ns)',
+    applied.exitCode === 0 &&
+      applied.rows.every((r) => r.resolved === true && r.resolvedVerdict === 'PASS') &&
+      applied.rows.map((r) => r.deltaMin).join(',') === '1000,2000,25,5000',
+    `exit=${applied.exitCode} rows=${applied.rows.map((r) => `${r.name}:dmin=${r.deltaMin}:${r.resolvedVerdict}`).join(' ')}`,
+  );
+  const mm = applied.rows.find((r) => r.name === 'modMul (Barrett)');
+  report(
+    'modMul row carries k=200, per-op delta_min 25 and per-op effect (5 / 200 = 0.025)',
+    mm.arm === 'modMul (Barrett)' &&
+      mm.k === 200 &&
+      mm.deltaMinDeclared === 5000 &&
+      mm.deltaMinPerOp === 25 &&
+      mm.singleOpEquivalent === 25 &&
+      mm.effectPerOp === 0.025,
+    `k=${mm.k} declared=${mm.deltaMinDeclared} perOp=${mm.deltaMinPerOp} effectPerOp=${mm.effectPerOp}`,
+  );
+}
+{
+  const data = {
+    runs: 5,
+    samples_per_group: 20000,
+    tests: [
+      { name: 'NTT', t: 0.5, t_welch_median: 0.4, control_max: 0.6, effect_ns: 10, noise_floor_ns: 1500, status: 'ok' },
+    ],
+  };
+  const armOpts = { threshold: 4.5, allow: [], timerGranularityNs: 1 };
+  const applied = applyResolvedVerdict(classify(data, armOpts), data, armOpts);
+  report(
+    'NTT floor 1500 ns above its 1000 ns delta_min is insufficient-resolution',
+    applied.exitCode === 3 && applied.rows[0].resolved === false && applied.rows[0].reasonCode === 'insufficient-resolution',
+    `exit=${applied.exitCode} resolved=${applied.rows[0].resolved} code=${applied.rows[0].reasonCode}`,
+  );
+}
+{
+  // Both statistics breach below delta_min: clean control earns PASS (C1), a
+  // crossed control does not (#1050: resolved needs control |t| < 4.5).
+  const row = (control) => ({
+    name: 'ctAdd+ctSub',
+    t: 30,
+    t_welch_median: 28,
+    control_max: control,
+    effect_ns: 1,
+    noise_floor_ns: 0.05,
+    status: 'fail',
+  });
+  const armOpts = { threshold: 4.5, allow: [], timerGranularityNs: 1 };
+  const clean = { runs: 5, samples_per_group: 20000, tests: [row(0.5)] };
+  const a1 = applyResolvedVerdict(classify(clean, armOpts), clean, armOpts);
+  const crossed = { runs: 5, samples_per_group: 20000, tests: [row(5.1)] };
+  const a2 = applyResolvedVerdict(classify(crossed, armOpts), crossed, armOpts);
+  report(
+    'both breach below delta_min: clean control PASS, crossed control INCONCLUSIVE control-crossing',
+    a1.exitCode === 0 &&
+      a1.rows[0].resolved === true &&
+      a1.rows[0].resolvedVerdict === 'PASS' &&
+      a2.exitCode === 3 &&
+      a2.rows[0].resolved === false &&
+      a2.rows[0].reasonCode === 'control-crossing',
+    `clean=${a1.exitCode}/${a1.rows[0].resolvedVerdict} crossed=${a2.exitCode}/${a2.rows[0].reasonCode}`,
+  );
+}
+{
+  // The gate JSON carries the arm policy fields acceptance reads.
+  const out = path.join(TMP, 'arm-fields.json');
+  const reportData = {
+    runs: 3,
+    samples_per_group: 20000,
+    tests: [
+      {
+        name: 'NTT',
+        t: 1,
+        t_welch_median: 1,
+        control_max: 0.5,
+        effect_ns: 0.1,
+        noise_floor_ns: 0.01,
+        samples: 20000,
+        runs: [
+          {
+            delta_mean_ns: 0.1,
+            diag: { a: { sd_ns: 0.01, n: 20000 }, ap: { sd_ns: 0.01, n: 20000 } },
+          },
+        ],
+      },
+    ],
+  };
+  const code = main([`--json-out=${out}`], {
+    runHarness: () => ({ ok: true, report: reportData }),
+    timerGranularityNs: 1,
+  });
+  let json = null;
+  try {
+    json = JSON.parse(fs.readFileSync(out, 'utf8'));
+  } catch {
+    json = null;
+  }
+  const row = json && json.tests && json.tests[0];
+  report(
+    'gate JSON carries arm_policy, timer_granularity_ns, commit and per-arm fields',
+    code === 0 &&
+      json !== null &&
+      json.arm_policy === armPolicy.SCHEMA &&
+      json.timer_granularity_ns === 1 &&
+      'commit' in json &&
+      row !== undefined &&
+      row.arm === 'NTT' &&
+      row.k === 1 &&
+      row.batch === null &&
+      row.delta_min_declared_ns === 1000 &&
+      row.delta_min_per_op_ns === 1000 &&
+      row.single_op_equivalent_ns === 1000 &&
+      row.delta_min_ns === 1000 &&
+      row.effect_per_op_ns === 0.1 &&
+      row.resolved_verdict === 'PASS' &&
+      row.noisy_control === false,
+    `exit=${code} arm_policy=${json && json.arm_policy} row=${JSON.stringify(row && { arm: row.arm, k: row.k, dmin: row.delta_min_ns })}`,
+  );
+}
+{
+  const script = path.join(ROOT, 'scripts', 'tvla-four-arm-acceptance.cjs');
+  const r = spawnSync(process.execPath, [script, '--self-test'], { cwd: ROOT, encoding: 'utf8', timeout: 30_000 });
+  report(
+    'four-arm acceptance self-test passes (positive + 13 negative controls)',
+    r.status === 0 && /ACCEPTANCE SELF-TEST: \d+\/\d+ -> OK/.test((r.stdout || '') + (r.stderr || '')),
+    `exit=${r.status}`,
+  );
+  const bad = path.join(TMP, 'acceptance-old-report.json');
+  fs.writeFileSync(bad, JSON.stringify({ schema: 'tvla-live-gate/v2', tests: [{ name: 'NTT' }] }));
+  const r4 = spawnSync(process.execPath, [script, bad], { cwd: ROOT, encoding: 'utf8', timeout: 30_000 });
+  const out4 = (r4.stdout || '') + (r4.stderr || '');
+  report(
+    'acceptance rejects an old/incomplete report with exit 4 and no verdict',
+    r4.status === 4 && /NO CONCLUSION PRODUCED/.test(out4) && !/VERDICT:/.test(out4),
+    `exit=${r4.status}`,
+  );
+  const r2 = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', timeout: 30_000 });
+  report('acceptance with no report files is a usage error (exit 2)', r2.status === 2, `exit=${r2.status}`);
+}
+{
+  const script = path.join(ROOT, 'scripts', 'tvla-arm-calibration.cjs');
+  const r = spawnSync(process.execPath, [script, '--self-test'], { cwd: ROOT, encoding: 'utf8', timeout: 30_000 });
+  report(
+    'arm calibration self-test passes (SE derivation + shape negatives)',
+    r.status === 0 && /CALIBRATION SELF-TEST: \d+\/\d+ -> OK/.test((r.stdout || '') + (r.stderr || '')),
+    `exit=${r.status}`,
+  );
 }
 
 // --- workflow: one sample budget for the target and its ruler -------------

@@ -241,6 +241,43 @@ the report instead of being inferred from the run history.
    before the measurement would make "the gate itself is broken" visible as a
    separate failure instead of mixing it into the TVLA verdict.
 
+### 6.1 Resolution (#1050, 2026-12-30)
+
+Issue #1050 measured the open questions above on a hosted runner (run
+50621812903, commit 3a09883, 20000 samples/group, 5 runs): floors were NTT
+314.14 ns, invNTT 1307.98 ns, modMul (Barrett) 365.82 ns - all above the single
+25 ns `delta_min`, so those three arms could never resolve - while ctAdd+ctSub
+resolved (floor 5.57 ns) with a crossed control (`|t|` = 11.7444). The
+resolution, without widening 4.5, moving `max(noise_floor, delta_min)` or
+relabelling PASS / FAIL / INCONCLUSIVE:
+
+1. **Per-arm `delta_min` declaration** (`scripts/lib/tvla-arm-policy.cjs`,
+   `tvla-arm-policy/v1`). ctAdd+ctSub 25 ns (route: stabilise the control
+   first); NTT 1000 ns and invNTT 2000 ns (a natural microsecond effect);
+   modMul (Barrett) 5000 ns = `k` 200 x 25 ns per op, with
+   `single_op_equivalent_ns` 25 reported next to it. `delta_min = max(declared,
+   2 * timer_granularity)` with the granularity measured at startup, so the
+   100 ns Windows tick lifts ctAdd+ctSub to 200 ns. Arms never borrow each
+   other's value. These numbers are a policy declaration, not a measurement.
+2. **Control belongs to resolution**: `resolved = noise_floor < delta_min AND
+   control |t| < 4.5`. A both-breach run below `delta_min` with a crossed
+   control is INCONCLUSIVE (`control-crossing`). Fixture control C10 pins it,
+   the `ignoreControl` mutation shows C10 flips without the term, and C11
+   keeps the old C1 behaviour (clean control, sub-`delta_min` -> PASS).
+3. **Calibration record and acceptance** (`scripts/tvla-arm-calibration.cjs`,
+   `tvla-arm-calibration/v1`): runner, commit, time, timer granularity, control
+   SE at `n_cal` 1200 (separate from `n_run` 20000) and
+   `measurement_impl_sha256` over the harness, stats, resolved verdict, policy
+   and gate files - any edit to those files makes an older record stale.
+   `scripts/tvla-four-arm-acceptance.cjs` judges the #1050 bar: per arm, >= 5
+   consecutive passing gate reports on >= 3 distinct commits, each row matching
+   the declared `k` / `batch` / `delta_min` at the report's own timer
+   granularity with `samples_per_group >= n_run`, plus a non-stale calibration
+   for the current implementation. Reports without a commit (local runs) or in
+   the old shape are shape failures (exit 4), not runs. Implementation landing
+   is not the acceptance; #1050 stays open until the script prints ACCEPT for
+   all four arms.
+
 ## 7. Acceptance criteria for the implementation PR
 
 1. `SHAPE CHECK: OK` (arm, sample counts, pair counts) printed before any number.
