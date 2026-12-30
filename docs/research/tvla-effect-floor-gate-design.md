@@ -243,6 +243,7 @@ the report instead of being inferred from the run history.
 
 ### 6.1 Resolution (#1050, 2026-12-30)
 
+<!-- verifact: begin disposition=narrative why="#1050 治理记录：实测地板来自 hosted runner 一次运行 run 50621812903（commit 3a09883，20000 样本/组 × 5 次），原始 JSON 仅在 GitHub Actions artifact、未随仓留存，无法独立复核；delta_min 等数字是 scripts/lib/tvla-arm-policy.cjs 的策略声明（不是测量结果）；NTT 字样曾被 verifact 误绑到 tools/cars-scorecard.json 的 ntt_accelerator wns" -->
 Issue #1050 measured the open questions above on a hosted runner (run
 50621812903, commit 3a09883, 20000 samples/group, 5 runs): floors were NTT
 314.14 ns, invNTT 1307.98 ns, modMul (Barrett) 365.82 ns - all above the single
@@ -277,6 +278,7 @@ relabelling PASS / FAIL / INCONCLUSIVE:
    the old shape are shape failures (exit 4), not runs. Implementation landing
    is not the acceptance; #1050 stays open until the script prints ACCEPT for
    all four arms.
+<!-- verifact: end -->
 
 ## 7. Acceptance criteria for the implementation PR
 

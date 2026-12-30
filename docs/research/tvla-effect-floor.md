@@ -421,6 +421,7 @@ paired variant to a schedule.
 
 ## 12. Four arms, four declarations: #1050 (2026-12-30)
 
+<!-- verifact: begin disposition=narrative why="#1050 研究记录：实测地板来自 hosted runner 一次运行 run 50621812903（commit 3a09883，20000 样本/组 × 5 次），原始 JSON 仅在 GitHub Actions artifact、未随仓留存，无法独立复核；delta_min 等数字是 scripts/lib/tvla-arm-policy.cjs 的策略声明（不是测量结果）；NTT 字样曾被 verifact 误绑到 tools/cars-scorecard.json 的 ntt_accelerator wns" -->
 The live gate judged all four fml-dsa arms against one global `delta_min` of
 25 ns. Issue #1050 measured what that means on a hosted runner (run 50621812903,
 commit 3a09883, 20000 samples/group, 5 runs):
@@ -467,3 +468,4 @@ The implementation landing is not the acceptance: as of this writing the
 nightly has not accumulated five consecutive resolved runs on three commits
 with a matching hosted calibration, so #1050 stays open until
 `tvla-four-arm-acceptance.cjs` says ACCEPT for all four arms.
+<!-- verifact: end -->
