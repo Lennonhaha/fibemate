@@ -624,7 +624,7 @@ A 16-to-8-bit nonce truncation in `samplePoly` caused the ML-KEM A matrix to deg
 
 ## IANA 4590 (reference, not a FIBEMATE registration)
 
-IANA's TLS Supported Groups registry lists code point **4590** as `curveSM2MLKEM768`, defined by [`draft-yang-tls-hybrid-sm2-mlkem-03`](https://datatracker.ietf.org/doc/draft-yang-tls-hybrid-sm2-mlkem/). It carries `Recommended=N` and is not an RFC. The assignment belongs to the draft's authors; FIBEMATE does not own or hold it. FIBEMATE is an implementation that references the code point for engineering verification.
+IANA's TLS Supported Groups registry lists code point **4590** as `curveSM2MLKEM768`, defined by [`draft-yang-tls-hybrid-sm2-mlkem-04`](https://datatracker.ietf.org/doc/draft-yang-tls-hybrid-sm2-mlkem/) (revision -04, 2026-12-21; same wire format). -04 applies to (D)TLS 1.3 and asks IANA to update the existing 4590 entry by changing DTLS-OK from N to Y and pointing the reference at -04; as of 2026-12-30 the registry still lists `[draft-yang-tls-hybrid-sm2-mlkem-03]` with `DTLS-OK=N`. It carries `Recommended=N` and is not an RFC. The assignment belongs to the draft's authors; FIBEMATE does not own or hold it. FIBEMATE is an implementation that references the code point for engineering verification.
 
 FIBEMATE implements engineering verification of the SM2+ML-KEM-768 hybrid scheme:
 

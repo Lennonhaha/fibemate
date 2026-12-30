@@ -50,7 +50,7 @@ ML-KEM-768（FIPS 203）完整实现，通过全套合规验证，密码学模�
 ### 国密混合协议
 
 - SM2 + ML-KEM-768 混合密钥交换架构定稿，引用IANA 4590
- 依托Informational I-D `draft-yang-tls-hybrid-sm2-mlkem-03`；DTLS兼容=N，不强制推荐
+ 依托Informational I-D `draft-yang-tls-hybrid-sm2-mlkem-04`（2026-12-21，(D)TLS 1.3 适用，线格式不变，-04 请求 IANA 将 4590 的 DTLS-OK 由 N 改为 Y 并将引用更新为 -04；IANA 表截至 2026-12-30 仍引 -03、DTLS-OK=N）；不强制推荐
 - IANA 4590 E2E混合KEX（路径C-2）完整集成reg-server：
  E2E握手原语：`e2e-init / e2e-respond / e2e-poll / e2e-msg / e2e-fetch`，配套前端 `hybrid-kem-client.js`；10/10集成测试通过
 - SM2 v1.3性能优化：`wNAF(w=4)` + Comb固定基点G缓存

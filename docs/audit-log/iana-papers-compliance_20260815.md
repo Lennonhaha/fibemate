@@ -21,7 +21,7 @@
 
 ### IANA #4590 三个钉死事实
 
-1. **#4590 是 TLS 命名组，不是端口号**。官方注册表原文：`4590 curveSM2MLKEM768 N N [draft-yang-tls-hybrid-sm2-mlkem-03]`，`Recommended=N`。
+1. **#4590 是 TLS 命名组，不是端口号**。官方注册表原文：`4590 curveSM2MLKEM768 N N [draft-yang-tls-hybrid-sm2-mlkem-03]`，`Recommended=N`。（2026-12-30 注：以上是 2026-08-15 记录时的注册表原文；draft 已出 -04（2026-12-21，(D)TLS 1.3 适用，线格式不变），-04 请求 IANA 将 4590 的 DTLS-OK 由 N 改为 Y 并将引用更新为 -04；截至 2026-12-30 注册表仍引 -03、DTLS-OK=N。）
 2. **FIBEMATE 无端口号申请需求**——所有端口本地/私有（reg-server 3080、backend 3001、https-server 3001/3443），仓库无 8766（8766 是测试 http.server 临时端口）。
 3. **「申请」这个动作既不必要也不可行**：编号已存在，FIBEMATE 作为实现方引用即可；且项目已决策「不发 IETF 草案」。
 
