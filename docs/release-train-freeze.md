@@ -68,7 +68,7 @@ The 2026-12-28..30 window for conditions 3 and 4 closed without a rehearsal.
   write down why the window expired (this section). Option C — add the missing sandbox
   negative case for a `data/` symlink pointing elsewhere to `scripts/test-deploy-release.sh`;
   unit coverage of the four `[2b/8]` assertions (step `[2b/9]` in today's script) goes
-  from 3/4 to 4/4, and that sandbox test is not a rehearsal, so condition 3 stays open.
+  from 3/4 to 4/4, and that sandbox test is not a rehearsal, so condition 3 stays open. <!-- verifact: disposition=narrative why="3/4 to 4/4 是 scripts/test-deploy-release.sh 单元断言（[2b/8] 四条）的沙箱覆盖率数字描述，属治理记录、非实测；该测试不是演练，condition 3 保持 open。" -->
   Option B — an independent scratch-host rehearsal (each of the four assertions producing
   a real red, then deploy, rollback and `/health` reporting the release commit) — is
   recorded as a long-term open item and needs a scratch host and credential authorization.
