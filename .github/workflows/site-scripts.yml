@@ -13,6 +13,13 @@ name: site-scripts
 # Exit 2 is deliberate: a scan that covered nothing must not read as clean.
 # No `|| true` anywhere - this job is a gate, and its green means parsing
 # was actually exercised (the selftest step proves the checker can go red).
+#
+# The csp-hashes job pairs with it (F-04): the nginx CSP allows inline <script>
+# blocks by sha256 hash, so editing an inline block in www/ without running
+# `node scripts/check-csp.cjs --write` silently blocks that script in browsers.
+# The nginx-config job runs `nginx -t` on a fixture copy of the tracked configs:
+# check-csp only validates CSP semantics, not nginx's parser (quoted-parameter
+# limit: 4090 B passes, 4095 B fails in nginx 1.30.1).
 on:
   push:
     branches: [main]
@@ -20,12 +27,18 @@ on:
       - 'www/**.html'
       - 'www/**.htm'
       - 'scripts/check-site-scripts.cjs'
+      - 'scripts/check-csp.cjs'
+      - 'scripts/check-nginx-config.cjs'
+      - 'deploy/nginx/**'
       - '.github/workflows/site-scripts.yml'
   pull_request:
     paths:
       - 'www/**.html'
       - 'www/**.htm'
       - 'scripts/check-site-scripts.cjs'
+      - 'scripts/check-csp.cjs'
+      - 'scripts/check-nginx-config.cjs'
+      - 'deploy/nginx/**'
       - '.github/workflows/site-scripts.yml'
   workflow_dispatch:
 
@@ -50,3 +63,27 @@ jobs:
         run: node scripts/check-site-scripts.cjs --selftest
       - name: check every inline block under www/
         run: node scripts/check-site-scripts.cjs --verbose
+  csp-hashes:
+    name: CSP script hashes match www
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: selftest - red on a missing/extra hash, unsafe-inline or bare scheme, red on an empty tree
+        run: node scripts/check-csp.cjs --selftest
+      - name: check the nginx script-src hashes against www/
+        run: node scripts/check-csp.cjs --check
+  nginx-config:
+    name: nginx -t accepts tracked configs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: nginx -t (nginx:1.30.1) - real config passes, oversized set fragment fails
+        run: node scripts/check-nginx-config.cjs
