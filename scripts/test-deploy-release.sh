@@ -543,6 +543,20 @@ else
   echo "SKIP an empty shared database fails the deploy (sqlite3 not installed here)"
 fi
 
+# ---------------------------------------------------------------- case 19: wrong data symlink target
+# A release directory that already carries a data/ symlink is accepted only when the link
+# resolves to the shared directory. A link pointing anywhere else must die before the
+# switch; no other case drives this branch of [2b].
+current_before="$(readlink -f "$SANDBOX/fibemate/current")"
+rm -rf "$SANDBOX/fibemate/releases/$C/data"
+ln -s "$SANDBOX/fibemate/shared/data-elsewhere" "$SANDBOX/fibemate/releases/$C/data"
+deploy --sha "$C"
+rc=$?
+rm -f "$SANDBOX/fibemate/releases/$C/data"
+[ "$rc" -ne 0 ] && [ "$(readlink -f "$SANDBOX/fibemate/current")" = "$current_before" ] \
+  && grep -q "data/ points at '$SANDBOX/fibemate/shared/data-elsewhere', expected '$SANDBOX/fibemate/shared/data'" "$SANDBOX/deploy.log"
+check "a data/ symlink pointing elsewhere is refused before the switch" "$?"
+
 echo
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

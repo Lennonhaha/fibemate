@@ -53,3 +53,22 @@ FROZEN DRIFT served=157003c R=... debt=6 budget=2 (release train frozen; undeplo
 2. Deploy. Verify `/health` reports the new `served.commit` and `matches_process=true`.
 3. Confirm `node scripts/check-deploy-alignment.cjs --repo . --ref origin/main --max-debt 2`
    prints `ALIGNED`, not `FROZEN DRIFT`.
+
+## Window record (2026-12-30)
+
+The 2026-12-28..30 window for conditions 3 and 4 closed without a rehearsal.
+
+- **Window not executed.** The execution environment had no scratch host and no host
+  deploy credentials: the deploy credentials live only in GitHub Actions secrets, and
+  the only path to the host is the production `deploy-apply` workflow behind its human
+  approval gate, which cannot be used for a rehearsal.
+- **Status:** conditions 3 and 4 remain **untested, not waived**. The thaw record above
+  is not revised.
+- **Approver record (2026-12-30, maintainer):** option A — keep the untested record and
+  write down why the window expired (this section). Option C — add the missing sandbox
+  negative case for a `data/` symlink pointing elsewhere to `scripts/test-deploy-release.sh`;
+  unit coverage of the four `[2b/8]` assertions (step `[2b/9]` in today's script) goes
+  from 3/4 to 4/4, and that sandbox test is not a rehearsal, so condition 3 stays open.
+  Option B — an independent scratch-host rehearsal (each of the four assertions producing
+  a real red, then deploy, rollback and `/health` reporting the release commit) — is
+  recorded as a long-term open item and needs a scratch host and credential authorization.
