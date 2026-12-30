@@ -1,7 +1,7 @@
 # SM2+ML-KEM-768 混合密钥交换 — 设计说明
 
 **状态**：工程验证方案，非标准化协议
-**IANA 编号**：4590（curveSM2MLKEM768，draft-yang-tls-hybrid-sm2-mlkem-03，Recommended=N；非本项目注册）
+**IANA 编号**：4590（curveSM2MLKEM768，draft-yang-tls-hybrid-sm2-mlkem-04，2026-12-21，(D)TLS 1.3 适用，线格式不变，-04 请求 IANA 将 4590 的 DTLS-OK 由 N 改为 Y 并将引用更新为 -04，IANA 表截至 2026-12-30 仍引 -03、DTLS-OK=N，Recommended=N；非本项目注册）
 **最后更新**：2026-07-27
 
 ---

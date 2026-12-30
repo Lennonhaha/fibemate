@@ -231,7 +231,7 @@ npm run test:seeded # 800/800 reproducibility</code></pre>
  <tr><td><strong>SM2MLKEM768</strong></td><td>4590</td><td>SM2 + ML-KEM-768</td><td>✅ 采用（路径 C-2）</td></tr>
  </tbody>
  </table>
- <p>注：IANA TLS Supported Groups 注册表将 4590 登记为 curveSM2MLKEM768（draft-yang-tls-hybrid-sm2-mlkem-03，Recommended=N）。该登记由 draft 作者完成，FIBEMATE 仅引用该编号，不持有注册。</p>
+ <p>注：IANA TLS Supported Groups 注册表将 4590 登记为 curveSM2MLKEM768（draft-yang-tls-hybrid-sm2-mlkem-04，2026-12-21，(D)TLS 1.3 适用，线格式不变，请求 IANA 将 DTLS-OK 由 N 改为 Y 并更新引用；注册表截至 2026-12-30 仍引 -03、DTLS-OK=N；Recommended=N）。该登记由 draft 作者完成，FIBEMATE 仅引用该编号，不持有注册。</p>
 <p>📌 FIBEMATE 选择 <strong>4590</strong> 路线，因 SM2 已通过国密合规与 TVLA 侧信道验证，与 ML-KEM-768 混合可在不引入新密码学假设的前提下完成抗量子升级。</p>
  <p>🔧 实现路径：<strong>路径 C-2（应用层混合 KEX）</strong>——在 TLS 之上通过 TLS Exporter + HTTP POST 完成 SM2 与 ML-KEM-768 的共享密钥混合，绕过 Nginx/OpenSSL 原生改造，功能完整且可审计。</p>
  </div>
