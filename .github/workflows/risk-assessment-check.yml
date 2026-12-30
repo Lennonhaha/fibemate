@@ -1,14 +1,18 @@
-# Risk-assessment artifact drift check (advisory for one week, see #1061).
+# Risk-assessment artifact drift check (blocking, #1061).
 #
 # The generator in #1057 can reproduce both artifacts byte for byte
 # (`node tools/build-risk-assessment.cjs --check`). This workflow runs that
-# check on pull requests as an advisory job only: it is not in the required
-# 21 checks, and the job carries `continue-on-error: true` so a failure is
-# visible without blocking a merge.
+# check on pull requests. It started as an advisory job (#1066, 2026-12-25):
+# in the observation window 2026-12-25T09:38Z - 2026-12-30T05:54Z it ran 85
+# times on real PRs, 85 success, 0 failure. Each run also proves the
+# negative control ([DRIFT] on one flipped score) and that the CI environment
+# (ubuntu-latest, node v22.24.0) reproduces the artifacts byte for byte
+# ([CHECK OK]). The continue-on-error flag is removed here so a drift fails
+# the run instead of being advisory.
 #
-# Trigger scope: every pull request plus workflow_dispatch. A `paths:` filter
-# would keep the check off most PRs during the one-week observation and would
-# make a later required check deadlock unrelated PRs; no filter here.
+# Trigger scope: every pull request plus workflow_dispatch. No `paths:` filter:
+# the check takes ~1 s and a filtered check would deadlock unrelated PRs.
+# Making it a required context is a ruleset change (operator step, #1061).
 #
 # #1061 precondition 3: the negative-control step flips one score in a copy of
 # the matrix and requires --check to exit 1 with [DRIFT], then restores the
@@ -25,10 +29,9 @@ on:
 
 jobs:
   risk-check:
-    name: risk-assessment --check (advisory)
+    name: risk-assessment --check
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
