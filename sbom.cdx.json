@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:86a4c683-e2b0-53b4-cbe9-6c6204bd8546",
+  "serialNumber": "urn:uuid:079d1a09-474d-5191-0a1b-5ce65c192628",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -4062,10 +4062,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "tar@8.0.5",
+      "bom-ref": "tar@8.2.3",
       "name": "tar",
-      "version": "8.0.5",
-      "purl": "pkg:npm/tar@8.0.5",
+      "version": "8.2.3",
+      "purl": "pkg:npm/tar@8.2.3",
       "licenses": [
         {
           "license": {
