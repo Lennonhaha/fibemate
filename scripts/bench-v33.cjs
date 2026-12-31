@@ -3,6 +3,11 @@
 // Copyright (c) 2026 FIBEMATE Contributors
 // FIBEMATE v3.3-preview Comprehensive Benchmark
 // Covers: ML-KEM-768 (Native/JS), SM2 Mersenne, SM3, SM4-GCM, FPGA NTT reference
+//
+// DEPRECATED / LEGACY: this script is not scheduled by CI and is kept for
+// historical reference only. Its hard-coded module paths and export names are
+// stale (tracked in issue #1122); use scripts/bench-pqc.js for current
+// benchmark measurements. Measurement logic is intentionally left unchanged.
 
 'use strict';
 
