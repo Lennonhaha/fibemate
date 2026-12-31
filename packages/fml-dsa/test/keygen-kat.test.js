@@ -46,7 +46,7 @@ if (!existsSync(KAT_DIR)) {
   process.exit(0);
 }
 
-const files = readdirSync(KAT_DIR).filter((f) => f.endsWith('.json'));
+const files = readdirSync(KAT_DIR).filter((f) => f.includes('keygen') && f.endsWith('.json'));
 if (files.length === 0) {
   console.log('SKIP: no KAT json files');
   process.exit(0);

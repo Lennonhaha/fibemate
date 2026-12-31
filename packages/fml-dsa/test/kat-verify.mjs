@@ -32,7 +32,7 @@ const FN_MAP = { 'ML-DSA-44': noble.ml_dsa44, 'ML-DSA-65': noble.ml_dsa65, 'ML-D
 let total = 0, passed = 0, failed = 0;
 const log = [];
 
-for (const file of readdirSync(KAT_DIR).filter(f => f.endsWith('.json'))) {
+for (const file of readdirSync(KAT_DIR).filter(f => f.includes('keygen') && f.endsWith('.json'))) {
   const tests = JSON.parse(readFileSync(resolve(KAT_DIR, file), 'utf8'));
   const first = tests.find(t => t.pk);
   if (!first) continue;

@@ -1,0 +1,655 @@
+{
+  "schema": "fibemate-acvp-mldsa-manifest/1",
+  "source": {
+    "repository": "usnistgov/ACVP-Server",
+    "commit": "2972def23bf9f3680c2c531561ed9bdd0f1086ad",
+    "revision": "FIPS204",
+    "modes": {
+      "sigGen": {
+        "prompt": {
+          "gitBlob": "d8325788fe4805a9598490f14c6adec07fe648fe",
+          "bytes": 5044293,
+          "sha256": "447749d72817b211160d243311ce32302f3023e59c355b0f70be2bd3e9e7830d"
+        },
+        "expected": {
+          "gitBlob": "d9923ac185db3955a1a1c8e4009ded404a4eec9b",
+          "bytes": 2511972,
+          "sha256": "228d011bbe274aeb93e22eea1e0d57b78f43795cf6a64fb5ef1e626485a0bedb"
+        }
+      },
+      "sigVer": {
+        "prompt": {
+          "gitBlob": "e12e0624ed8fd949c274785907fb351acbf7e90c",
+          "bytes": 3091612,
+          "sha256": "aeba1135e5dbda1681369cc7a7598c3d53e492d1c9881098556ba4dbe067b376"
+        },
+        "expected": {
+          "gitBlob": "f95cb6ca447eb3818bac26f36db9f9b8b2853623",
+          "bytes": 13956,
+          "sha256": "99c5b82abf37bdf6f7bd11c6976e4d8007d70f9953dc13566232404647865bb8"
+        }
+      }
+    },
+    "vsId": 42
+  },
+  "modes": {
+    "sigGen": {
+      "testGroupCount": 24,
+      "testCount": 360,
+      "publicApiRunnable": 90,
+      "publicApiUnsupported": 270,
+      "unsupportedByReason": {
+        "preHash": 90,
+        "internal-interface": 180
+      },
+      "files": [
+        {
+          "file": "ml-dsa-mldsa-44-siggen.json",
+          "parameterSet": "ML-DSA-44",
+          "bytes": 1941832,
+          "testGroupCount": 8,
+          "testCount": 120,
+          "sha256": "bd8a4855a05d30e03b53b5063e627c8b6fa625e70c5934dad72c0b09da566d66"
+        },
+        {
+          "file": "ml-dsa-mldsa-65-siggen.json",
+          "parameterSet": "ML-DSA-65",
+          "bytes": 2535309,
+          "testGroupCount": 8,
+          "testCount": 120,
+          "sha256": "fb12c3282e63f2aac19664d2ede7c63b8e33bafbccbd34749704644209d25a69"
+        },
+        {
+          "file": "ml-dsa-mldsa-87-siggen.json",
+          "parameterSet": "ML-DSA-87",
+          "bytes": 3090752,
+          "testGroupCount": 8,
+          "testCount": 120,
+          "sha256": "4aeac5fadff62c434f6798780999d0e51e18965d13025dbe9a4338cc596ab48e"
+        }
+      ],
+      "groups": [
+        {
+          "tgId": 1,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "external",
+          "preHash": "pure",
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 1,
+          "tcIdMax": 15,
+          "file": "ml-dsa-mldsa-44-siggen.json",
+          "fileSha256": "bd8a4855a05d30e03b53b5063e627c8b6fa625e70c5934dad72c0b09da566d66",
+          "publicApiRunnable": true,
+          "publicApiReason": null
+        },
+        {
+          "tgId": 2,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 16,
+          "tcIdMax": 30,
+          "file": "ml-dsa-mldsa-44-siggen.json",
+          "fileSha256": "bd8a4855a05d30e03b53b5063e627c8b6fa625e70c5934dad72c0b09da566d66",
+          "publicApiRunnable": false,
+          "publicApiReason": "preHash"
+        },
+        {
+          "tgId": 3,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "external",
+          "preHash": "pure",
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 31,
+          "tcIdMax": 45,
+          "file": "ml-dsa-mldsa-65-siggen.json",
+          "fileSha256": "fb12c3282e63f2aac19664d2ede7c63b8e33bafbccbd34749704644209d25a69",
+          "publicApiRunnable": true,
+          "publicApiReason": null
+        },
+        {
+          "tgId": 4,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 46,
+          "tcIdMax": 60,
+          "file": "ml-dsa-mldsa-65-siggen.json",
+          "fileSha256": "fb12c3282e63f2aac19664d2ede7c63b8e33bafbccbd34749704644209d25a69",
+          "publicApiRunnable": false,
+          "publicApiReason": "preHash"
+        },
+        {
+          "tgId": 5,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "external",
+          "preHash": "pure",
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 61,
+          "tcIdMax": 75,
+          "file": "ml-dsa-mldsa-87-siggen.json",
+          "fileSha256": "4aeac5fadff62c434f6798780999d0e51e18965d13025dbe9a4338cc596ab48e",
+          "publicApiRunnable": true,
+          "publicApiReason": null
+        },
+        {
+          "tgId": 6,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 76,
+          "tcIdMax": 90,
+          "file": "ml-dsa-mldsa-87-siggen.json",
+          "fileSha256": "4aeac5fadff62c434f6798780999d0e51e18965d13025dbe9a4338cc596ab48e",
+          "publicApiRunnable": false,
+          "publicApiReason": "preHash"
+        },
+        {
+          "tgId": 7,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 91,
+          "tcIdMax": 105,
+          "file": "ml-dsa-mldsa-44-siggen.json",
+          "fileSha256": "bd8a4855a05d30e03b53b5063e627c8b6fa625e70c5934dad72c0b09da566d66",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 8,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 106,
+          "tcIdMax": 120,
+          "file": "ml-dsa-mldsa-44-siggen.json",
+          "fileSha256": "bd8a4855a05d30e03b53b5063e627c8b6fa625e70c5934dad72c0b09da566d66",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 9,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 121,
+          "tcIdMax": 135,
+          "file": "ml-dsa-mldsa-65-siggen.json",
+          "fileSha256": "fb12c3282e63f2aac19664d2ede7c63b8e33bafbccbd34749704644209d25a69",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 10,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 136,
+          "tcIdMax": 150,
+          "file": "ml-dsa-mldsa-65-siggen.json",
+          "fileSha256": "fb12c3282e63f2aac19664d2ede7c63b8e33bafbccbd34749704644209d25a69",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 11,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 151,
+          "tcIdMax": 165,
+          "file": "ml-dsa-mldsa-87-siggen.json",
+          "fileSha256": "4aeac5fadff62c434f6798780999d0e51e18965d13025dbe9a4338cc596ab48e",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 12,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": true,
+          "testCount": 15,
+          "tcIdMin": 166,
+          "tcIdMax": 180,
+          "file": "ml-dsa-mldsa-87-siggen.json",
+          "fileSha256": "4aeac5fadff62c434f6798780999d0e51e18965d13025dbe9a4338cc596ab48e",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 13,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "external",
+          "preHash": "pure",
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 181,
+          "tcIdMax": 195,
+          "file": "ml-dsa-mldsa-44-siggen.json",
+          "fileSha256": "bd8a4855a05d30e03b53b5063e627c8b6fa625e70c5934dad72c0b09da566d66",
+          "publicApiRunnable": true,
+          "publicApiReason": null
+        },
+        {
+          "tgId": 14,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 196,
+          "tcIdMax": 210,
+          "file": "ml-dsa-mldsa-44-siggen.json",
+          "fileSha256": "bd8a4855a05d30e03b53b5063e627c8b6fa625e70c5934dad72c0b09da566d66",
+          "publicApiRunnable": false,
+          "publicApiReason": "preHash"
+        },
+        {
+          "tgId": 15,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "external",
+          "preHash": "pure",
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 211,
+          "tcIdMax": 225,
+          "file": "ml-dsa-mldsa-65-siggen.json",
+          "fileSha256": "fb12c3282e63f2aac19664d2ede7c63b8e33bafbccbd34749704644209d25a69",
+          "publicApiRunnable": true,
+          "publicApiReason": null
+        },
+        {
+          "tgId": 16,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 226,
+          "tcIdMax": 240,
+          "file": "ml-dsa-mldsa-65-siggen.json",
+          "fileSha256": "fb12c3282e63f2aac19664d2ede7c63b8e33bafbccbd34749704644209d25a69",
+          "publicApiRunnable": false,
+          "publicApiReason": "preHash"
+        },
+        {
+          "tgId": 17,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "external",
+          "preHash": "pure",
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 241,
+          "tcIdMax": 255,
+          "file": "ml-dsa-mldsa-87-siggen.json",
+          "fileSha256": "4aeac5fadff62c434f6798780999d0e51e18965d13025dbe9a4338cc596ab48e",
+          "publicApiRunnable": true,
+          "publicApiReason": null
+        },
+        {
+          "tgId": 18,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 256,
+          "tcIdMax": 270,
+          "file": "ml-dsa-mldsa-87-siggen.json",
+          "fileSha256": "4aeac5fadff62c434f6798780999d0e51e18965d13025dbe9a4338cc596ab48e",
+          "publicApiRunnable": false,
+          "publicApiReason": "preHash"
+        },
+        {
+          "tgId": 19,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 271,
+          "tcIdMax": 285,
+          "file": "ml-dsa-mldsa-44-siggen.json",
+          "fileSha256": "bd8a4855a05d30e03b53b5063e627c8b6fa625e70c5934dad72c0b09da566d66",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 20,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 286,
+          "tcIdMax": 300,
+          "file": "ml-dsa-mldsa-44-siggen.json",
+          "fileSha256": "bd8a4855a05d30e03b53b5063e627c8b6fa625e70c5934dad72c0b09da566d66",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 21,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 301,
+          "tcIdMax": 315,
+          "file": "ml-dsa-mldsa-65-siggen.json",
+          "fileSha256": "fb12c3282e63f2aac19664d2ede7c63b8e33bafbccbd34749704644209d25a69",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 22,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 316,
+          "tcIdMax": 330,
+          "file": "ml-dsa-mldsa-65-siggen.json",
+          "fileSha256": "fb12c3282e63f2aac19664d2ede7c63b8e33bafbccbd34749704644209d25a69",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 23,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 331,
+          "tcIdMax": 345,
+          "file": "ml-dsa-mldsa-87-siggen.json",
+          "fileSha256": "4aeac5fadff62c434f6798780999d0e51e18965d13025dbe9a4338cc596ab48e",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 24,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": false,
+          "testCount": 15,
+          "tcIdMin": 346,
+          "tcIdMax": 360,
+          "file": "ml-dsa-mldsa-87-siggen.json",
+          "fileSha256": "4aeac5fadff62c434f6798780999d0e51e18965d13025dbe9a4338cc596ab48e",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        }
+      ]
+    },
+    "sigVer": {
+      "testGroupCount": 12,
+      "testCount": 180,
+      "publicApiRunnable": 45,
+      "publicApiUnsupported": 135,
+      "unsupportedByReason": {
+        "preHash": 45,
+        "internal-interface": 90
+      },
+      "files": [
+        {
+          "file": "ml-dsa-mldsa-44-sigver.json",
+          "parameterSet": "ML-DSA-44",
+          "bytes": 845418,
+          "testGroupCount": 4,
+          "testCount": 60,
+          "sha256": "701f0c4de736b0a72b60886bea2a047ae4d9990673896265cd9869cccc58bccf"
+        },
+        {
+          "file": "ml-dsa-mldsa-65-sigver.json",
+          "parameterSet": "ML-DSA-65",
+          "bytes": 1020804,
+          "testGroupCount": 4,
+          "testCount": 60,
+          "sha256": "56dbdff9c9b21200e923c37a07d4fca67c302ace26fb669849435afaa6b9d172"
+        },
+        {
+          "file": "ml-dsa-mldsa-87-sigver.json",
+          "parameterSet": "ML-DSA-87",
+          "bytes": 1239895,
+          "testGroupCount": 4,
+          "testCount": 60,
+          "sha256": "e8009a2f97e68e623a59fc9cb33ee3e52876cea1af51cb035b228097fbd28570"
+        }
+      ],
+      "groups": [
+        {
+          "tgId": 1,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "external",
+          "preHash": "pure",
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 1,
+          "tcIdMax": 15,
+          "file": "ml-dsa-mldsa-44-sigver.json",
+          "fileSha256": "701f0c4de736b0a72b60886bea2a047ae4d9990673896265cd9869cccc58bccf",
+          "publicApiRunnable": true,
+          "publicApiReason": null
+        },
+        {
+          "tgId": 2,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 16,
+          "tcIdMax": 30,
+          "file": "ml-dsa-mldsa-44-sigver.json",
+          "fileSha256": "701f0c4de736b0a72b60886bea2a047ae4d9990673896265cd9869cccc58bccf",
+          "publicApiRunnable": false,
+          "publicApiReason": "preHash"
+        },
+        {
+          "tgId": 3,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "external",
+          "preHash": "pure",
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 31,
+          "tcIdMax": 45,
+          "file": "ml-dsa-mldsa-65-sigver.json",
+          "fileSha256": "56dbdff9c9b21200e923c37a07d4fca67c302ace26fb669849435afaa6b9d172",
+          "publicApiRunnable": true,
+          "publicApiReason": null
+        },
+        {
+          "tgId": 4,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 46,
+          "tcIdMax": 60,
+          "file": "ml-dsa-mldsa-65-sigver.json",
+          "fileSha256": "56dbdff9c9b21200e923c37a07d4fca67c302ace26fb669849435afaa6b9d172",
+          "publicApiRunnable": false,
+          "publicApiReason": "preHash"
+        },
+        {
+          "tgId": 5,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "external",
+          "preHash": "pure",
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 61,
+          "tcIdMax": 75,
+          "file": "ml-dsa-mldsa-87-sigver.json",
+          "fileSha256": "e8009a2f97e68e623a59fc9cb33ee3e52876cea1af51cb035b228097fbd28570",
+          "publicApiRunnable": true,
+          "publicApiReason": null
+        },
+        {
+          "tgId": 6,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 76,
+          "tcIdMax": 90,
+          "file": "ml-dsa-mldsa-87-sigver.json",
+          "fileSha256": "e8009a2f97e68e623a59fc9cb33ee3e52876cea1af51cb035b228097fbd28570",
+          "publicApiRunnable": false,
+          "publicApiReason": "preHash"
+        },
+        {
+          "tgId": 7,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 91,
+          "tcIdMax": 105,
+          "file": "ml-dsa-mldsa-44-sigver.json",
+          "fileSha256": "701f0c4de736b0a72b60886bea2a047ae4d9990673896265cd9869cccc58bccf",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 8,
+          "parameterSet": "ML-DSA-44",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 106,
+          "tcIdMax": 120,
+          "file": "ml-dsa-mldsa-44-sigver.json",
+          "fileSha256": "701f0c4de736b0a72b60886bea2a047ae4d9990673896265cd9869cccc58bccf",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 9,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 121,
+          "tcIdMax": 135,
+          "file": "ml-dsa-mldsa-65-sigver.json",
+          "fileSha256": "56dbdff9c9b21200e923c37a07d4fca67c302ace26fb669849435afaa6b9d172",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 10,
+          "parameterSet": "ML-DSA-65",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 136,
+          "tcIdMax": 150,
+          "file": "ml-dsa-mldsa-65-sigver.json",
+          "fileSha256": "56dbdff9c9b21200e923c37a07d4fca67c302ace26fb669849435afaa6b9d172",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 11,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 151,
+          "tcIdMax": 165,
+          "file": "ml-dsa-mldsa-87-sigver.json",
+          "fileSha256": "e8009a2f97e68e623a59fc9cb33ee3e52876cea1af51cb035b228097fbd28570",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        },
+        {
+          "tgId": 12,
+          "parameterSet": "ML-DSA-87",
+          "signatureInterface": "internal",
+          "preHash": null,
+          "deterministic": null,
+          "testCount": 15,
+          "tcIdMin": 166,
+          "tcIdMax": 180,
+          "file": "ml-dsa-mldsa-87-sigver.json",
+          "fileSha256": "e8009a2f97e68e623a59fc9cb33ee3e52876cea1af51cb035b228097fbd28570",
+          "publicApiRunnable": false,
+          "publicApiReason": "internal-interface"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "testGroupCount": 36,
+    "testCount": 540,
+    "publicApiRunnable": 135,
+    "publicApiUnsupported": 405,
+    "unsupportedByReason": {
+      "preHash": 135,
+      "internal-interface": 270
+    },
+    "byMode": {
+      "sigGen": {
+        "testGroupCount": 24,
+        "testCount": 360,
+        "publicApiRunnable": 90,
+        "publicApiUnsupported": 270
+      },
+      "sigVer": {
+        "testGroupCount": 12,
+        "testCount": 180,
+        "publicApiRunnable": 45,
+        "publicApiUnsupported": 135
+      }
+    },
+    "byParameterSet": {
+      "ML-DSA-44": {
+        "testCount": 180,
+        "publicApiRunnable": 45
+      },
+      "ML-DSA-65": {
+        "testCount": 180,
+        "publicApiRunnable": 45
+      },
+      "ML-DSA-87": {
+        "testCount": 180,
+        "publicApiRunnable": 45
+      }
+    }
+  }
+}
