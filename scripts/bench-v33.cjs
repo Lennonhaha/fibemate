@@ -199,6 +199,11 @@ async function main() {
   console.log('='.repeat(60));
   results.forEach(r => console.log(format(r)));
 
+  if (results.length === 0) {
+    console.error('\nBENCH FAILED: 0 operations measured (all sections skipped); refusing to report success');
+    process.exit(1);
+  }
+
   // Machine info
   const os = require('os');
   console.log('\nMachine: ' + os.cpus()[0]?.model + ' | ' + os.arch() + ' | Node ' + process.version);
