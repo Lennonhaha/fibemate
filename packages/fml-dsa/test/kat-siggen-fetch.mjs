@@ -217,6 +217,7 @@ manifest.summary = {
 };
 
 const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+// codeql[js/http-to-file-access] Test-vector fetch tool, not a service: the output path is fixed under ../kat-vectors/ and fetchBlob() verifies every downloaded blob against a hard-coded Git blob SHA-1 before any write.
 writeFileSync(new URL('ml-dsa-acvp-manifest.json', out), manifestBytes);
 console.log(`ml-dsa-acvp-manifest.json: ${manifestBytes.length} bytes, sha256 ${sha256(manifestBytes)}`);
 console.log(`summary: ${totalGroups} groups, ${totalTests} tests, ${totalRunnable} public-API runnable, ${totalTests - totalRunnable} unsupported`);
