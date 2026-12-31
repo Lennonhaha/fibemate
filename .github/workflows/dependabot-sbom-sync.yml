@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Sync the committed SBOM when Dependabot updates the root npm lockfile.
+#
+# Dependabot's PR fails CI at the `sbom` job because `sbom.cdx.json` and
+# `www/docs/sbom.cdx.json` still describe the old lockfile. This workflow runs
+# after CI finishes and pushes a signed commit with only those two files
+# regenerated. It never runs code from the PR:
+#   - the checkout is the trusted default branch;
+#   - only `package.json` and `package-lock.json` are read from the PR commit
+#     (as data, via `git show`) and fed to the base `scripts/gen-sbom.js`;
+#   - the PR worktree is only used to stage and commit the two SBOM files.
+#
+# Only same-repository `dependabot/npm_and_yarn/` PRs from `dependabot[bot]`
+# targeting the default branch are considered. A fork PR or any other branch
+# is skipped.
+#
+# Push token: `DEPENDABOT_SBOM_SYNC_TOKEN` must be a fine-grained PAT limited
+# to this repository with Contents: Read and write. A GITHUB_TOKEN push does
+# not trigger workflow runs, so it cannot re-run the required checks on the
+# updated Dependabot branch. If the secret is missing, the job fails with an
+# explicit error rather than silently doing nothing.
+#
+# The commit message includes `[dependabot skip]` so Dependabot may continue
+# rebasing over the extra commit (GitHub docs, managing pull requests for
+# dependency updates).
+
+name: Dependabot SBOM Sync
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: dependabot-sbom-sync-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/') &&
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout trusted base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Validate Dependabot PR metadata
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/pulls" > "${RUNNER_TEMP}/pulls.json"
+          node - <<'NODE'
+          const fs = require('fs');
+          const pulls = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/pulls.json', 'utf8'));
+          const headSha = process.env.HEAD_SHA;
+          const headBranch = process.env.HEAD_BRANCH;
+          const repo = process.env.GITHUB_REPOSITORY;
+          const defaultBranch = process.env.DEFAULT_BRANCH;
+          const matches = pulls.filter((pr) =>
+            pr.state === 'open' &&
+            pr.user && pr.user.login === 'dependabot[bot]' &&
+            pr.head && pr.head.sha === headSha &&
+            pr.head.ref === headBranch &&
+            pr.head.ref.startsWith('dependabot/npm_and_yarn/') &&
+            pr.head.repo && pr.head.repo.full_name === repo &&
+            pr.base && pr.base.ref === defaultBranch);
+          const out = process.env.GITHUB_OUTPUT;
+          if (matches.length !== 1) {
+            console.log(`::notice::No single matching open dependabot/npm_and_yarn PR for ${headSha} on ${repo}; skipping (matches=${matches.length})`);
+            fs.appendFileSync(out, 'ok=false\n');
+            process.exit(0);
+          }
+          const pr = matches[0];
+          fs.appendFileSync(out, `ok=true\nnumber=${pr.number}\nbranch=${pr.head.ref}\nhead_sha=${pr.head.sha}\n`);
+          console.log(`Validated PR #${pr.number} (${pr.head.ref}) at ${pr.head.sha}`);
+          NODE
+
+      - name: Require fine-grained push token
+        if: steps.pr.outputs.ok == 'true'
+        env:
+          SYNC_TOKEN: ${{ secrets.DEPENDABOT_SBOM_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SYNC_TOKEN:-}" ]; then
+            echo "::error::DEPENDABOT_SBOM_SYNC_TOKEN is not configured. Add a fine-grained PAT limited to ${GITHUB_REPOSITORY} with Contents: Read and write."
+            exit 1
+          fi
+
+      - name: Fetch PR head lockfiles as data only
+        if: steps.pr.outputs.ok == 'true'
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_SHA: ${{ steps.pr.outputs.head_sha }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "refs/pull/${PR_NUMBER}/head"
+          got="$(git rev-parse FETCH_HEAD)"
+          if [ "$got" != "$PR_SHA" ]; then
+            echo "::error::PR #${PR_NUMBER} head moved: API expected ${PR_SHA}, fetched ${got}"
+            exit 1
+          fi
+          mkdir -p "${RUNNER_TEMP}/sbom-input"
+          git show "${PR_SHA}:package.json" > "${RUNNER_TEMP}/sbom-input/package.json"
+          git show "${PR_SHA}:package-lock.json" > "${RUNNER_TEMP}/sbom-input/package-lock.json"
+
+      - name: Generate SBOM with trusted base generator
+        if: steps.pr.outputs.ok == 'true'
+        working-directory: ${{ runner.temp }}/sbom-input
+        run: node "${GITHUB_WORKSPACE}/scripts/gen-sbom.js" "${RUNNER_TEMP}/sbom.cdx.json"
+
+      - name: Apply SBOM files on PR head and verify allowed paths
+        id: sync
+        if: steps.pr.outputs.ok == 'true'
+        env:
+          PR_SHA: ${{ steps.pr.outputs.head_sha }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          SYNC_DIR="${RUNNER_TEMP}/sbom-sync"
+          git worktree add --detach "$SYNC_DIR" "$PR_SHA"
+          mkdir -p "$SYNC_DIR/www/docs"
+          rm -f -- "$SYNC_DIR/sbom.cdx.json" "$SYNC_DIR/www/docs/sbom.cdx.json"
+          cp "${RUNNER_TEMP}/sbom.cdx.json" "$SYNC_DIR/sbom.cdx.json"
+          cp "${RUNNER_TEMP}/sbom.cdx.json" "$SYNC_DIR/www/docs/sbom.cdx.json"
+          node "${GITHUB_WORKSPACE}/scripts/check-sbom-drift.cjs" \
+            "${RUNNER_TEMP}/sbom.cdx.json" "$SYNC_DIR/sbom.cdx.json" \
+            --package-json "${RUNNER_TEMP}/sbom-input/package.json"
+          node "${GITHUB_WORKSPACE}/scripts/check-sbom-drift.cjs" \
+            "${RUNNER_TEMP}/sbom.cdx.json" "$SYNC_DIR/www/docs/sbom.cdx.json" \
+            --package-json "${RUNNER_TEMP}/sbom-input/package.json"
+          {
+            git -C "$SYNC_DIR" diff --name-only
+            git -C "$SYNC_DIR" diff --cached --name-only
+            git -C "$SYNC_DIR" ls-files --others --exclude-standard
+          } | sort -u > "${RUNNER_TEMP}/changed-files.txt"
+          if grep -Ev '^(sbom\.cdx\.json|www/docs/sbom\.cdx\.json)$' "${RUNNER_TEMP}/changed-files.txt"; then
+            echo "::error::Unexpected working-tree paths changed; refusing to commit."
+            exit 1
+          fi
+          if [ ! -s "${RUNNER_TEMP}/changed-files.txt" ]; then
+            echo "SBOM already up to date for PR head; nothing to push."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cat "${RUNNER_TEMP}/changed-files.txt"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit signed SBOM update and push to Dependabot branch
+        if: steps.pr.outputs.ok == 'true' && steps.sync.outputs.changed == 'true'
+        env:
+          SYNC_TOKEN: ${{ secrets.DEPENDABOT_SBOM_SYNC_TOKEN }}
+          HEAD_BRANCH: ${{ steps.pr.outputs.branch }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          SYNC_DIR="${RUNNER_TEMP}/sbom-sync"
+          git -C "$SYNC_DIR" config user.name "github-actions[bot]"
+          git -C "$SYNC_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$SYNC_DIR" add -- sbom.cdx.json www/docs/sbom.cdx.json
+          git -C "$SYNC_DIR" commit -s -m "chore(deps): sync SBOM with Dependabot lockfile [dependabot skip]"
+          git -C "$SYNC_DIR" log -1 --format='%(trailers:key=Signed-off-by,valueonly)' | grep -q '41898282+github-actions\[bot\]@users.noreply.github.com'
+          git -C "$SYNC_DIR" push \
+            "https://x-access-token:${SYNC_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "HEAD:refs/heads/${HEAD_BRANCH}"
+          echo "Pushed $(git -C "$SYNC_DIR" rev-parse HEAD) to ${HEAD_BRANCH} for PR #${PR_NUMBER}"
