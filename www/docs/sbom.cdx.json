@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:079d1a09-474d-5191-0a1b-5ce65c192628",
+  "serialNumber": "urn:uuid:5265cd80-7795-577a-60c9-7d6eddae4b43",
   "version": 1,
   "metadata": {
     "timestamp": "1970-01-01T00:00:00.000Z",
@@ -2718,10 +2718,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "js-yaml@4.3.2",
+      "bom-ref": "js-yaml@4.3.3",
       "name": "js-yaml",
-      "version": "4.3.2",
-      "purl": "pkg:npm/js-yaml@4.3.2",
+      "version": "4.3.3",
+      "purl": "pkg:npm/js-yaml@4.3.3",
       "licenses": [
         {
           "license": {
