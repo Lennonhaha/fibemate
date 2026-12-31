@@ -1,6 +1,6 @@
 # FIBEMATE PQC Attack — 攻防沙盒镜像（仅供本地研究）
 # 设计文档: docs/product-designs/08-pqc-docker.md §7.2
-FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 LABEL org.fibemate.image="pqc-attack"
 LABEL org.fibemate.warning="FOR LOCAL RESEARCH ONLY — NOT FOR PRODUCTION"
