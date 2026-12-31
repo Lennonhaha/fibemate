@@ -20,8 +20,11 @@ on:
         description: Commit to deploy (must be on origin/main). Empty means this run's commit.
         required: false
         default: ""
+      # Deliberately stricter than the script default (4): a deploy is not done until
+      # the served commit is ALIGNED (debt 0). The default budget lives only in
+      # scripts/check-deploy-alignment.cjs; this workflow chooses 0 explicitly.
       max_debt:
-        description: Alignment debt budget for the post-deploy check.
+        description: Alignment debt budget for the post-deploy check (strict default 0; any value is passed as an explicit --max-debt).
         required: false
         default: "0"
 
@@ -196,6 +199,8 @@ jobs:
 
       - name: Alignment after the deploy
         env:
+          # Explicit strict override (0), not a copy of the script default. An empty
+          # or non-numeric value is rejected by the script with exit 2.
           MAX_DEBT: ${{ inputs.max_debt }}
         run: |
           set -eu

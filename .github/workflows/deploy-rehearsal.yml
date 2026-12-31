@@ -16,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       max_debt:
-        description: Runtime commit budget for the alignment check
+        description: 'Optional --max-debt override; empty uses the default in scripts/check-deploy-alignment.cjs'
         required: false
-        default: "4"
+        default: ""
 
 permissions:
   contents: read
@@ -133,8 +133,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Where the real deploy would start, and why this one does not
+        shell: bash
         run: |
-          node scripts/check-deploy-alignment.cjs --repo . --ref origin/main --max-debt "$MAX_DEBT" | tee align.out || true
+          args=(--repo . --ref origin/main)
+          if [ -n "${MAX_DEBT:-}" ]; then args+=(--max-debt "$MAX_DEBT"); fi
+          node scripts/check-deploy-alignment.cjs "${args[@]}" | tee align.out || true
           verdict=$(grep -Eo '(ALIGNED|BEHIND|DRIFT|UNKNOWN)[^\"]*' align.out | head -1)
           echo "alignment: ${verdict:-<unparseable>}"
           cat <<'EOF'

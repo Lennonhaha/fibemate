@@ -7,6 +7,10 @@
 //
 // exit 0 aligned (debt within budget) | 1 drift | 2 unknown
 //
+// The deploy-debt budget has one home: DEFAULTS.maxDebt below. Callers that
+// intentionally need a different policy must pass --max-debt explicitly; an
+// empty or non-numeric value is UNKNOWN (exit 2), never coerced to 0.
+//
 // While the release train is frozen, "not deployed" is a policy, not a defect. The
 // same measurement is kept, but the verdict is labelled FROZEN_DRIFT and does not
 // fail the run -- otherwise a deliberate freeze paints every push red and the gate
@@ -41,7 +45,7 @@ const DEFAULTS = {
   repo: process.cwd(),
   ref: 'origin/main',
   paths: [...RUNTIME_PATHS],
-  maxDebt: 1,
+  maxDebt: 4,
   timeoutMs: 8000,
 };
 
@@ -73,6 +77,21 @@ function resolveFrozen(opts) {
   return readFreezeFlag(opts.repo);
 }
 
+function parseMaxDebt(raw) {
+  if (raw === undefined) throw new Error('invalid --max-debt: missing value');
+  const shown = JSON.stringify(raw);
+  const value = String(raw).trim();
+  if (value === '') throw new Error(`invalid --max-debt: empty value (${shown})`);
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`invalid --max-debt: ${shown} is not a non-negative integer`);
+  }
+  const n = Number(value);
+  if (!Number.isSafeInteger(n)) {
+    throw new Error(`invalid --max-debt: ${shown} is out of range`);
+  }
+  return n;
+}
+
 function parseArgs(argv) {
   const out = { ...DEFAULTS };
   for (let i = 0; i < argv.length; i += 1) {
@@ -83,7 +102,7 @@ function parseArgs(argv) {
     else if (a === '--repo') out.repo = argv[++i];
     else if (a === '--ref') out.ref = argv[++i];
     else if (a === '--paths') out.paths = argv[++i].split(/[,\s]+/).filter(Boolean);
-    else if (a === '--max-debt') out.maxDebt = Number(argv[++i]);
+    else if (a === '--max-debt') out.maxDebt = parseMaxDebt(argv[++i]);
     else if (a === '--frozen') out.frozen = true;
     else if (a === '--thawed') out.frozen = false;
     else if (a === '--frozen-status') out.frozenStatus = true;
@@ -157,7 +176,7 @@ function classify({ repo, ref, paths, maxDebt, served, frozen = false }) {
   const hasServed = tryGit(repo, ['cat-file', '-e', `${served}^{commit}`]).ok;
   if (!hasServed) return { state: 'UNKNOWN', reason: `served ${served} is not a commit in this repository`, r, ref: rev };
 
-  if (isAncestor(repo, r, served)) return { state: 'ALIGNED', r, served, debt: 0, ref: rev, frozen };
+  if (isAncestor(repo, r, served)) return { state: 'ALIGNED', r, served, debt: 0, maxDebt, ref: rev, frozen };
   if (isAncestor(repo, served, r)) {
     const d = debt(repo, served, r, paths);
     if (d === null) return { state: 'UNKNOWN', reason: 'could not count the debt', r, served, ref: rev, frozen };
@@ -267,6 +286,37 @@ function selfTest() {
     const ok = got.state === want && debtOk;
     if (!ok) fail += 1;
     console.log(`${ok ? 'PASS' : 'FAIL'} ${name} -> ${got.state} debt=${got.debt}${ok ? '' : ` expected ${want} debt=${wantDebt}`}`);
+  }
+
+  // The budget default lives here and only here. An explicit flag may override it;
+  // missing, empty or non-numeric values must be rejected as UNKNOWN (exit 2),
+  // not silently coerced to 0.
+  const cliCases = [
+    ['default budget', [], 4],
+    ['explicit override', ['--max-debt', '7'], 7],
+    ['explicit zero override', ['--max-debt', '0'], 0],
+  ];
+  for (const [name, argv, want] of cliCases) {
+    let got = null;
+    let err = null;
+    try { got = parseArgs(argv).maxDebt; } catch (e) { err = e; }
+    const ok = !err && got === want;
+    if (!ok) fail += 1;
+    console.log(`${ok ? 'PASS' : 'FAIL'} cli max-debt: ${name} -> ${err ? `error(${err.message})` : got}${ok ? '' : ` expected ${want}`}`);
+  }
+  const rejectedCases = [
+    ['missing value', ['--max-debt']],
+    ['empty value', ['--max-debt', '']],
+    ['non-numeric value', ['--max-debt', 'abc']],
+    ['negative value', ['--max-debt', '-1']],
+    ['fractional value', ['--max-debt', '1.5']],
+  ];
+  for (const [name, argv] of rejectedCases) {
+    let err = null;
+    try { parseArgs(argv); } catch (e) { err = e; }
+    const ok = Boolean(err);
+    if (!ok) fail += 1;
+    console.log(`${ok ? 'PASS' : 'FAIL'} cli max-debt rejects ${name} -> ${err ? err.message : 'accepted'}`);
   }
 
   // The freeze state is read from a file. Its three readable states, and the one

@@ -25,7 +25,7 @@ function usage() {
 }
 
 function parseArgs(argv) {
-  const out = { head: null, out: null, render: null, baseline: null, db: null, repo: 'Lennonhaha/fibemate', baseUrl: 'https://fibemate.net', maxDebt: 2 };
+  const out = { head: null, out: null, render: null, baseline: null, db: null, repo: 'Lennonhaha/fibemate', baseUrl: 'https://fibemate.net', maxDebt: null };
   out.repos = ['Lennonhaha/fibemate', 'Lennonhaha/fibemate-tools', 'Lennonhaha/fibemate-tauri', 'Lennonhaha/fibemate-core'];
   out.excluded = [];
   for (let i = 0; i < argv.length; i++) {
@@ -37,7 +37,14 @@ function parseArgs(argv) {
     else if (a === '--db') out.db = argv[++i];
     else if (a === '--repo') out.repo = argv[++i];
     else if (a === '--base-url') out.baseUrl = argv[++i];
-    else if (a === '--max-debt') out.maxDebt = Number(argv[++i]);
+    else if (a === '--max-debt') {
+      const raw = argv[++i];
+      if (raw === undefined || !/^\d+$/.test(String(raw).trim())) {
+        console.error(`invalid --max-debt: ${raw === undefined ? 'missing value' : JSON.stringify(raw)}`);
+        process.exit(2);
+      }
+      out.maxDebt = Number(String(raw).trim());
+    }
     else if (a === '--help' || a === '-h') { usage(); process.exit(0); }
     else { console.error(`unknown argument: ${a}`); usage(); process.exit(2); }
   }

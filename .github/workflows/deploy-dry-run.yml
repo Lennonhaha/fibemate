@@ -26,9 +26,9 @@ on:
   workflow_dispatch:
     inputs:
       max_debt:
-        description: 'Runtime commits main may be ahead of production'
+        description: 'Optional --max-debt override; empty uses the default in scripts/check-deploy-alignment.cjs'
         required: false
-        default: '4'
+        default: ''
   push:
     branches: [ main ]
     paths:
@@ -114,7 +114,7 @@ jobs:
         shell: bash
         env:
           DRY_RUN: "true"
-          MAX_DEBT: ${{ inputs.max_debt || '4' }}
+          MAX_DEBT: ${{ inputs.max_debt }}
           # Freeze state is read from the tracked file .release-train-frozen, not from
           # a repository variable. The variable never existed, so every run read
           # "false" and the gate called an intentional freeze a defect.
@@ -122,7 +122,9 @@ jobs:
           set -euo pipefail
           [ "$DRY_RUN" = "true" ] || { echo "::error::DRY_RUN latch not set"; exit 1; }
           set -o pipefail
-          node scripts/check-deploy-alignment.cjs --repo . --ref origin/main --max-debt "$MAX_DEBT" | tee align.out
+          args=(--repo . --ref origin/main)
+          if [ -n "${MAX_DEBT:-}" ]; then args+=(--max-debt "$MAX_DEBT"); fi
+          node scripts/check-deploy-alignment.cjs "${args[@]}" | tee align.out
           verdict=$(head -1 align.out | tr -d '\r')
           served=$(printf '%s\n' "$verdict" | grep -oE 'served=[0-9a-f]+' | head -1 | cut -d= -f2 || true)
           echo "served=${served}" >> "$GITHUB_OUTPUT"
@@ -137,11 +139,13 @@ jobs:
         shell: bash
         env:
           DRY_RUN: "true"
-          MAX_DEBT: ${{ inputs.max_debt || '4' }}
+          MAX_DEBT: ${{ inputs.max_debt }}
         run: |
           set -euo pipefail
           [ "$DRY_RUN" = "true" ] || { echo "::error::DRY_RUN latch not set"; exit 1; }
-          node scripts/check-deploy-alignment.cjs --frozen-status --repo . --ref origin/main --max-debt "$MAX_DEBT" | tee frozen-status.out
+          args=(--frozen-status --repo . --ref origin/main)
+          if [ -n "${MAX_DEBT:-}" ]; then args+=(--max-debt "$MAX_DEBT"); fi
+          node scripts/check-deploy-alignment.cjs "${args[@]}" | tee frozen-status.out
       - name: Record the evidence triple
         if: always()
         shell: bash

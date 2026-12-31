@@ -25,10 +25,6 @@ on:
         description: Commit to rehearse. Empty means the commit that triggered the run.
         required: false
         default: ''
-      max_debt:
-        description: Runtime commits the served tree may lag behind before this is red.
-        required: false
-        default: '4'
 
 permissions:
   contents: read
