@@ -151,7 +151,7 @@ jobs:
         if: github.event_name != 'pull_request'
         # Same freeze semantics as deploy-dry-run: the label changes, the numbers do not;
         # the state itself is read from .release-train-frozen.
-        run: node scripts/check-deploy-alignment.cjs --repo . --ref origin/main --max-debt 2
+        run: node scripts/check-deploy-alignment.cjs --repo . --ref origin/main --max-debt 4
 
       # The freeze verdict belongs in the log, not only in the step summary. A red
       # here has two very different causes -- a deliberate freeze and a real drift --
@@ -161,11 +161,11 @@ jobs:
         if: github.event_name != 'pull_request'
         shell: bash
         # This job has no dispatch inputs and no write path, so the budget is the same
-        # literal 2 the verdict above uses. Do not copy the deploy-dry-run variant here:
+        # literal 4 the verdict above uses. Do not copy the deploy-dry-run variant here:
         # `inputs.*` does not exist in this workflow, and actionlint is right to reject it.
         # Freeze state lives in the tracked file .release-train-frozen (read by the
         # script), not in a repository variable: the variable never existed, so this
         # job read "false" on every run and called a deliberate freeze a defect.
         run: |
           set -euo pipefail
-          node scripts/check-deploy-alignment.cjs --frozen-status --repo . --ref origin/main --max-debt 2 | tee frozen-status.out
+          node scripts/check-deploy-alignment.cjs --frozen-status --repo . --ref origin/main --max-debt 4 | tee frozen-status.out

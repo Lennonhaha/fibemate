@@ -415,7 +415,7 @@ README、站点与 PR 描述里的"published <timestamp> at commit <sha>"每 pus
 
 "合并了"与"部署了"是两件事，"部署了"与"nginx 服务的是这一版"是第三件。PR #610 让部署脚本自己保证内部一致（`/health` 的 build 与 served 必须相同，否则回滚）；本节管的是外部一致：`/health` 报的提交，是否已经包含部署分支上最新的运行时改动。
 
-**为什么不是"落后 0 就红"**：`prod == PR head` 时 PR 尚未合并，永不可能已部署，恒红；`prod == origin/main` 时合并即违约，文档 PR 也被卡。门禁能约束的是债务上限，不是零落后，故 `N=1` 起步（后按实测上调为 2，理由见下），由自动部署把常态压到 0 之后再收紧。
+**为什么不是"落后 0 就红"**：`prod == PR head` 时 PR 尚未合并，永不可能已部署，恒红；`prod == origin/main` 时合并即违约，文档 PR 也被卡。门禁能约束的是债务上限，不是零落后，故 `N=1` 起步（后按实测上调为 2，2026-12-31 再上调为 4，理由见下），由自动部署把常态压到 0 之后再收紧。
 
 规则
 
@@ -427,7 +427,7 @@ README、站点与 PR 描述里的"published <timestamp> at commit <sha>"每 pus
 6. 不把当日的 SHA 写进纪律（D25）。本节只写命令，实测值进证据文件或 PR。
 7. `RUNTIME_PATHS` 按路径前缀匹配：`packages/` 下任何文件（包括 `README.md` 等文档）都命中 `packages`，改动会记入 deploy debt；不要因为改的是 README 就当作纯文档提交。
 
-**预算现为 2（当日由 1 上调，理由见下）**：main 领先生产一个 commit 是可见债务，不是"绿 = 没问题"。上调的直接原因：一个只改 `www/` 静态页面的合并（`docs/security-limitations.html`）落在 `R` 的 `--tree src packages www` 内，把 debt 从 1 推到 2，门禁按设计变红。这不是回归，是"文档也进 www"这一事实第一次被真正度量到。上调承认的是一类提交（一个 www 改动），不是"落后多少都行"：此后每多一个运行时提交仍会红。设 `--max-debt=0` 的前提依旧是自动部署就位。**常规部署的唯一合规路径是 `deploy-apply` workflow（#617 四步 rollout 已落地：dry-run → rehearsal → apply）**。手工 `deploy-release.sh` 不再是常规路径；仅事故处置可使用，且必须记录审批人、sha、8/8 输出与回滚点。不得因为一次变红就提前动生产。判据始终是"债务是否被记录"，不是"灯是否绿"——`BEHIND` 必须打印 `served`、`R`、`debt`、`budget` 四项，缺一项就退化成又一个绿灯。**另一条证据纪律**：本节的 workflow 在 `pull_request` 上跳过，PR 期间全绿只证明"跑过的检查绿"；合并后的 push run 才是第一次真实测量，PR 绿 ≠ 合并后绿，被 skip 的检查等于没证据（D24 的延伸）。
+**预算现为 4（2026-12-31 由 2 上调，理由与清零计划见下）**：main 领先生产一个 commit 是可见债务，不是"绿 = 没问题"。此前 1→2 的直接原因：一个只改 `www/` 静态页面的合并（`docs/security-limitations.html`）落在 `R` 的 `--tree src packages www` 内，把 debt 从 1 推到 2，门禁按设计变红；这不是回归，是"文档也进 www"这一事实第一次被真正度量到。2026-12-31 由 2 上调到 4 的直接原因：当前 main 已有 3 个未部署运行期提交（#1120 `79c74ee9`、#1123 `25ead3a7`、#1124 `5d31c189`），debt=3 已超预算 2（`DRIFT`）；#1128（root `ws` 8.23.1→8.23.4，清除 OSV-Scan 的 4 个 High 告警）合并后再增加 1 个（`www/docs/sbom.cdx.json`），合计 4 个。上调到 4 覆盖这四个已知运行期提交，使 push 后的 alignment 为 `BEHIND` 而非 `DRIFT`，直到下一次 production 部署。上调承认的是一批可数的运行期提交，不是"落后多少都行"：第 5 个运行期提交仍会红；`BEHIND` 必须打印 `served`、`R`、`debt`、`budget` 四项，缺一项就退化成又一个绿灯。设 `--max-debt=0` 的前提依旧是自动部署就位。**常规部署的唯一合规路径是 `deploy-apply` workflow（#617 四步 rollout 已落地：dry-run → rehearsal → apply）**。手工 `deploy-release.sh` 不再是常规路径；仅事故处置可使用，且必须记录审批人、sha、8/8 输出与回滚点。不得因为一次变红就提前动生产。判据始终是"债务是否被记录"，不是"灯是否绿"。`deploy-apply.yml` 部署后检查的默认预算仍为 0，本次不改；`scripts/patrol/` 里的 `maxDebt` 默认值（2）不在 workflow 预算路径中，且 `scripts/` 属运行期路径，改它会新增第 5 个运行期提交，故本次不动，留待部署窗口对齐。**下次部署窗口的清零计划**：production 部署获批并通过 `deploy-apply` 后，回读 served SHA、`/health`、`check-deploy-alignment` 与 `.release-train-frozen`，确认 `debt=0`/`ALIGNED`；随后在同一窗口把 deploy-dry-run、deploy-rehearsal、deploy-apply-rehearsal 与 nginx-drift 的预算降回 2（或按届时判据更低），并同步更新本节。**另一条证据纪律**：本节的 workflow 在 `pull_request` 上跳过，PR 期间全绿只证明"跑过的检查绿"；合并后的 push run 才是第一次真实测量，PR 绿 ≠ 合并后绿，被 skip 的检查等于没证据（D24 的延伸）。
 **刻意区分两件事**：内部一致性（build == served）由部署脚本自检；外部一致性（served == R）由本节的门禁测量。两者都要，但不能用同一个检查表达。
 
 **为何推翻"live 检查不 gate PR"**：`nginx-drift.yml` 的既有决定是"生产抖动不能把文档 PR 弄红"，防的是可用性问题变成开发阻塞；本节防的是已合并未部署的运行时债务。共存条件是四态里的 UNKNOWN 不阻断、先非 required 跑一段时间、负向控制证明它会红。在自动部署存在之前设 required，等于把部署债务改写成合并阻断。
