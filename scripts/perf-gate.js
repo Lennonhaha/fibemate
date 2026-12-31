@@ -3,8 +3,8 @@
 // Copyright (c) 2026 FIBEMATE Contributors
 /**
  * FIBEMATE Performance Gate
- * Usage: node scripts/perf-gate.js [--baseline baseline.json]
- * Exit: 0 = PASS, 1 = FAIL
+ * Usage: node scripts/perf-gate.js [--baseline baseline.json] [--min-ops N]
+ * Exit: 0 = PASS/WARN, 1 = FAIL, 2 = UNKNOWN (no verdict, or fewer than N ops measured)
  */
 
 const fs = require('fs');
@@ -24,15 +24,27 @@ const DEFAULT_BASELINE = {
 const REGRESSION_THRESHOLD = 1.20; // 20% degradation = WARN
 const HARD_FAIL_THRESHOLD = 1.50;  // 50% degradation = FAIL
 
+// The gate benchmarks three ML-KEM-768 operations (keygen, encaps, decaps).
+// Fewer measured ops means a module export disappeared or a benchmark was
+// skipped; that is UNKNOWN, never PASS.
+const DEFAULT_MIN_OPS_TESTED = 3;
+
+function parseMinOps() {
+  const idx = process.argv.indexOf('--min-ops');
+  if (idx < 0) return DEFAULT_MIN_OPS_TESTED;
+  const raw = process.argv[idx + 1];
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1) throw new Error('--min-ops requires a positive integer, got ' + JSON.stringify(raw));
+  return n;
+}
+
 function loadBaseline() {
   const baselineArgIdx = process.argv.indexOf('--baseline');
-  if (baselineArgIdx >= 0) {
-    const baselinePath = process.argv[baselineArgIdx + 1];
-    if (baselinePath && fs.existsSync(baselinePath)) {
-      return JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
-    }
-  }
-  return DEFAULT_BASELINE;
+  if (baselineArgIdx < 0) return DEFAULT_BASELINE;
+  const baselinePath = process.argv[baselineArgIdx + 1];
+  if (!baselinePath) throw new Error('--baseline requires a file path');
+  if (!fs.existsSync(baselinePath)) throw new Error('baseline file not found: ' + baselinePath);
+  return JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
 }
 
 function runBenchmark(name, fn, iterations) {
@@ -57,7 +69,11 @@ function runBenchmark(name, fn, iterations) {
 }
 
 function checkRegression(result, baseline) {
-  if (!baseline) return { status: 'SKIP', reason: 'no baseline' };
+  if (!baseline) return { status: 'UNKNOWN', reason: 'no baseline' };
+  const valid = (v) => Number.isFinite(v) && v > 0;
+  if (!valid(baseline.mean) || !valid(baseline.p95)) {
+    return { status: 'UNKNOWN', reason: 'invalid baseline (mean/p95 must be positive numbers)' };
+  }
 
   const p95Ratio = result.p95 / baseline.p95;
   const meanRatio = result.mean / baseline.mean;
@@ -77,9 +93,11 @@ function main() {
   console.log('==============================================');
 
   const baseline = loadBaseline();
+  const minOps = parseMinOps();
   const results = [];
   let failCount = 0;
   let warnCount = 0;
+  let unknownCount = 0;
 
   // Dynamically load modules
   const modules = {};
@@ -95,6 +113,7 @@ function main() {
       results.push(Object.assign({}, r, check));
       if (check.status === 'FAIL') failCount++;
       if (check.status === 'WARN') warnCount++;
+      if (check.status === 'UNKNOWN') unknownCount++;
     }
     if (generateKeypair && encapsulate) {
       const kp = generateKeypair();
@@ -103,6 +122,7 @@ function main() {
       results.push(Object.assign({}, r, check));
       if (check.status === 'FAIL') failCount++;
       if (check.status === 'WARN') warnCount++;
+      if (check.status === 'UNKNOWN') unknownCount++;
     }
     if (generateKeypair && encapsulate && decapsulate) {
       const kp = generateKeypair();
@@ -112,6 +132,7 @@ function main() {
       results.push(Object.assign({}, r, check));
       if (check.status === 'FAIL') failCount++;
       if (check.status === 'WARN') warnCount++;
+      if (check.status === 'UNKNOWN') unknownCount++;
     }
   }
 
@@ -120,8 +141,9 @@ function main() {
   console.log('  ' + '-'.repeat(58));
 
   for (const r of results) {
-    const baselineStr = baseline[r.name] ? baseline[r.name].mean + '/' + baseline[r.name].p95 : 'N/A';
-    const statusIcon = r.status === 'PASS' ? 'OK' : r.status === 'WARN' ? 'WARN' : 'FAIL';
+    const b = baseline[r.name];
+    const baselineStr = b && Number.isFinite(b.mean) && Number.isFinite(b.p95) ? b.mean + '/' + b.p95 : 'N/A';
+    const statusIcon = r.status === 'PASS' ? 'OK' : r.status === 'WARN' ? 'WARN' : r.status === 'FAIL' ? 'FAIL' : 'UNKNOWN';
     console.log('  ' +
       r.name.padEnd(16) +
       r.mean.toFixed(3).padStart(10) +
@@ -134,12 +156,19 @@ function main() {
     }
   }
 
-  console.log('\n  ' + results.length + ' ops tested, ' + failCount + ' failures, ' + warnCount + ' warnings');
+  console.log('\n  ' + results.length + ' ops tested (min ' + minOps + '), ' + failCount + ' failures, ' + warnCount + ' warnings, ' + unknownCount + ' unknown');
   console.log('  Thresholds: WARN=' + (REGRESSION_THRESHOLD * 100).toFixed(0) + '%, FAIL=' + (HARD_FAIL_THRESHOLD * 100).toFixed(0) + '%');
 
   if (failCount > 0) {
     console.log('\nPERF GATE: FAILED (severe regression)');
     process.exit(1);
+  }
+  if (results.length < minOps || unknownCount > 0) {
+    const reasons = [];
+    if (results.length < minOps) reasons.push('only ' + results.length + ' of ' + minOps + ' required ops measured');
+    if (unknownCount > 0) reasons.push(unknownCount + ' op(s) without a valid baseline');
+    console.log('\nPERF GATE: UNKNOWN (' + reasons.join('; ') + ')');
+    process.exit(2);
   }
   if (warnCount > 0) {
     console.log('\nPERF GATE: WARNING (mild regression, non-blocking)');
@@ -152,6 +181,6 @@ function main() {
 try {
   main();
 } catch (e) {
-  console.error('Perf gate error:', e.message);
-  process.exit(1);
+  console.error('PERF GATE: UNKNOWN (error: ' + e.message + ')');
+  process.exit(2);
 }
