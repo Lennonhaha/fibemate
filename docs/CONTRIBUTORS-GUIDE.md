@@ -49,7 +49,7 @@ FIBEMATE 的每条结论都挂在可复现的产物上：测试输出、benchmar
 
 1. **[`CONTRIBUTING.md`](../CONTRIBUTING.md)** —— 规则总则：Issue 格式、AI 辅助贡献的边界（欢迎，但与人工代码同标准，人类贡献者负全责）、review 流程。
 2. **[`SECURITY-NOTES.md`](https://github.com/Lennonhaha/fibemate-mobile/blob/main/SECURITY-NOTES.md)**（mobile 仓）—— 安全边界的"诚实纠错簿"。典型样本：对"sm-crypto 静默回退 `Math.random`"的假设被代码级取证推翻（它的行为是抛错；真因是 RN 运行期没有 `getRandomValues`），推翻过程连同证据一起留档。**诚实是这份文档的底色，也是本项目的底色。**
-3. **[`docs/adr/`](https://github.com/Lennonhaha/fibemate-tauri/tree/main/docs/adr)**（tauri 仓）—— 架构决策记录：Tauri over Electron、混合后量子密钥协商、双棘轮各自的选择与代价。VWZ 研究线的决策沉淀在义务分级审计（**56 条引理 / 12 条 sorry**，按 T0–T3 分层）与形式化计划文档里。
+3. **[`docs/adr/`](https://github.com/Lennonhaha/fibemate-tauri/tree/main/docs/adr)**（tauri 仓）—— 架构决策记录：Tauri over Electron、混合后量子密钥协商、双棘轮各自的选择与代价。VWZ 研究线的决策沉淀在义务分级审计（**56 条引理 / 4 条 sorry**；全仓 proof-position 41 条 sorry，其中 37 条为 `skeleton/` 声明式 scaffolding、不属账本义务，按 T0–T3 分层）与形式化计划文档里。
 
 **工具反常识记录**（每条都是实测踩出来的，省你半天）：目前散落在三处锚点——Workflow 文件头注释（如 `exit 0` 只结束 step 不结束 job）、`deny.toml` 头部（17 条 advisory 的实测口径与取舍）、`docs/deployment.md` §6（`chattr` 双层锁与 `git pull` unlink 失败）。统一的 `TOOLS.md` 汇总中，欢迎认领。
 
@@ -72,7 +72,7 @@ FIBEMATE 的每条结论都挂在可复现的产物上：测试输出、benchmar
 
 按"能立刻上手 × 真实缺口"排序：
 
-1. **VWZ 形式化验证（硬核重头戏）**。证明义务已按 T0–T3 分层，当前实测 **56 条引理 / 12 条 sorry**：T0 纯形式 **17/0**、T1-A 代数公理 **16/0**、T1-D 定义相关义务 **5/2**、T2 线性代数 **10/6**、T3 安全概率 **8/4**（前为引理数，后为 sorry 数）。基线已就绪：Isabelle2025-2 Windows 原生跑通，烟测引理全部构建通过，负向对照（`neg/` 一条假命题）按设计构建失败——证明检查器不是橡皮图章，有机器证据。域表示选型已定：A 层用 `ZMod 3329`（环公理免费），表示层用 `int mod q`。下一步：主攻 T2 的 6 条 sorry（矩阵代数：`mat_mult` 结合律与行变换保可逆是承重墙），再收 T3 的 4 条。
+1. **VWZ 形式化验证（硬核重头戏）**。证明义务已按 T0–T3 分层，当前实测账本 **56 条引理 / 4 条 sorry**：T0 纯形式 **17/0**、T1-A 代数公理 **16/0**、T1-D 定义相关义务 **5/0**、T2 线性代数 **10/2**、T3 安全概率 **8/2**（前为引理数，后为 sorry 数）；全仓计数另报 41 条 proof-position sorry，其中 37 条是 `skeleton/VWZ_A3_Skeleton.thy` 的声明式 scaffolding，不属账本义务。基线已就绪：Isabelle2025-2 Windows 原生跑通，烟测引理全部构建通过，负向对照（`neg/` 一条假命题）按设计构建失败——证明检查器不是橡皮图章，有机器证据。域表示选型已定：A 层用 `ZMod 3329`（环公理免费），表示层用 `int mod q`。下一步：按账本逐条闭合或登记豁免 T2 的 2 条与 T3 的 2 条 sorry（路径与现状见 fibemate issue #1130；其中 `T2_D5` 已有机器反证，`T2_D1_correctness` 依赖 `Sign`/`Eval` 定义体，T3 两条为 EMPIRICAL/CONJECTURAL）。
 2. **KAT 覆盖补齐（#242 的剩余半句）**。公共 API 已透传 FIPS 204 的 `context` / `extraEntropy`（`8dacb6b`），并用行为对照验证了域分离；但 ACVP 的 `sigGen` / `sigVer` 向量尚未经公共 API 跑过（现有 75/75 只覆盖 KeyGen，且密钥由 Phase 1 包装的 @noble 后端产出）。把向量级 KAT 接到 `packages/fml-dsa` 的公共入口，是验收标准明确的贡献。
 3. **RN 仓测试门禁（首个 PR 的好起点）**。mobile 仓的 node:test 模式已跑通，RN 仓的 `test` 脚本目前只有 `jest`（无测试文件时是否会静默通过尚待实测）。把 mobile 的测试骨架与 CI 接法搬到 RN 仓，就是一个有明确验收标准的首个贡献。
 4. **工具链拓展**。verifact（事实哨兵，发稿前把稿里每条硬数字追到源仓库）、cbom-tools（CBOM 资产盘点）、CARS 引擎（口径统一中）——工具线欢迎新想法与接入。
