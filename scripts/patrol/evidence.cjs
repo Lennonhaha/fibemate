@@ -18,7 +18,7 @@ const DEFAULTS = {
   baseUrl: 'https://fibemate.net',
   healthUrl: 'https://fibemate.net/health',
   timeoutMs: 20000,
-  maxDebt: 2,
+  maxDebt: null,
 };
 
 function now() {
@@ -163,8 +163,11 @@ function collectReruns(repo, head) {
 
 function collectAlignment(repoRoot, head, maxDebt) {
   const fetchedAt = now();
+  const args = ['scripts/check-deploy-alignment.cjs', '--repo', '.', '--ref', head];
+  if (maxDebt !== null && maxDebt !== undefined) args.push('--max-debt', String(maxDebt));
+  args.push('--json');
   try {
-    const out = execFileSync('node', ['scripts/check-deploy-alignment.cjs', '--repo', '.', '--ref', head, '--max-debt', String(maxDebt), '--json'], {
+    const out = execFileSync('node', args, {
       cwd: repoRoot, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
     });
     const parsed = JSON.parse(out.trim().split('\n').pop());
