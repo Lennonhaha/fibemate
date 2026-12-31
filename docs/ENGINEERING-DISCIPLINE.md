@@ -425,6 +425,7 @@ README、站点与 PR 描述里的"published <timestamp> at commit <sha>"每 pus
 4. 四态，且只有 DRIFT 允许红：`ALIGNED`（debt=0）、`BEHIND`（debt 在预算内，退 0 但日志留痕）、`DRIFT`（debt 超预算）、`UNKNOWN`（传输失败、响应不可解析、SERVED 不属于本仓、两端已分叉）。UNKNOWN 不阻断合并，否则一次生产重启会冻结整个仓库。
 5. 读取 `/health` 必须破缓存：加 `?v=<ts>`，并在响应带 `X-Cache: HIT` 或 `Age` 时判 UNKNOWN、重试。缓存过的负响应与缓存过的旧 JSON 都会制造假红或假绿（D24）。
 6. 不把当日的 SHA 写进纪律（D25）。本节只写命令，实测值进证据文件或 PR。
+7. `RUNTIME_PATHS` 按路径前缀匹配：`packages/` 下任何文件（包括 `README.md` 等文档）都命中 `packages`，改动会记入 deploy debt；不要因为改的是 README 就当作纯文档提交。
 
 **预算现为 2（当日由 1 上调，理由见下）**：main 领先生产一个 commit 是可见债务，不是"绿 = 没问题"。上调的直接原因：一个只改 `www/` 静态页面的合并（`docs/security-limitations.html`）落在 `R` 的 `--tree src packages www` 内，把 debt 从 1 推到 2，门禁按设计变红。这不是回归，是"文档也进 www"这一事实第一次被真正度量到。上调承认的是一类提交（一个 www 改动），不是"落后多少都行"：此后每多一个运行时提交仍会红。设 `--max-debt=0` 的前提依旧是自动部署就位。**常规部署的唯一合规路径是 `deploy-apply` workflow（#617 四步 rollout 已落地：dry-run → rehearsal → apply）**。手工 `deploy-release.sh` 不再是常规路径；仅事故处置可使用，且必须记录审批人、sha、8/8 输出与回滚点。不得因为一次变红就提前动生产。判据始终是"债务是否被记录"，不是"灯是否绿"——`BEHIND` 必须打印 `served`、`R`、`debt`、`budget` 四项，缺一项就退化成又一个绿灯。**另一条证据纪律**：本节的 workflow 在 `pull_request` 上跳过，PR 期间全绿只证明"跑过的检查绿"；合并后的 push run 才是第一次真实测量，PR 绿 ≠ 合并后绿，被 skip 的检查等于没证据（D24 的延伸）。
 **刻意区分两件事**：内部一致性（build == served）由部署脚本自检；外部一致性（served == R）由本节的门禁测量。两者都要，但不能用同一个检查表达。
