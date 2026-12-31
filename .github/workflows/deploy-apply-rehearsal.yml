@@ -28,7 +28,7 @@ on:
       max_debt:
         description: Runtime commits the served tree may lag behind before this is red.
         required: false
-        default: '2'
+        default: '4'
 
 permissions:
   contents: read

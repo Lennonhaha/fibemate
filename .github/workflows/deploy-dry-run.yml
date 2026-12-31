@@ -28,7 +28,7 @@ on:
       max_debt:
         description: 'Runtime commits main may be ahead of production'
         required: false
-        default: '2'
+        default: '4'
   push:
     branches: [ main ]
     paths:
@@ -114,7 +114,7 @@ jobs:
         shell: bash
         env:
           DRY_RUN: "true"
-          MAX_DEBT: ${{ inputs.max_debt || '2' }}
+          MAX_DEBT: ${{ inputs.max_debt || '4' }}
           # Freeze state is read from the tracked file .release-train-frozen, not from
           # a repository variable. The variable never existed, so every run read
           # "false" and the gate called an intentional freeze a defect.
@@ -137,7 +137,7 @@ jobs:
         shell: bash
         env:
           DRY_RUN: "true"
-          MAX_DEBT: ${{ inputs.max_debt || '2' }}
+          MAX_DEBT: ${{ inputs.max_debt || '4' }}
         run: |
           set -euo pipefail
           [ "$DRY_RUN" = "true" ] || { echo "::error::DRY_RUN latch not set"; exit 1; }

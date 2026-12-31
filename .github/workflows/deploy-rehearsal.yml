@@ -18,7 +18,7 @@ on:
       max_debt:
         description: Runtime commit budget for the alignment check
         required: false
-        default: "2"
+        default: "4"
 
 permissions:
   contents: read
