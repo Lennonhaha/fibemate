@@ -75,8 +75,24 @@ python docs/research/sca_calibration.py --data /path/to/ml-kem-512_unprotected.h
 
 The script regenerates both figures and `sca-calibration-20261212.json` from the official artifact (h5py, numpy, scipy, matplotlib). It uses seed 20261212 for the jitter sample and seed 20261213 for the permutation null.
 
+## CPA preprocessing control baseline (ePrint 2026/3601)
+
+This dataset line includes the Wavelet Scattering Transform (WST) from ePrint
+2026/3601 as a CPA preprocessing control baseline: a non-profiled preprocessing
+comparison to test whether WST recovers correlation where the existing
+first-order models do not. The external claim is that WST survives random delay
+and clock jitter where re-alignment and spectral baselines fail (see
+`docs/SIDE-CHANNEL-RISK.md` section 3). It is author-reported and not reproduced
+here; no WST result is claimed and no trace experiment has been run against this
+repository.
+
+The object is limited to the official Zenodo artifact: record 18681117,
+`ml-kem-512_unprotected.h5`, MD5 `27cfc748b69b2a6b12a94ca82f002995`, official
+size 623,944,392 B per C6. The tampered local copy (750,572,232 B, MD5
+`9fe14e66f7dc010ed91d43d750b4d100`) is not an allowed object for this baseline.
+
 ## Boundary for external use
 
-> 本次为公开数据集的基线标定（Calibration），物理自采环境标定待 Q4 2026 执行。
+> 本次为公开数据集的基线标定（Calibration）；物理自采环境标定原计划 Q4 2026，因 CH340G 5V 电平不匹配阻塞，已延期，待更换 CP2102/FT232 后重排。
 >
-> This is a calibration on a public dataset. Calibration of the physical acquisition environment is scheduled for Q4 2026.
+> This is a calibration on a public dataset. Calibration of the physical acquisition environment, originally scheduled for Q4 2026, is deferred: the CH340G 5V level mismatch blocks the target link, pending CP2102/FT232 replacement.

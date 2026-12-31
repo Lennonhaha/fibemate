@@ -127,6 +127,10 @@ that sits above a proposed effect floor and still fails the gate.
 - **N6** "Native backend" describes which code ran, not how strong it is.
 - **N7** A pointer to external work is not a reproduction of it. Section 3 and 4
   of `SIDE-CHANNEL-RISK.md` list artifacts that have not been read or run here.
+- **N8** The ePrint 2026/3601 WST baseline is a planned CPA preprocessing
+  control on the public-dataset analysis line, not a reproduction: its object
+  is limited to the official Zenodo record 18681117 artifact, the author claim
+  is not reproduced here, and no WST result is claimed.
 
 ## 5. Sentences that must not appear elsewhere
 

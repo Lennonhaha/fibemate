@@ -464,8 +464,12 @@ and the PASS / FAIL / INCONCLUSIVE labels untouched. It changes three things:
    non-stale calibration for the current implementation. Local reports
    (commit=null) and old-shape reports are shape failures (exit 4), not runs.
 
-The implementation landing is not the acceptance: as of this writing the
-nightly has not accumulated five consecutive resolved runs on three commits
-with a matching hosted calibration, so #1050 stays open until
-`tvla-four-arm-acceptance.cjs` says ACCEPT for all four arms.
+The implementation landing is not the acceptance: issue #1050 was closed by
+PR #1112 on 2026-12-30, but closing it does not record ACCEPT. The nightly
+still has to accumulate five consecutive resolved runs on three commits with a
+matching hosted calibration until `tvla-four-arm-acceptance.cjs` says ACCEPT
+for all four arms; no ACCEPT output is stored in this tree.
 <!-- verifact: end -->
+
+Status summary of #1050, #961 and #960:
+[`docs/research/r1-software-measurement-floor.md`](r1-software-measurement-floor.md).
