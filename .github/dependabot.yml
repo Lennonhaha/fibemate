@@ -23,10 +23,6 @@ updates:
       - dependency-name: "sm-crypto"
         # FIBEMATE has its own @fibemate/sm2-ref replacement.
         # Legacy dependency only for backward compat in www/crypto/sm2-browser.js.
-      - dependency-name: "ws"
-        # Production dependency for reg-server WebSocket.
-        # DoS vulnerability has low impact for a post-quantum crypto validation platform.
-        # Will upgrade post 8/31 launch.
       - dependency-name: "eslint"
         # ESLint 10 is a major version with breaking rule changes.
         # Pre-8/31 launch stability: defer to post-launch review.
