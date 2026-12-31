@@ -241,7 +241,7 @@ bash scripts/make-audit-package.sh   # 生成审计材料
 
 | 项目 | 优先级 | 说明 |
 |:---|:---|:---|
-| **物理 TVLA (ChipWhisperer)** | P1 | 硬件侧信道 — Q4 2026 |
+| **物理 TVLA (ChipWhisperer)** | P1 | 硬件侧信道 — 延期（原 Q4 2026；CH340G 5V 阻塞，待换 CP2102/FT232） |
 | **Fuzz 持续运行** | P1 | OSS-Fuzz 7×24 — 8.31 后 |
 | **跨平台真机矩阵** | P1 | Windows/Linux/macOS + 多浏览器 |
 | **覆盖率 ≥ 95%** | P3 | c8 + nyc 仪表化 |

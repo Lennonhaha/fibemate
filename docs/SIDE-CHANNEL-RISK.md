@@ -80,7 +80,10 @@ this code unless stated. They are pointers, not citations.
   clock jitter where re-alignment and spectral baselines fail; WST was the only tested
   baseline to survive clock jitter. The implication for the audit baseline is that random
   delay and clock jitter are not reliable countermeasures on their own, and WST belongs in
-  the non-profiled baseline. Author claim, not reproduced here; no trace experiment has
+  the non-profiled baseline. Status here (2026-12-31): tracked as a CPA preprocessing
+  control baseline on the public-dataset analysis line, with the object limited to the
+  official Zenodo record 18681117 artifact (`docs/research/sca-calibration-baseline.md`).
+  Author claim, not reproduced here; no WST result is claimed and no trace experiment has
   been run against this repository.
 
 None of these results has been run against this repository. They matter here for one
@@ -127,6 +130,10 @@ claim constant-time behaviour, even if the ordinary timing tests pass.
 | Move the ruler from shadow mode to a blocking gate | nightly stability | the shadow flag is gone and the gate documentation states the verdict semantics |
 | Measure native-path per-coordinate decapsulation timing | native addon build + quiet host | a recorded `--timing` run with `native=true`; **not done today** (the current 1088-coordinate run is `native=false`, pure-JS reference path) |
 | Evaluate a masking scheme under a stated leakage model | steps 2-4 | a written model, a claimed bound, and a reproduction command |
+
+Software-layer measurement-floor status (#1050 per-arm declarations, #961
+scheduled-control gap, #960 control-crossing policy) is recorded in
+`docs/research/r1-software-measurement-floor.md`.
 
 Step 1 is what this change implements. Everything after it needs its own
 evidence; none of it is claimed today.

@@ -276,8 +276,9 @@ relabelling PASS / FAIL / INCONCLUSIVE:
    granularity with `samples_per_group >= n_run`, plus a non-stale calibration
    for the current implementation. Reports without a commit (local runs) or in
    the old shape are shape failures (exit 4), not runs. Implementation landing
-   is not the acceptance; #1050 stays open until the script prints ACCEPT for
-   all four arms.
+   is not the acceptance: #1050 was closed by PR #1112 on 2026-12-30, but
+   closing it does not record ACCEPT; the script must still print ACCEPT for
+   all four arms on the stated bar.
 <!-- verifact: end -->
 
 ## 7. Acceptance criteria for the implementation PR
