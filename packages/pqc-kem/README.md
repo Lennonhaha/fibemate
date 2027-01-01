@@ -2,6 +2,8 @@
 
 **ML-KEM-768 (FIPS 203)** — pure JavaScript post-quantum key encapsulation mechanism with one audited hash dependency. No WASM, no NTT, no native addons.
 
+> **Upgrade note:** fibemate-pqc-kem@0.1.1 does not include the #1094 public-key length checks in `encapsulate`/`encapsDerand` or the zeroize of keygen/encaps randomness; upgrade to 0.1.2 or later.
+
 ## Features
 
 - **Pure JavaScript** — runs anywhere: Node.js, browsers, Deno, Bun
