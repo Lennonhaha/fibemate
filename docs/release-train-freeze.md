@@ -72,3 +72,9 @@ The 2026-12-28..30 window for conditions 3 and 4 closed without a rehearsal.
   Option B — an independent scratch-host rehearsal (each of the four assertions producing
   a real red, then deploy, rollback and `/health` reporting the release commit) — is
   recorded as a long-term open item and needs a scratch host and credential authorization.
+
+## Deploy record and condition 3/4 status (2027-01-01)
+
+- **Deploy (real, not a rehearsal):** `deploy-apply` run `53134331472` (`workflow_dispatch`, head `df6ce1f68557bf40db57dcb77ecf80076393407f`) completed **success** (2027-01-01T11:49:57Z to 12:12:29Z). Live `/health`: `build.commit=df6ce1f`, `served.commit=df6ce1f`, `matches_process=true`. `node scripts/check-deploy-alignment.cjs` against `origin/main` `df6ce1f68557bf40db57dcb77ecf80076393407f` printed `ALIGNED served=df6ce1f R=f2360b39df68e55b66e15fc6b935f154634f74b3 debt=0` (origin/main script default `maxDebt=4`; old local branch script default `maxDebt=1`). No scratch-release rehearsal or rollback was performed.
+- **Condition 3: untested, not waived.** No rehearsal record shows `scripts/deploy-release.sh` producing a real red for each of its four `[2b/8]` assertions (the shared-data guards are now emitted under `[2b/9]`). `scripts/test-deploy-release.sh` carries sandbox cases 15-19 for the shared-data branches, including case 19 (a `data/` symlink pointing elsewhere) added after the 12-30 window; unit/sandbox cases are not a rehearsal and are not counted here. Evidence of the four real-red rehearsal assertions: 0/4.
+- **Condition 4: untested, not waived.** No evidence of a rehearsal deploy against a scratch release followed by a rollback. The `/health` reporting half is evidenced on production by the 01-01 deploy above (`served.commit=df6ce1f`, `matches_process=true`), but a production deploy is not the scratch-release rehearsal the condition requires; the condition as a whole remains untested.
