@@ -25,13 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`fibemate-pqc-kem` 0.1.2 enforces public-key input shape and zeroizes
-  ephemeral keygen/encaps randomness.** `encapsulate` and `encapsDerand` now
-  throw `TypeError` for a non-`Uint8Array` public key and `RangeError` when its
-  length is not 1184 bytes, matching `decapsulate`. `generateKeypair` zeroizes
-  its fresh `d`/`z` seeds, `keygenDerand` zeroizes each locally created matrix
-  seed, and `encapsulate` zeroizes the random `m` buffer in `finally` blocks.
-  (#1094)
 - **`compress()` returned 16 for `x = q - 1` at `d = 4`,** which does not fit in four
   bits. It divided with `BigInt` and clamped instead of wrapping; FIPS 203 has
   `Compress_4(3328) = 0`. The downstream mask hid the value on the wire, so no
@@ -49,6 +42,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Two random draws are not ordered, so the second write could be older than the first
   and the mtime-keyed cache served the previous manifest — which is exactly what the
   case asserts against. It now uses a monotonic counter. (#789)
+
+## [0.1.2] - 2027-01-01
+
+### Fixed
+
+- **`fibemate-pqc-kem` 0.1.2 enforces public-key input shape and zeroizes
+  ephemeral keygen/encaps randomness.** `encapsulate` and `encapsDerand` now
+  throw `TypeError` for a non-`Uint8Array` public key and `RangeError` when its
+  length is not 1184 bytes, matching `decapsulate`. `generateKeypair` zeroizes
+  its fresh `d`/`z` seeds, `keygenDerand` zeroizes each locally created matrix
+  seed, and `encapsulate` zeroizes the random `m` buffer in `finally` blocks.
+  (#1094)
 
 ## [3.3.5] - 2026-12-03
 
