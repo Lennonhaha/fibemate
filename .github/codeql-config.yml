@@ -15,6 +15,13 @@ paths-ignore:
   - docs/tsa
   - www/docs/tsa
 
+# The security-and-quality selector only picks problem/path-problem queries, so
+# the @kind alert-suppression query is never loaded and // codeql[...] comments
+# do not reach SARIF. Add it explicitly for JavaScript/TypeScript (#1143).
+packs:
+  javascript:
+    - codeql/javascript-queries:AlertSuppression.ql
+
 # Query exclusions migrated from .github/codeql/codeql-config.yml, which sat on
 # CodeQL's default config path but was never read: codeql-action loads a config
 # only when it is passed through the `config-file` input (see codeql.yml), so
