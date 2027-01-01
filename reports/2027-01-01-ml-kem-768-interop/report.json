@@ -1,0 +1,118 @@
+{
+  "schema": "fibemate.interop-report/1",
+  "verdict": "PASS",
+  "command": {
+    "rounds": 10000,
+    "liboqs_rounds": "10000",
+    "partners": [
+      "liboqs",
+      "noble"
+    ],
+    "kat": "all",
+    "kat_max": 0
+  },
+  "pins": {
+    "node": "v22.24.0",
+    "platform": "linux/x64",
+    "ours_sha256": "fff2e8f1c3cac36090be43eafbe907a7ebe8bafc41a830619bdc03d4540d9a19",
+    "noble": "0.8.1",
+    "liboqs": "0.12.0",
+    "oqs_gen_c_sha256": "3fb2917c0d7563e0ea9ae00f876d956ed3b8146ab9542acf817bb6de35f5eb96",
+    "liboqs_commit": "f4b96220e4bd208895172acc4fedb5a191d9f5b1",
+    "repo_commit": "8c27db09b9e08edf942df5ed8dadcbedea353cc3",
+    "repo_dirty": false,
+    "master_seed": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "legs": [
+    {
+      "id": "kat-fields",
+      "partner": "file",
+      "rounds": 100,
+      "pass": 600,
+      "fail": 0,
+      "status": "pass",
+      "reasons": [],
+      "note": "presence/length/hex of every field"
+    },
+    {
+      "id": "kat-vector-k",
+      "partner": "file",
+      "rounds": 100,
+      "pass": 100,
+      "fail": 0,
+      "status": "pass",
+      "reasons": [],
+      "note": "k == sha3_512(m || sha3_256(ek))[0:32]"
+    },
+    {
+      "id": "kat-dk-canonical",
+      "partner": "file",
+      "rounds": 100,
+      "pass": 100,
+      "fail": 0,
+      "status": "pass",
+      "reasons": [],
+      "note": "dk == dkPKE || ek || H(ek) || z"
+    },
+    {
+      "id": "kat-decaps",
+      "partner": "file",
+      "rounds": 100,
+      "pass": 100,
+      "fail": 0,
+      "status": "pass",
+      "reasons": [],
+      "note": "our decapsulate(dk, c) == k"
+    },
+    {
+      "id": "keygen-deterministic",
+      "partner": "noble",
+      "rounds": 10000,
+      "pass": 10000,
+      "fail": 0,
+      "status": "pass",
+      "reasons": [],
+      "note": "fixed (d,z): our ek == noble ek"
+    },
+    {
+      "id": "decaps-ours-encaps-noble",
+      "partner": "noble",
+      "rounds": 10000,
+      "pass": 10000,
+      "fail": 0,
+      "status": "pass",
+      "reasons": [],
+      "note": "ours keygen -> noble encaps -> ours decaps"
+    },
+    {
+      "id": "decaps-noble-encaps-ours",
+      "partner": "noble",
+      "rounds": 10000,
+      "pass": 10000,
+      "fail": 0,
+      "status": "pass",
+      "reasons": [],
+      "note": "noble keygen -> ours encaps -> noble decaps"
+    },
+    {
+      "id": "liboqs-encaps-ours-decaps",
+      "partner": "liboqs",
+      "rounds": 10000,
+      "pass": 10000,
+      "fail": 0,
+      "status": "pass",
+      "reasons": [],
+      "note": "ours keygen -> oqs_gen encaps -> ours decaps"
+    },
+    {
+      "id": "liboqs-keygen-ours-encaps-liboqs-decaps",
+      "partner": "liboqs",
+      "rounds": 10000,
+      "pass": 10000,
+      "fail": 0,
+      "status": "pass",
+      "reasons": [],
+      "note": "oqs_gen keygen -> ours encaps -> oqs_gen decaps"
+    }
+  ]
+}

@@ -24,7 +24,7 @@
 
 `packages/pqc-kem/src/ml-kem-768.js:392 decapsulate()` 内**没有显式长度检查**，直接 `slice` + `byteDecode`。
 
-实测（真实密钥对，合法 ct = 1088 B）：
+实测（真实密钥对，合法 ct = 1088 B；ML-KEM-768 参数集，非 `ML-KEM-1024` 的 1568 bytes）：
 
 | 输入 | 结果 |
 |---|---|

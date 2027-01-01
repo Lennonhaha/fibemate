@@ -28,7 +28,7 @@ This file covers the three.js files vendored in this repository:
   www/docs/vendor/OrbitControls.js                    (identical copy)
   www/docs/vendor/postprocessing/EffectComposer.js    (EffectComposer)
   www/crypto/lgv2/vendor/three/examples/jsm/controls/OrbitControls.js
-  www/lg-tensor/lib/controls/OrbitControls.js
+  www/vwz-tensor/lib/three.module.js
   www/vwz-tensor/lib/controls/OrbitControls.js
   www/snapshots/lib/OrbitControls.js
 

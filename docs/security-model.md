@@ -21,6 +21,10 @@
 - FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard
 - libjade: <https://github.com/formosa-crypto/libjade> — EasyCrypt formally verified implementation
 
+<!-- verifact: begin disposition=narrative why="登记 ePrint 2026/1591 与 2026/1693 争议状态；两类声明未经同行评审、有效性未验证，仅跟踪，不改变 MLWE 假设与 QROM 安全模型表述" -->
+注（2027-01-02）：ePrint 2026/1591 中 Daniel R. Simon 宣称 DCP 二面体陪集问题存在多项式时间量子算法（2026-12-29 修订增加 Lemma 3 证明附录）；ePrint 2026/1693 附 Lean 4 反证代码。两篇均存在争议、有效性未验证、未经同行评审；此处仅登记跟踪、不作结论引用，不改变本文 MLWE 假设与 QROM 安全模型表述。
+<!-- verifact: end -->
+
 ### 1.2 SM2 ECDH
 
 | 维度 | 详述 |

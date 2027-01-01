@@ -35,257 +35,348 @@ footer a { color:var(--accent2); }
 </div>
 
 <h1>FIBEMATE 安全限制与诚实声明</h1>
-
-<blockquote>版本: v3.3.5 | 最后更新: 2026-11-18</blockquote>
-
+<blockquote>版本: v3.3.5 | 最后更新: 2027-01-02</blockquote>
 <h2 id='本文目的'>本文目的</h2>
-
-<p>本文档明确陈述 FIBEMATE 的安全边界、已知限制和不适用范围。<strong>诚实的工程必须声明自己做不到什么</strong>，而不是靠模糊措辞暗示安全增益。</p>
-
-<p>---</p>
-
+<p>本文档明确陈述 FIBEMATE 的安全边界、已知限制和不适用范围。诚实的工程必须声明自己做不到什么，而不是靠模糊措辞暗示安全增益。</p>
+<hr>
 <h2 id='1.-平台定位'>1. 平台定位</h2>
-
-<p>FIBEMATE 是一个 <strong>后量子密码全栈工程演示与验证平台</strong>，不是安全产品。</p>
-
-<p>| 是 | 不是 |</p>
-<p>|:---|:---|</p>
-<p>| 密码工程参考实现 | 生产就绪的安全库 |</p>
-<p>| 多算法互操作性验证 | 商用密码产品 |</p>
-<p>| 侧信道缓解技术演示 | 通过认证的安全模块 |</p>
-<p>| 开源社区项目 | 企业级安全解决方案 |</p>
-
-<p>---</p>
-
-<h2 id='2.-核心安全短板（P0-高危）'>2. 核心安全短板（P0 高危）</h2>
-
-<p>### 2.1 密码理论安全证明缺失</p>
-
+<p>FIBEMATE 是一个后量子密码全栈工程演示与验证平台，不是安全产品。</p>
+<table>
+<thead><tr><th style="text-align:left">是</th><th style="text-align:left">不是</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left">密码工程参考实现</td><td style="text-align:left">生产就绪的安全库</td></tr>
+<tr><td style="text-align:left">多算法互操作性验证</td><td style="text-align:left">商用密码产品</td></tr>
+<tr><td style="text-align:left">侧信道缓解技术演示</td><td style="text-align:left">通过认证的安全模块</td></tr>
+<tr><td style="text-align:left">开源社区项目</td><td style="text-align:left">企业级安全解决方案</td></tr>
+</tbody>
+</table>
+<hr>
+<h3 id='2.0-发布物的版本前提（2026-12-28-实测）'>2.0 发布物的版本前提（2026-12-28 实测）</h3>
+<p>npm 上的 <code>fibemate-core</code> 有四个已发布版本：<code>0.1.0</code>（2026-11-15）、<code>0.1.1</code>（2026-11-27）、<code>0.1.2</code>（2026-12-18）与 <code>0.1.3</code>（2026-12-28）； <code>npm view fibemate-core version</code> 当前返回 0.1.3（dist-tags.latest = 0.1.3），2026-12-28 实测。</p>
+<ul>
+<li><code>0.1.0</code> 的示例密钥已作废：只作历史留档，不得用于任何新系统或任何“已通过验证”的表述。</li>
+<li>引用时写版本号，不写“最新版”：<code>0.1.3</code> 之后若再发版，本文的结论只覆盖 0.1.3 及以前。</li>
+<li>仓库内不存在 <code>0.12.0</code> 这个版本（<code>npm view</code> 的 <code>time</code> 字段只有 0.0.0-stage / 0.1.0 / 0.1.1 / 0.1.2 / 0.1.3）； 若在别的材料里看到 <code>0.12.0</code>，那是笔误或与 <code>liboqs 0.12.0</code>（pin 的 C 库版本）混淆，须逐处更正。</li>
+</ul>
+<p>判据（可复跑）：<code>npm view fibemate-core version</code>、<code>npm view fibemate-core time --json</code>。</p>
+<h2 id='2.-核心安全短板（p0-高危）'>2. 核心安全短板（P0 高危）</h2>
+<h3 id='2.1-密码理论安全证明缺失'>2.1 密码理论安全证明缺失</h3>
 <p>项目自研 VWZ 签名方案基于全新 VMQ-SPARSE 张量困难假设，无标准 LWE 格问题安全归约证明，未经过学术界广泛密码分析验证，安全性未形成共识。该组件仅为实验研究用途，默认关闭，严禁用于安全可信场景。</p>
-
-<p>### 2.2 硬件物理安全验证不完整</p>
-
-<p>FPGA v5 硬件仅完成逻辑时序、ILA 仿真、L8/L9 完整性测试（43/43 PASS），无真实芯片功耗、电磁泄漏侧信道实测数据。当前硬件安全层级仅为<strong>逻辑安全</strong>，不具备物理抗攻击能力，L9 硬件防护安全模型论证存在断层。阻塞原因为 CH340G 电平不匹配，待更换 CP2102/FT232 设备后补全测试（计划 Q4 2026）。</p>
-
-<p>### 2.3 实验组件隔离存在工程漏洞</p>
-
-<p>VWZ、LookingGlass 等实验组件通过<strong>运行时 Feature Flag</strong> 关闭（<code>FIBEMATE_EXPERIMENTAL=0</code> 默认生产模式），所有 <code>require('experimental/...')</code> 调用均在 <code>if (flags.XXX)</code> 条件块或 <code>try/catch</code> 防御块内。</p>
-
-<blockquote>**整改完成 (P0-01)**：2026-08-25 新增 `scripts/check-experimental-isolation.cjs` CI 门禁脚本，自动化验证 `src/` 目录下所有对 `experimental/` 的 require 均为条件引用（非无条件加载）。CI bom-check job 中已集成此检查。实验代码物理隔离于 `experimental/` 目录，生产入口 `src/index.js` 在 `FIBEMATE_EXPERIMENTAL=0` 下不会加载任何实验模块。</blockquote>
-
-<p>### 2.4 ML-KEM 自定义实现的固有风险</p>
-
+<h3 id='2.2-硬件物理安全验证不完整'>2.2 硬件物理安全验证不完整</h3>
+<p>FPGA v5 硬件仅完成逻辑时序、ILA 仿真、L8/L9 完整性测试（43/43 PASS），无真实芯片功耗、电磁泄漏侧信道实测数据。当前硬件安全层级仅为逻辑安全，不具备物理抗攻击能力，L9 硬件防护安全模型论证存在断层。阻塞原因为 CH340G 5V 电平不匹配，待更换 CP2102/FT232 设备后补全测试（物理 TVLA 原计划 Q4 2026，已标记延期）。</p>
+<!-- verifact: begin disposition=narrative why="转述 ePrint 2026/3527 论文在 STM32F303 + ChipWhisperer-Lite 上的时钟毛刺故障注入实验结果，不是 FIBEMATE 产测读数；本段只声明该攻击面不在当前平台验证范围并给出未来 MCU 部署时的防护要求" -->
+<p>故障注入（时钟毛刺）不在当前平台验证范围：ML-KEM 密钥生成已知可被单指令跳过型时钟毛刺攻击恢复私钥（ePrint 2026/3527：STM32F303 + ChipWhisperer-Lite，2,041 次试验 4.07% 完整恢复，易受攻击窗口约在 keygen 的 82.3%）。该攻击需物理接触与毛刺注入硬件、针对微控制器上的实现；FIBEMATE 的 ML-KEM 运行于 Node（C native）与浏览器（WASM），不在可故障注入 MCU 上运行，故无此威胁面。若未来在 STM32 等 MCU 部署密钥生成，需加入故障注入防护（冗余计算/指令跳过检测）并重新评估。</p>
+<!-- verifact: end -->
+<h3 id='2.3-实验组件隔离存在工程漏洞'>2.3 实验组件隔离存在工程漏洞</h3>
+<p>VWZ、LookingGlass 等实验组件通过运行时 Feature Flag 关闭（<code>FIBEMATE_EXPERIMENTAL=0</code> 默认生产模式），所有 <code>require('experimental/...')</code> 调用均在 <code>if (flags.XXX)</code> 条件块或 <code>try/catch</code> 防御块内。</p>
+<blockquote>整改完成 (P0-01)：2026-08-25 新增 <code>scripts/check-experimental-isolation.cjs</code> CI 门禁脚本，自动化验证 <code>src/</code> 目录下所有对 <code>experimental/</code> 的 require 均为条件引用（非无条件加载）。CI bom-check job 中已集成此检查。实验代码物理隔离于 <code>experimental/</code> 目录，生产入口 <code>src/index.js</code> 在 <code>FIBEMATE_EXPERIMENTAL=0</code> 下不会加载任何实验模块。</blockquote>
+<h3 id='2.4-ml-kem-自定义实现的固有风险'>2.4 ML-KEM 自定义实现的固有风险</h3>
 <p>项目早期采用时域多项式实现 ML-KEM-768，与 NIST 标准 NTT 域格式不原生互通，虽已完成全量交叉验证修复历史漏洞（nonce 截断、A 矩阵退化、decapsulate 参数顺序），但自定义实现脱离标准范式，相比原生 liboqs 实现存在更高的隐蔽性实现漏洞风险。内部自测无法完全覆盖标准兼容类缺陷，依赖外部交叉验证兜底。</p>
-
 <blockquote>当前状态：2026-07-21 已重写为 NTT 域实现（FIPS 203 §4.3），noble + liboqs 双向 10,000 轮全量通过。长期风险已降低但未消除。</blockquote>
-
-<p>---</p>
-
-<h2 id='3.-工程安全局限（P1-中高风险）'>3. 工程安全局限（P1 中高风险）</h2>
-
-<p>### 3.1 形式化验证覆盖范围有限</p>
-
-<p>TLA+ 形式化验证仅覆盖 SM2+ML-KEM C-2 混合握手协议逻辑（7 条不变式 + 1 条时序性质，26,115 distinct 状态 / 133,891 generated，2026-11-14 实测，EXIT 0），未覆盖 ML-KEM 底层运算、SM2 签名加密、Double Ratchet 密钥更新等核心算法模块。无法从数学层面证明算法逻辑绝对安全，仅能依靠黑盒测试验证功能正确性。</p>
-
-<p>### 3.2 软硬件安全防护不统一</p>
-
-<p>软件层 SM2、ML-KEM 已完成掩码随机化与常量时间运算（SM2 的 TVLA 记录见 <a href="/docs/sm2-tvla-analysis.html">SM2 TVLA 分析</a>）。<strong>纯 JS 路径的 NTT / invNTT / modMul 已于 2026-11-30 改为无分支实现</strong>：NTT 与 invNTT 不再委托 noble 的 <code>NTT.encode/decode</code>（其 <code>mod()</code> 含符号分支与 46 位乘积上的 <code>%</code>），三条原语全部使用仅含 Smi 的固定迭代运算；输出仍与 noble 逐字节一致。新测量协议（交错采样 + 同输入对照组 + 三连跑）下四项原语中位数 |t| 均 < 1.7，nightly 允许清单已清空（此前 --allow-leak=NTT,invNTT 的历史数据保留在 <a href="/docs/security-limitations.html">安全局限</a> §3.5）。与此并存的是：FPGA 硬件 NTT、椭圆运算模块未同步实现同等防护逻辑，硬件层存在独立侧信道攻击面，软硬件安全防护体系不一致。fML-DSA 四条 TVLA 臂自 2026-12-30 起各自声明 <code>delta_min</code>（25 / 1000 / 2000 / 5000 ns，批量臂同时给出单次等效 25 ns），<code>resolved</code> 同时要求噪声地板低于 <code>delta_min</code> 且对照组 |t| &lt; 4.5；4.5 阈值与 PASS / FAIL / INCONCLUSIVE 标签未改动（#1050）。</p>
-
-<blockquote>当前硬件仅完成逻辑时序验证（WNS=+9.755ns），物理侧信道测试（ChipWhisperer）待 Q4 2026 补齐。</blockquote>
-
-<p>### 3.3 无第三方权威安全审计</p>
-
+<hr>
+<h2 id='3.-工程安全局限（p1-中高风险）'>3. 工程安全局限（P1 中高风险）</h2>
+<h3 id='3.1-形式化验证覆盖范围有限'>3.1 形式化验证覆盖范围有限</h3>
+<p>TLA+ 形式化验证仅覆盖 SM2+ML-KEM C-2 混合握手协议逻辑（7 条不变式 + 1 条时序性质，26,115 distinct 状态 / 133,891 generated，2026-11-14 实测，EXIT 0），未覆盖 ML-KEM 底层运算、SM2 签名加密、Double Ratchet 密钥更新等核心算法模块。无法从数学层面证明算法逻辑在所有攻击模型下均安全，仅能依靠黑盒测试验证功能正确性。</p>
+<p>FO 转换未形式化验证：Fujisaki–Okamoto 转换，以及 EasyCrypt / Coq 侧的原语级证明，均未完成——仓内 <code>.ec</code> = 0、Coq <code>.v</code> = 0（仓内 38 个 <code>.v</code> 均为 Verilog 硬件文件）。这是已知缺口，生产部署前需委托第三方审计（ROADMAP 2027-Q2），对外不得表述为「已形式化验证」。</p>
+<h3 id='3.2-软硬件安全防护不统一'>3.2 软硬件安全防护不统一</h3>
+<p>软件层 SM2、ML-KEM 已完成掩码随机化与常量时间运算；TVLA 结果逐项记录，不再使用单一汇总通过率——纯 JS 路径的 NTT / invNTT / modMul 曾在 2026-11 实测出间歇性时序差异（旧协议 NTT |t| 16–86、invNTT 0.92–25.12，见 §3.5 历史段），已于 2026-11-30 改为无分支实现并复测通过（新协议中位数 &lt; 1.7，allowlist 清空，见 §3.5）。ML-KEM-768 另完成 ADLA 双统计量测试，未检出输入值依赖时序泄露（PASS）。但 FPGA 硬件 NTT、椭圆运算模块未同步实现同等防护逻辑，硬件层存在独立侧信道攻击面，软硬件安全防护体系不一致。</p>
+<blockquote>当前硬件仅完成逻辑时序验证（WNS=+9.755ns，综合口径，50 MHz；非硅片实测）。预硅功耗侧信道评估能力已于 2026-09-07 具备：预硅功耗 TVLA 流水线（B1/B2/B3 阶段）开发完成并推送，NTT 核双模式 TVLA PASS、ADLA 双统计量 PASS，配套 CI 门禁与方法论文档；这标志着「仿真/预硅层面的功耗侧信道评估能力」已落地。但芯片级物理侧信道实测（ChipWhisperer 电流钳/EM 探针）原计划 Q4 2026，因 CH340G 5V 电平不匹配已标记延期，待更换 CP2102/FT232 后补齐，属于「测量」缺口，而非「评估能力」缺口。</blockquote>
+<h3 id='3.3-无第三方权威安全审计'>3.3 无第三方权威安全审计</h3>
 <p>所有生产组件仅完成自研自测、TVLA 测试、KAT 合规、形式化协议验证，未通过外部第三方密码安全审计、渗透测试、代码审计，无法规避单人开发的思维盲区与实现漏洞。这是生产信任就绪的最大杠杆项。</p>
-
-<p>---</p>
-
-<h2 id='4.-协议与生态局限（P2-低风险）'>4. 协议与生态局限（P2 低风险）</h2>
-
-<li>**TLS Path A（X25519MLKEM768）永久搁置** — 因浏览器/Nginx 生态兼容问题无法用于标准 TLS 层后量子迁移，仅保留代码归档</li>
-<li>**仅 C-2 应用层混合 KEX 可用** — 协议适配场景单一（IANA 4590），通用性受限</li>
-<li>**无标准化跨平台适配规范** — 多端（Web/Node/FPGA/STM32）接口存在隐性差异</li>
-
-<p>### 4.1 X3DH 握手匿名性审查</p>
-
+<h3 id='3.4-模糊测试-fuzzing-缺口（p1）'>3.4 模糊测试 (Fuzzing) 缺口（P1）</h3>
+<p><code>SECURITY.md</code> 明确承认 &quot;C native addon has not undergone fuzzing&quot;。实际 C 原生插件位于 <code>packages/pqc-kem/native/</code>（binding.gyp + fips202.c / cbd.c / indcpa.c / kem.c），承载 ML-KEM-768 的 C 端口，目前未经任何模糊测试，畸形/边界输入下的内存安全（越界读写、整数溢出、堆残留）未被覆盖。</p>
+<blockquote>检测方式对照（见 §10.2）：KAT 仅验证合法输入；fuzz 才覆盖恶意输入。C 原生插件缺少 fuzz 覆盖，是静默高危漏洞的潜在来源（类比历史 ML-KEM nonce 截断、decapsulate 参数顺序错误——均靠交叉验证而非 fuzz 发现）。</blockquote>
+<p>计划（待启动）：</p>
+<ul>
+<li>引入 <code>libFuzzer</code> / <code>AFL++</code> 针对 <code>native/</code> 的边界与异常输入构造 harness（encaps / decaps / keygen 入口）</li>
+<li>接入 <code>OSS-Fuzz</code> 持续模糊测试工作流（CI 门禁，long-running 覆盖）</li>
+<li>与现有 liboqs C 交叉验证互补：cross-validation 验证正确性，fuzz 验证鲁棒性</li>
+</ul>
+<p>状态：未启动 — 当前为官方承认的待办项，尚无专门工作流或已完成报告。</p>
+<hr>
+<h3 id='3.5-纯-js-ntt--invntt--modmul-的时序测量（2026-11-30-更新：已修复）'>3.5 纯 JS NTT / invNTT / modMul 的时序测量（2026-11-30 更新：已修复）</h3>
+<p><code>packages/fml-dsa</code> 的 NTT、invNTT、modMul 曾是纯 JS 路径上的三个泄漏点。2026-11-30 起三者都改为无分支、全 Smi 的实现，测量协议也改成「交错采样 + 同输入对照组 + 三连跑」：</p>
+<ul>
+<li><code>modMul</code>：23 次固定迭代移位-加法梯子，无乘法、无除法、无分支（#781）。</li>
+<li><code>NTT</code> / <code>invNTT</code>：自实现 butterfly，<code>add</code>/<code>sub</code> 用掩码修正、<code>mul</code> 走同一梯子、索引只来自循环计数器；不再委托 <code>@noble/post-quantum</code> 的 <code>NTT.encode</code>/<code>decode</code>（其 <code>mod()</code> 含 <code>result &gt;= 0</code> 分支，并在 46 位乘积上做 <code>%</code>）。</li>
+<li>输出仍与 noble 逐字节一致：2,004 个多项式（边界、负数、随机）对拍相同；<code>test:all</code> 33 passed / 0 failed。</li>
+</ul>
+<p>新协议实测（每组 5,000 样本，3 次独立 run，阈值 4.5，对照组 |t| 必须 &lt; 4.5）：</p>
+<table>
+<thead><tr><th>被测函数</th><th style="text-align:right">中位数 |t|</th><th style="text-align:right">最大 |t|</th><th style="text-align:right">对照 |t|</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>NTT</td><td style="text-align:right">0.89 – 0.95</td><td style="text-align:right">2.17</td><td style="text-align:right">≤ 0.42</td><td>OK</td></tr>
+<tr><td>invNTT</td><td style="text-align:right">0.48 – 1.69</td><td style="text-align:right">2.16</td><td style="text-align:right">≤ 0.59</td><td>OK</td></tr>
+<tr><td>modMul (Barrett)</td><td style="text-align:right">0.48 – 1.45</td><td style="text-align:right">2.41</td><td style="text-align:right">≤ 1.30</td><td>OK</td></tr>
+<tr><td>ctAdd + ctSub</td><td style="text-align:right">0.77 – 0.89</td><td style="text-align:right">1.73</td><td style="text-align:right">≤ 0.94</td><td>OK</td></tr>
+</tbody>
+</table>
+<p>历史数据（2026-11-18，旧协议，作废但保留）：NTT 51.68 – 85.65；invNTT 0.92 – 25.12（CI 25.79 / 83.15）；modMul 0.37 – 5.25；ctAdd+ctSub 3.32 – 6.55。旧数字的主因不是这些原语「本质上做不到」，而是块状采样把 CPU 频率漂移当成了信号：同输入对照组在旧协议下就有 |t| = 8–16。交错采样后对照组降到 0.3–3.3，泄漏才被稳定测出来，修复也才有可验证的判据（#780）。</p>
+<ul>
+<li>门禁现状（2026-11-30）：<code>scripts/tvla-live-gate.cjs</code> 的允许清单为空；任原语中位数 |t| ≥ 4.5（3 次里至少 2 次越线）判 FAIL，对照组越线判 INCONCLUSIVE（exit 3，不得当通过）。<code>scripts/tvla-summary.js</code> 与 nightly 已同步去掉 <code>--allow-leak</code>。</li>
+<li>INCONCLUSIVE 不是通过（#970 D-02，2026-12-19）：verdict 分三种——<code>PASS</code>、<code>FAIL</code>（效应在泄露方向且越过噪声地板）、<code>INCONCLUSIVE</code>（对照组本身越 4.5，或两个统计量给出相反结论）。<code>INCONCLUSIVE</code> 的语义是 unresolved：读数照常产出、照常打印 <code>TVLA: INCONCLUSIVE (advisory)</code>、照常进月度统计，但不判定代码失败，nightly 的该 job 按 advisory 处理（<code>exit 3</code> → job success；<code>exit 1</code> 泄露与 <code>exit 4</code> 环境失败仍然红）。阈值、样本量、泄露定义三者未改动。反转条件写在 #970：连续 10 次 nightly 中对照组 |t| &lt; 4.5、噪声地板低于可分辨效应、且注入的正控被检出，才把它改回必需失败门。</li>
+<li>四臂 <code>delta_min</code> 与可分辨性（#1050，2026-12-30）：旧门禁对四条臂统一使用 25 ns 的 <code>delta_min</code>。hosted runner 上 20000 样本/组的噪声地板实测为 NTT 314.14 ns、invNTT 1307.98 ns、modMul (Barrett) 365.82 ns，均不低于 25 ns，这三条臂的 <code>noise_floor &lt; delta_min</code> 永不成立；ctAdd+ctSub 的地板 5.57 ns &lt; 25 ns，但其对照组 |t| = 11.7444 越 4.5。现在每条臂在 <code>scripts/lib/tvla-arm-policy.cjs</code> 各自声明 <code>delta_min</code>（ctAdd+ctSub 25 ns、NTT 1000 ns、invNTT 2000 ns、modMul (Barrett) 5000 ns = 200 次批量 × 单次 25 ns，报告同时列出单次等效 25 ns），实际取值 <code>delta_min = max(delta_min_declared, 2 × timer_granularity)</code>，臂之间不互借；<code>resolved</code> 必须同时满足 <code>noise_floor &lt; delta_min</code> 与对照组 |t| &lt; 4.5，两个统计量都越线但低于 <code>delta_min</code> 而对照组越线的运行判 INCONCLUSIVE（control-crossing）。4.5 阈值、FAIL 门限 <code>max(noise_floor, delta_min)</code> 与 PASS / FAIL / INCONCLUSIVE 标签均未改动。这些 <code>delta_min</code> 是策略声明，不是测量结果；验收标准（#1050）为每臂在 ≥3 个不同提交上连续 ≥5 次运行 <code>resolved=true</code>，并附与测量实现指纹一致的校准记录（<code>scripts/tvla-arm-calibration.cjs</code>），由 <code>scripts/tvla-four-arm-acceptance.cjs</code> 判定。 <!-- verifact: disposition=narrative why="hosted runner 一次运行 run 50621812903（commit 3a09883，20000 样本/组 × 5 次）的实测地板转述 + scripts/lib/tvla-arm-policy.cjs 的策略声明；原始 JSON 仅在 GitHub Actions artifact、未随仓留存，delta_min 是声明值不是测量结果；其中 NTT 字样曾被 verifact 误绑到 tools/cars-scorecard.json 的 ntt_accelerator wns" --></li>
+<li>残留风险：纯 JS 仍无法给出「机器码级恒定时间」的证明；本节结论是在新协议下三个原语都落在噪声带内，且对照组证明量尺本身可用。V8 版本或 CPU 架构变化后需重测。</li>
+<li>元数据：<code>constant_time: false</code> / <code>production_ready: false</code> 保持不变，直到有外部审计复核（见 <code>docs/ai-context-primer.md</code>）。</li>
+</ul>
+<h3 id='3.6-六项未通过-tvla-的原语：输入分类与缺口（2026-11-26-更正）'>3.6 六项未通过 TVLA 的原语：输入分类与缺口（2026-11-26 更正）</h3>
+<p>2026-06-04 的 <code>paper-response-2026-06-04.md</code> 曾把 6 项未通过 TVLA 的原语统一描述为「只处理公开数据，不要求恒定时间」。按代码调用点复核（<code>packages/fml-dsa/src/core/sign.js</code>、<code>packages/pqc-kem/src/ml-kem-768.js</code>），该前提不成立；本节取代该说法。</p>
+<table>
+<thead><tr><th>原语（实测 |t|）</th><th style="text-align:right">TVLA 夹具的输入</th><th>生产调用点中的输入</th><th>能否按「公开数据」豁免</th></tr></thead>
+<tbody>
+<tr><td>byteEncode (60.58)</td><td style="text-align:right">密文字节（公开）</td><td><code>keygen</code> 用 <code>byteEncode(s,12)</code> 编码私钥向量 <code>s</code></td><td>含 secret</td></tr>
+<tr><td>byteDecode (67.46)</td><td style="text-align:right">密文字节（公开）</td><td><code>decaps</code> 用 <code>byteDecode(sk,…)</code> 解私钥</td><td>含 secret</td></tr>
+<tr><td>compress (89.36)</td><td style="text-align:right">公钥 / 密文（公开）</td><td><code>encaps</code> 压缩即将公开的 <code>u,v</code>；<code>decaps</code> 重加密路径的 <code>u2,v2</code> 由秘密 <code>r'</code> 派生</td><td>主要公开，重加密路径为 secret 派生</td></tr>
+<tr><td>decompress (98.41)</td><td style="text-align:right">密文（公开）</td><td><code>decaps</code> 解压公开密文 <code>u,v</code></td><td>可豁免（公开输入）</td></tr>
+<tr><td>polyMul (63.77)</td><td style="text-align:right">随机多项式</td><td><code>sign</code> 的 <code>polyMul(cNtt, s1Ntt/s2Ntt/t0Ntt)</code>；ML-KEM 经 <code>matVecMulNTT</code> 传入 <code>s</code> / <code>rr</code></td><td>含 secret</td></tr>
+<tr><td>matVecMul (8.43)</td><td style="text-align:right">随机矩阵 / 向量</td><td><code>fml-dsa</code> 的 <code>matVecMulNtt(A, s1)</code> / <code>matVecMulNtt(A, y)</code>；ML-KEM 的 <code>matVecMulNTT(A, s)</code> / <code>matVecMulNTT(AT, rr)</code></td><td>含 secret</td></tr>
+</tbody>
+</table>
+<p>结论：<code>polyMul</code> 与 <code>matVecMul</code> 的输入包含 secret，属已知缺口；受限于 V8 的 value-dependent 乘法，当前未做恒定时间重构。<code>byteEncode</code>（keygen 编码私钥向量 <code>s</code>）、<code>byteDecode</code>（decaps 解私钥）与 <code>compress</code>（decaps 重加密路径由秘密 r′ 派生）同样存在 secret 或 secret 派生输入，不能按「公开数据」豁免。六项中只有 <code>decompress</code> 可以按公开输入豁免：它只在 decaps 中解压公开密文。</p>
+<p>判定依据：<code>AUDIT.md</code> §7.1 已把 <code>polyMul</code> / <code>matVecMul</code> 标为 <code>secret</code>，并明确写下「结论不是『公开数据所以没问题』，而是『实测不可利用』的一次实验结果」。门禁允许清单自 2026-11-30 起为空（NTT / invNTT / modMul 均已修复，见 §3.5）。</p>
+<h2 id='4.-协议与生态局限（p2-低风险）'>4. 协议与生态局限（P2 低风险）</h2>
+<ul>
+<li>TLS Path A（X25519MLKEM768）永久搁置 — 因浏览器/Nginx 生态兼容问题无法用于标准 TLS 层后量子迁移，仅保留代码归档</li>
+<li>仅 C-2 应用层混合 KEX 可用 — 协议适配场景单一（IANA 4590），通用性受限</li>
+<li>无标准化跨平台适配规范 — 多端（Web/Node/FPGA/STM32）接口存在隐性差异</li>
+</ul>
+<h3 id='4.1-x3dh-握手匿名性审查'>4.1 X3DH 握手匿名性审查</h3>
 <p>基于宁建廷等（2025）匿名认证框架对 FIBEMATE X3DH + SPK 独立化握手的审查结论：</p>
-
-<blockquote>Jianting Ning et al., *Anonymous Authentication and Key Agreement, Revisited*. ePrint 2025/1986.</blockquote>
-
-<li>**匿名性**：握手为**认证型**（IK 明文传输），非匿名握手——设计取舍而非缺陷；未来需匿名场景走 HHGS 群签名路线</li>
-<li>**密钥确认**：隐式确认（Double Ratchet AEAD），建议首次解密失败时提示重新握手</li>
-<li>**DoS 面**：bundle 获取端点需 rate-limit（与 login 一致）；shared_secrets 需 TTL + 容量上限</li>
-<li>**PQC 对齐**：签名层 ML-DSA-65 ✅；DH 层仍经典 X25519（应用层 SM2+ML-KEM-768 混合 KEX 补充）</li>
-
-<p>详见：<a href='./x3dh-anonymity-review.md'>x3dh-anonymity-review.md</a></p>
-
-<p>### 4.2 流量混淆对抗评估</p>
-
+<blockquote>Jianting Ning et al., <em>Anonymous Authentication and Key Agreement, Revisited</em>. ePrint 2025/1986.</blockquote>
+<ul>
+<li>匿名性：握手为认证型（IK 明文传输），非匿名握手——设计取舍而非缺陷；未来需匿名场景走 HHGS 群签名路线</li>
+<li>密钥确认：隐式确认（Double Ratchet AEAD），建议首次解密失败时提示重新握手</li>
+<li>DoS 面：bundle 获取端点需 rate-limit（与 login 一致）；shared_secrets 需 TTL + 容量上限</li>
+<li>PQC 对齐：签名层 ML-DSA-65；DH 层仍经典 X25519（应用层 SM2+ML-KEM-768 混合 KEX 补充）</li>
+</ul>
+<p>详见：<a href="./x3dh-anonymity-review.md">x3dh-anonymity-review.md</a></p>
+<h3 id='4.2-流量混淆对抗评估'>4.2 流量混淆对抗评估</h3>
 <p>基于 PrivDPI（CCS'19）/ Pine（ESORICS'20 最佳论文）对照评估 FIBEMATE 三策略（StaticPad / PerPhase / BudgetPool）：</p>
-
-<blockquote>Jianting Ning et al., *PrivDPI*, CCS 2019; *Pine*, ESORICS 2020 Best Paper.</blockquote>
-
-<li>BudgetPool(J=3000) 压至 53.3%≈随机 ✅</li>
+<blockquote>Jianting Ning et al., <em>PrivDPI</em>, CCS 2019; <em>Pine</em>, ESORICS 2020 Best Paper.</blockquote>
+<ul>
+<li>BudgetPool(J=3000) 压至 53.3%≈随机</li>
 <li>已知缺口：① BudgetPool 耗尽态回退泄漏 ② 填充规则无轮换 ③ 发包时序未混淆</li>
 <li>改进建议已列入 P1/P2（详见评估文档）</li>
-
-<p>详见：<a href='./traffic-obfuscation-vs-privdpi.md'>traffic-obfuscation-vs-privdpi.md</a></p>
-
-<p>---</p>
-
+</ul>
+<p>详见：<a href="./traffic-obfuscation-vs-privdpi.md">traffic-obfuscation-vs-privdpi.md</a></p>
+<hr>
 <h2 id='5.-部署与运维安全局限'>5. 部署与运维安全局限</h2>
-
-<p>| 局限 | 影响 |</p>
-<p>|:---|:---|</p>
-<p>| 默认依赖 Nginx 反向代理暴露 | 无内置 mTLS 双向认证、自动证书签发 |</p>
-<p>| PM2 部署模板未加固 | 无日志脱敏、崩溃转储、内存溢出防护 |</p>
-<p>| Mixnet 仿真模块无强隔离 | 存在误加载风险 |</p>
-
-<p>---</p>
-
-<h2 id='6.-ML-KEM-768-安全边界'>6. ML-KEM-768 安全边界</h2>
-
-<p>### ✅ 已实现</p>
-
+<table>
+<thead><tr><th style="text-align:left">局限</th><th style="text-align:left">影响</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left">默认依赖 Nginx 反向代理暴露</td><td style="text-align:left">无内置 mTLS 双向认证、自动证书签发</td></tr>
+<tr><td style="text-align:left">PM2 部署模板未加固</td><td style="text-align:left">无日志脱敏、崩溃转储、内存溢出防护</td></tr>
+<tr><td style="text-align:left">Mixnet 仿真模块无强隔离</td><td style="text-align:left">存在误加载风险</td></tr>
+</tbody>
+</table>
+<hr>
+<h2 id='6.-ml-kem-768-安全边界'>6. ML-KEM-768 安全边界</h2>
+<h3 id='已实现'>已实现</h3>
+<ul>
 <li>FIPS 203 标准 NTT 域完整实现</li>
 <li>Barrett reduction (K=24, MU=20159) — 比 BigInt 快 14×</li>
 <li>CCS 安全 (继承 ML-KEM-768 安全归约)</li>
 <li>noble + liboqs 双向 10,000 轮交叉验证通过</li>
 <li>KAT 向量逐字节验证通过</li>
-<li>`byteEncode`/`byteDecode`/`compress`/`decompress` 自环验证通过</li>
-
-<p>### ❌ 已知限制</p>
-
-<p>| 限制 | 影响 | 计划 |</p>
-<p>|:---|:---|:---|</p>
-<p>| <strong>纯 JavaScript</strong> — 无原生 ASAN/UBSAN 覆盖 | 内存安全问题无法自动检测 | liboqs C 交叉验证作为补偿 |</p>
-<p>| <strong>非恒定时间</strong> — BigInt/展开循环可能有分支 | 存在时序侧信道泄漏风险 | Barrett reduction 已减少风险; C 端口远期 |</p>
-<p>| <strong>JS 引擎 GC</strong> — 密钥可能残留在堆中 | 冷启动攻击面较大 | v4 探索 WebAssembly GC 或手动擦除 |</p>
-<p>| <strong>无硬件 TVLA</strong> | 无法物理验证侧信道 | Q4 2026 ChipWhisperer 计划 |</p>
-<p>| <strong>无形式化证明</strong> | ML-KEM 本身未经形式化验证 | TLA+ 模型覆盖 Path C-2 K3 强密钥独立性 |</p>
-
-<p>---</p>
-
-<h2 id='7.-SM2-安全边界'>7. SM2 安全边界</h2>
-
-<p>| 限制 | 影响 |</p>
-<p>|:---|:---|</p>
-<p>| BigInt 实现，非恒定时间 | 存在时序侧信道泄漏 |</p>
-<p>| k-masking (k' = k + r·N) 缓解了 SPA，但未消除 | 需要硬件 TVLA 验证 |</p>
-<p>| JS 平台限制 ⚠️ | 详见 SM2 TVLA 分析 |</p>
-
-<p>### 7.1 SM2 多签名教学包</p>
-
+<li><code>byteEncode</code>/<code>byteDecode</code>/<code>compress</code>/<code>decompress</code> 自环验证通过</li>
+</ul>
+<h3 id='已知限制'>已知限制</h3>
+<table>
+<thead><tr><th style="text-align:left">限制</th><th style="text-align:left">影响</th><th style="text-align:left">计划</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left">纯 JavaScript — 无原生 ASAN/UBSAN 覆盖</td><td style="text-align:left">内存安全问题无法自动检测</td><td style="text-align:left">liboqs C 交叉验证作为补偿</td></tr>
+<tr><td style="text-align:left">非恒定时间 — BigInt/展开循环可能有分支</td><td style="text-align:left">存在时序侧信道泄漏风险（<code>polyMul</code> / <code>matVecMul</code> 输入含 secret，见 §3.6）</td><td style="text-align:left">Barrett reduction 已减少风险; C 端口远期</td></tr>
+<tr><td style="text-align:left">JS 引擎 GC — 密钥可能残留在堆中</td><td style="text-align:left">冷启动攻击面较大</td><td style="text-align:left">v4 探索 WebAssembly GC 或手动擦除</td></tr>
+<tr><td style="text-align:left">预硅功耗 TVLA 流水线</td><td style="text-align:left">2026-09-07 完成（B1/B2/B3，NTT 核双模式 TVLA + ADLA 双统计量 PASS）</td><td style="text-align:left">评估能力已具备</td></tr>
+<tr><td style="text-align:left">芯片级物理 TVLA（ChipWhisperer）</td><td style="text-align:left">仍无法实测功耗/EM 侧信道</td><td style="text-align:left">原 Q4 2026，已延期（CH340G 5V 阻塞，待换 CP2102/FT232）</td></tr>
+<tr><td style="text-align:left">无形式化证明</td><td style="text-align:left">ML-KEM 本身未经形式化验证</td><td style="text-align:left">TLA+ 模型覆盖 Path C-2 K3 强密钥独立性</td></tr>
+</tbody>
+</table>
+<hr>
+<h2 id='7.-sm2-安全边界'>7. SM2 安全边界</h2>
+<table>
+<thead><tr><th style="text-align:left">限制</th><th style="text-align:left">影响</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left">BigInt 实现，非恒定时间</td><td style="text-align:left">存在时序侧信道泄漏</td></tr>
+<tr><td style="text-align:left">k-masking (k' = k + r·N) 缓解了 SPA，但未消除</td><td style="text-align:left">需要硬件 TVLA 验证</td></tr>
+<tr><td style="text-align:left">JS 平台限制</td><td style="text-align:left">详见 SM2 TVLA 分析</td></tr>
+</tbody>
+</table>
+<h3 id='7.1-sm2-多签名教学包'>7.1 SM2 多签名教学包</h3>
 <p><code>packages/sm2-multisig/</code> 实现了基于宁建廷等（2024）方案的广播多签名教学示例——共享 nonce + 线性响应聚合 + 聚合公钥验证。</p>
-
-<blockquote>Yuchen Xiao, Lei Zhang, Yafang Yang, Wei Wu, **Jianting Ning**, Xinyi Huang. *Provably Secure Multi-Signature Scheme Based on the Standard SM2 Signature Scheme*. CSI 89:103819, 2024.</blockquote>
-
-<p><strong>边界声明</strong>：教学版演示聚合原理；完整可证明安全构造含 <code>(1+d)⁻¹</code> 因子（EUF-CMA / bijective ROM / ECDLP），请参照论文。测试覆盖：SM3 KAT、3 方聚合、n=1 退化、2 方 ID 绑定、篡改拒绝。</p>
-
-<p>---</p>
-
+<blockquote>Yuchen Xiao, Lei Zhang, Yafang Yang, Wei Wu, Jianting Ning, Xinyi Huang. <em>Provably Secure Multi-Signature Scheme Based on the Standard SM2 Signature Scheme</em>. CSI 89:103819, 2024.</blockquote>
+<p>边界声明：教学版演示聚合原理；完整可证明安全构造含 <code>(1+d)⁻¹</code> 因子（EUF-CMA / bijective ROM / ECDLP），请参照论文。测试覆盖：SM3 KAT、3 方聚合、n=1 退化、2 方 ID 绑定、篡改拒绝。</p>
+<hr>
 <h2 id='8.-实验模块:-不构成安全声明'>8. 实验模块: 不构成安全声明</h2>
-
-<p>| 模块 | 状态 | 安全声明 |</p>
-<p>|:---|:---|:---|</p>
-<p>| <strong>LookingGlass v2</strong> (Rust/WASM) | 默认关闭 | ⚠️ 仅逆向工程难度屏障，不提升 LWE 安全强度 |</p>
-<p>| <strong>VWZ 签名</strong> (Rust/WASM) | 默认关闭 | ⚠️ 仅代数构造原型，未经过密码分析社区审查 |</p>
-<p>| <strong>DMTH</strong> (已归档) | 纯研究 | ⚠️ 硬度主张已撤回（2026-10-25）：DMH 被代数论证否定；“陷门结构复杂度”无归约、指标非测量、解密正确性未证 → <a href="https://doi.org/10.5281/zenodo.23638522">DOI 10.5281/zenodo.23638522</a>；不作安全声称 |</p>
-<p>| <strong>Cheshire Cat</strong> (已归档) | 纯研究 | ⚠️ 理论原型，无工程实现 |</p>
-
-<p><strong>默认关闭策略</strong> (2026-06-28 四层理由):</p>
-<p>1. 安全隔离 — 实验模块不应污染 ML-KEM+SLH-DSA 通信链路</p>
-<p>2. 工程稳定 — WASM 体积/多层张量延迟未穷尽</p>
-<p>3. 文档自洽 — 官网始终只展示默认启用的 FIPS 标准链路</p>
-<p>4. 兼容性兜底 — 老旧浏览器/防火墙可能不适应复杂张量运算</p>
-
-<p>---</p>
-
-<h2 id='9.-依赖-&-供应链'>9. 依赖 & 供应链</h2>
-
-<p>| 依赖 | 用途 | 风险 |</p>
-<p>|:---|:---|:---|</p>
-<p>| <code>@noble/hashes</code> | SHA3/SHAKE fallback | 文档完备 · PG/OCB |</p>
-<p>| <code>crypto.subtle</code> (browser) | WebCrypto SHA3 | 浏览器原生 |</p>
-<p>| <code>crypto</code> (Node.js) | Node 内置 SHA3 | 标准 Node API |</p>
-
+<table>
+<thead><tr><th style="text-align:left">模块</th><th style="text-align:left">状态</th><th style="text-align:left">安全声明</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left">LookingGlass v2 (Rust/WASM)</td><td style="text-align:left">默认关闭</td><td style="text-align:left">仅逆向工程难度屏障，不提升 LWE 安全强度</td></tr>
+<tr><td style="text-align:left">VWZ 签名 (Rust/WASM)</td><td style="text-align:left">默认关闭</td><td style="text-align:left">仅代数构造原型，未经过密码分析社区审查</td></tr>
+<tr><td style="text-align:left">DMTH (已归档)</td><td style="text-align:left">纯研究</td><td style="text-align:left">硬度主张已撤回（2026-10-25）：DMH 被代数论证否定；“陷门结构复杂度”无归约、指标非测量、解密正确性未证 → <a href="https://doi.org/10.5281/zenodo.23638522">负面结果报告 DOI 10.5281/zenodo.23638522</a>；不作安全声称</td></tr>
+<tr><td style="text-align:left">Cheshire Cat (已归档)</td><td style="text-align:left">纯研究</td><td style="text-align:left">理论原型，无工程实现</td></tr>
+</tbody>
+</table>
+<p>默认关闭策略 (2026-06-28 四层理由):</p>
+<ol>
+<li>安全隔离 — 实验模块不应污染 ML-KEM+SLH-DSA 通信链路</li>
+<li>工程稳定 — WASM 体积/多层张量延迟未穷尽</li>
+<li>文档自洽 — 官网始终只展示默认启用的 FIPS 标准链路</li>
+<li>兼容性兜底 — 老旧浏览器/防火墙可能不适应复杂张量运算</li>
+</ol>
+<hr>
+<h2 id='9.-依赖--供应链'>9. 依赖 &amp; 供应链</h2>
+<table>
+<thead><tr><th style="text-align:left">依赖</th><th style="text-align:left">用途</th><th style="text-align:left">风险</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left"><code>@noble/hashes</code></td><td style="text-align:left">SHA3/SHAKE fallback</td><td style="text-align:left">文档完备 · PG/OCB</td></tr>
+<tr><td style="text-align:left"><code>crypto.subtle</code> (browser)</td><td style="text-align:left">WebCrypto SHA3</td><td style="text-align:left">浏览器原生</td></tr>
+<tr><td style="text-align:left"><code>crypto</code> (Node.js)</td><td style="text-align:left">Node 内置 SHA3</td><td style="text-align:left">标准 Node API</td></tr>
+</tbody>
+</table>
 <p>所有依赖均可通过 <code>keccak</code> 内联实现兜底，无外部强制依赖链。</p>
-
-<p>供应链与资产校验现在有可执行的门禁：<code>falcon-gate</code> 把资产扫描（<code>cbom-tools scan</code>）与文档数字核对（<code>verifact verify</code>）串进同一个退出码，任一阶段无法运行即判失败，不允许「跳过即通过」；实现见 fibemate-tools 仓 <code>falcon/falcon-gate.cjs</code>。它覆盖的是供应链与资产一致性，<strong>不包含侧信道分析</strong>——侧信道结论仍受 <a href="https://github.com/Lennonhaha/fibemate/blob/main/docs/research/falcon-sidechannel-threat-model.md">Falcon 侧信道威胁模型</a> 的判据约束，其中 T2 记为 <code>unquantified</code>（墙钟无法分辨，周期计数留待 native 阶段），T1/T3 仅为第三方实现的首次测量，不能外推为本仓实现的性质。</p>
-
-<p>---</p>
-
+<p>供应链与资产校验现在有可执行的门禁：<code>falcon-gate</code> 把资产扫描（<code>cbom-tools scan</code>）与文档数字核对（<code>verifact verify</code>）串进同一个退出码，任一阶段无法运行即判失败，不允许「跳过即通过」；实现见 fibemate-tools 仓 <code>falcon/falcon-gate.cjs</code>。它覆盖的是供应链与资产一致性，不包含侧信道分析——侧信道结论仍受 <code>docs/research/falcon-sidechannel-threat-model.md</code> 的判据约束，其中 T2 记为 <code>unquantified</code>（墙钟无法分辨，周期计数留待 native 阶段），T1/T3 仅为第三方实现的首次测量，不能外推为本仓实现的性质。</p>
+<hr>
 <h2 id='10.-代码安全与运行稳定性优先级声明'>10. 代码安全与运行稳定性优先级声明</h2>
-
-<p>对于 FIBEMATE 这类后量子密码全栈工程平台，<strong>代码安全与运行稳定性属于最高优先级核心约束</strong>，优先级高于新功能迭代、研究模块拓展。</p>
-
-<p>### 10.1 量化对比</p>
-
-<p>普通业务软件中安全与稳定性占比约 10-25%；在 FIBEMATE 中，<strong>代码安全 + 稳定性占据项目可信度的 65%</strong>。其余 35% 为架构设计、文档体系、硬件原型等非代码资产。</p>
-
+<p>对于 FIBEMATE 这类后量子密码全栈工程平台，代码安全与运行稳定性属于最高优先级核心约束，优先级高于新功能迭代、研究模块拓展。</p>
+<h3 id='10.1-量化对比'>10.1 量化对比</h3>
+<p>普通业务软件中安全与稳定性占比约 10-25%；在 FIBEMATE 中，代码安全 + 稳定性占据项目可信度的 65%。其余 35% 为架构设计、文档体系、硬件原型等非代码资产。</p>
 <blockquote>即使架构思路先进、文档完善、硬件原型亮眼，底层代码安全与稳定性存在硬伤，项目直接丧失可信基础。</blockquote>
-
-<p>### 10.2 稳定性与代码安全的区别</p>
-
-<p>| 维度 | 稳定性 | 代码安全 |</p>
-<p>|:---|:---|:---|</p>
-<p>| <strong>定义</strong> | 合法输入下持续正确运行，无随机崩溃、无偶发失败、跨平台一致 | 抵御恶意输入，不因实现缺陷泄漏密钥，无密码逻辑缺陷 |</p>
-<p>| <strong>典型事故</strong> | 偶发 KEM 往返失败、WASM Safari 随机报错 | 畸形密文触发越界读取、时序侧信道泄漏、nonce 截断 |</p>
-<p>| <strong>检测方式</strong> | KAT、多环境回归、压力测试 | fuzz、ASAN/UBSAN、TVLA、交叉验证 |</p>
-<p>| <strong>失败后果</strong> | 通信中断（良性）或加密失效（恶性） | 加密被破解、密钥泄漏（多为静默发生） |</p>
-<p>| <strong>权重</strong> | 0.6 | 0.4 |</p>
-
-<p>### 10.3 风险传导</p>
-
-<p>密码库的安全缺陷具备<strong>强传染性</strong>：任何人基于 FIBEMATE 搭建上层系统，<strong>自动继承底层全部缺陷</strong>。即使明确声明"仅工程演示"，公开代码必然被复用。</p>
-
+<h3 id='10.2-稳定性与代码安全的区别'>10.2 稳定性与代码安全的区别</h3>
+<table>
+<thead><tr><th style="text-align:left">维度</th><th style="text-align:left">稳定性</th><th style="text-align:left">代码安全</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left">定义</td><td style="text-align:left">合法输入下持续正确运行，无随机崩溃、无偶发失败、跨平台一致</td><td style="text-align:left">抵御恶意输入，无漏洞泄漏密钥，无密码逻辑缺陷</td></tr>
+<tr><td style="text-align:left">典型事故</td><td style="text-align:left">偶发 KEM 往返失败、WASM Safari 随机报错</td><td style="text-align:left">畸形密文触发越界读取、时序侧信道泄漏、nonce 截断</td></tr>
+<tr><td style="text-align:left">检测方式</td><td style="text-align:left">KAT、多环境回归、压力测试</td><td style="text-align:left">fuzz、ASAN/UBSAN、TVLA、交叉验证</td></tr>
+<tr><td style="text-align:left">失败后果</td><td style="text-align:left">通信中断（良性）或加密失效（恶性）</td><td style="text-align:left">加密被破解、密钥泄漏（多为静默发生）</td></tr>
+<tr><td style="text-align:left">权重</td><td style="text-align:left">0.6</td><td style="text-align:left">0.4</td></tr>
+</tbody>
+</table>
+<h3 id='10.3-风险传导'>10.3 风险传导</h3>
+<p>密码库的安全缺陷具备强传染性：任何人基于 FIBEMATE 搭建上层系统，自动继承底层全部缺陷。即使明确声明&quot;仅工程演示&quot;，公开代码必然被复用。</p>
 <p>历史案例:</p>
-<li>ML-KEM nonce 截断 (旧时域版本): 自测往返正常，但密码安全性完全破坏——**静默高危逻辑漏洞**，仅靠外部交叉验证发现</li>
-<li>`decapsulate` 参数顺序错误: 自测试全部通过，但 liboqs 交叉验证全 fail</li>
-
-<p>### 10.4 工程推论</p>
-
-<p>1. <strong>KAT 测试不充分</strong> — 只能证明"合法输入下正常运行"，无法验证恶意输入和边界条件</p>
-<p>2. <strong>实验代码严格隔离</strong> — Feature flag 控制，不让 VWZ/LookingGlass 污染可信密码路径</p>
-<p>3. <strong>所有修改必须全量回归</strong> — 一行 <code>modMul</code> 或压缩函数修改可能引入静默逻辑缺陷</p>
-<p>4. <strong>跨库交叉验证为强制门禁</strong> — 任何密码核心逻辑变更必须通过 noble + liboqs 双端交叉验证</p>
-<p>5. <strong>稳定性优先于安全性</strong> — 当二者冲突时，优先保证稳定性（权重 0.6），安全性次之（0.4）</p>
-
-<p>---</p>
-
+<ul>
+<li>ML-KEM nonce 截断 (旧时域版本): 自测往返正常，但密码安全性完全破坏——静默高危逻辑漏洞，仅靠外部交叉验证发现</li>
+<li><code>decapsulate</code> 参数顺序错误: 自测试全部通过，但 liboqs 交叉验证全 fail</li>
+</ul>
+<h3 id='10.4-工程推论'>10.4 工程推论</h3>
+<ol>
+<li>KAT 测试不充分 — 只能证明&quot;合法输入下正常运行&quot;，无法验证恶意输入和边界条件</li>
+<li>实验代码严格隔离 — Feature flag 控制，不让 VWZ/LookingGlass 污染可信密码路径</li>
+<li>所有修改必须全量回归 — 一行 <code>modMul</code> 或压缩函数修改可能引入静默逻辑缺陷</li>
+<li>跨库交叉验证为强制门禁 — 任何密码核心逻辑变更必须通过 noble + liboqs 双端交叉验证</li>
+<li>稳定性优先于安全性 — 当二者冲突时，优先保证稳定性（权重 0.6），安全性次之（0.4）</li>
+</ol>
+<hr>
 <h2 id='11.-强制使用约束（必读）'>11. 强制使用约束（必读）</h2>
-
 <p>任何使用者必须遵守以下约束，违规使用产生的安全风险由使用者自行承担：</p>
-
-<p>1. <strong>禁止将本项目用于涉密、金融、政务、核心基础设施等安全关键场景</strong></p>
-<p>2. <strong>禁止手动开启 VWZ、LookingGlass 实验组件用于正式加密通信</strong></p>
-<p>3. <strong>禁止直接基于自定义 ML-KEM 实现搭建商用系统</strong></p>
-<p>4. <strong>所有测试数据、安全结论仅适用于当前 v3.3-preview 版本</strong>，后续迭代未核验前不做复用</p>
-
-<p>---</p>
-
+<ol>
+<li>禁止将本项目用于涉密、金融、政务、核心基础设施等安全关键场景</li>
+<li>禁止手动开启 VWZ、LookingGlass 实验组件用于正式加密通信</li>
+<li>禁止直接基于自定义 ML-KEM 实现搭建商用系统</li>
+<li>所有测试数据、安全结论仅适用于当前 v3.3.5 版本，后续迭代未核验前不做复用</li>
+</ol>
+<hr>
 <h2 id='12.-未来改进路线图'>12. 未来改进路线图</h2>
-
-<p>| 项目 | 时间 | 说明 |</p>
-<p>|:---|:---|:---|</p>
-<p>| ~~编译期 Feature Flag 隔离~~ | ~~2026-08-20~~ | ✅ 2026-08-25 完成：CI 门禁脚本 + 条件 require 验证（P0-01） |</p>
-<p>| ML-KEM 标准对齐固化 | 2026-08-25 | 跨库交叉验证 CI 门禁（P0） |</p>
-<p>| ~~废弃 TLS Path A 清理~~ | ~~2026-08-20~~ | ✅ 2026-08-25 完成：代码已清除 + 复盘文档 <code>docs/path-a-postmortem.md</code>（P0-03） |</p>
-<p>| 第三方安全审计 | 待定 | 最大杠杆项（见 §3.3） |</p>
-<p>| Bus Factor ≥ 2 | 8.31 后 | 开源招募 |</p>
-<p>| 物理 TVLA (ChipWhisperer) | Q4 2026 | 硬件侧信道实测（P0） |</p>
-<p>| 恒定时间实现 | Q1 2027 | 可能 C/Rust 重写核心 |</p>
-<p>| HSM 集成 | 远期 | PKCS#11 / TPM 支持 |</p>
-
-<p>---</p>
-
-<blockquote>**核心原则**: 诚实陈述安全边界。不夸大、不暗示、不隐藏。</blockquote>
-<blockquote>配套文件: [风险分级整改清单](./risk-rectification.md) · [THREAT_MODEL.md](./THREAT_MODEL.md) · [design-decisions.md](./design-decisions.md)</blockquote>
-
+<table>
+<thead><tr><th style="text-align:left">项目</th><th style="text-align:left">时间</th><th style="text-align:left">说明</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left"><del>编译期 Feature Flag 隔离</del></td><td style="text-align:left"><del>2026-08-20</del></td><td style="text-align:left">2026-08-25 完成：CI 门禁脚本 + 条件 require 验证（P0-01）</td></tr>
+<tr><td style="text-align:left">ML-KEM 标准对齐固化</td><td style="text-align:left">2026-08-25</td><td style="text-align:left">跨库交叉验证 CI 门禁（P0）</td></tr>
+<tr><td style="text-align:left"><del>废弃 TLS Path A 清理</del></td><td style="text-align:left"><del>2026-08-20</del></td><td style="text-align:left">2026-08-25 完成：代码已清除 + 复盘文档 <code>docs/path-a-postmortem.md</code>（P0-03）</td></tr>
+<tr><td style="text-align:left">第三方安全审计</td><td style="text-align:left">待定</td><td style="text-align:left">最大杠杆项（见 §3.3）</td></tr>
+<tr><td style="text-align:left">Bus Factor ≥ 2</td><td style="text-align:left">8.31 后</td><td style="text-align:left">开源招募</td></tr>
+<tr><td style="text-align:left"><del>预硅功耗 TVLA 流水线</del></td><td style="text-align:left"><del>—</del></td><td style="text-align:left">2026-09-07 完成（B1/B2/B3，双模式 TVLA + ADLA PASS，CI 门禁 + 方法论文档）</td></tr>
+<tr><td style="text-align:left">物理 TVLA (ChipWhisperer)</td><td style="text-align:left">延期（原 Q4 2026）</td><td style="text-align:left">硬件侧信道实测（P0）；CH340G 5V 电平不匹配阻塞，待换 CP2102/FT232</td></tr>
+<tr><td style="text-align:left">C 原生插件模糊测试 (libFuzzer/AFL++/OSS-Fuzz)</td><td style="text-align:left">待启动</td><td style="text-align:left">P1 缺口（SECURITY.md 已承认）</td></tr>
+<tr><td style="text-align:left">恒定时间实现</td><td style="text-align:left">Q1 2027</td><td style="text-align:left">可能 C/Rust 重写核心</td></tr>
+<tr><td style="text-align:left">HSM 集成</td><td style="text-align:left">远期</td><td style="text-align:left">PKCS#11 / TPM 支持</td></tr>
+</tbody>
+</table>
+<hr>
+<blockquote>核心原则: 诚实陈述安全边界。不夸大、不暗示、不隐藏。<br>配套文件: <a href="./risk-rectification.md">风险分级整改清单</a> · <a href="./THREAT_MODEL.md">THREAT_MODEL.md</a> · <a href="./design-decisions.md">design-decisions.md</a></blockquote>
+<hr>
+<h2 id='13.-第三方依赖被动暴露（image-size--无上游补丁）'>13. 第三方依赖被动暴露（image-size · 无上游补丁）</h2>
+<blockquote>诚实声明：本节记录一个已知、已记录、无上游补丁的第三方依赖暴露。它不是 FIBEMATE 的密码学实现缺陷，而是构建链传递依赖的被动暴露。按「不静默绕过」纪律显式记录，不通过 override 隐藏。</blockquote>
+<h3 id='13.1-事实（2026-09-现场核验）'>13.1 事实（2026-09 现场核验）</h3>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>受影响包</td><td><code>image-size</code>（传递依赖）</td></tr>
+<tr><td>引入路径</td><td><code>expo</code> / <code>react-native</code> / <code>@react-native/eslint-config</code> → <code>metro</code> → <code>image-size@^1.0.2</code>；<code>fibemate-mobile/package-lock.json</code> 实际锁定 <code>image-size@1.2.1</code></td></tr>
+<tr><td>漏洞区间</td><td><code>&lt;= 2.0.2</code>（<code>1.2.1</code> 在范围内）</td></tr>
+<tr><td>上游补丁</td><td>无（<code>first_patched_version = null</code>）——所有 <code>&lt;=2.0.2</code> 版本均受影响，无安全版本可 pin</td></tr>
+<tr><td>严重度</td><td><code>high</code></td></tr>
+<tr><td>漏洞类型</td><td>解析器无限循环 → 拒绝服务（DoS）</td></tr>
+<tr><td>关联 GHSA</td><td>GHSA-5p2g-fcmc-qvqq（JXL / HEIF 解析器无限循环）、GHSA-w3rx-r6r6-pgpr（ICNS 解析器无限循环）</td></tr>
+<tr><td>仓库位置</td><td><code>Lennonhaha/fibemate-mobile</code>（Expo/React Native 构建链）</td></tr>
+</tbody>
+</table>
+<h3 id='13.2-对-fibemate-的真实风险（诚实分级）'>13.2 对 FIBEMATE 的真实风险（诚实分级）</h3>
+<ul>
+<li>攻击面：<code>image-size</code> 由 <code>metro</code>（React Native 打包器）引入，属于构建期 / 开发期依赖，不进入 FIBEMATE 的密码学运行时（ML-KEM / ML-DSA / SM2 / X3DH / Double Ratchet 路径完全不涉及该包）。</li>
+<li>可达性：仅当攻击者能向 <code>metro</code> 打包流程投喂恶意构造的 ICNS/JXL/HEIF 文件时才触发无限循环 DoS——属构建管道内部风险，非面向用户的服务暴露。</li>
+<li>结论：对 FIBEMATE「后量子密码工程演示与验证平台」的产品级风险为低 / 间接；但作为安全卫生问题，必须记录而非忽略（见 §13.3）。</li>
+</ul>
+<h3 id='13.3-处理方式（不静默绕过）'>13.3 处理方式（不静默绕过）</h3>
+<ul>
+<li>Dependabot 显式压制：在 <code>fibemate-mobile/.github/dependabot.yml</code> 的 <code>ignore:</code> 中以 YAML 注释记录理由（不使用 <code>reason:</code> 字段——Dependabot v2 schema 不支持）。<code>image-size</code> 的 major bump 被忽略，避免 Dependabot 反复开无效 PR。</li>
+<li>不通过 override 隐藏：<code>package.json</code> 的 <code>overrides</code> 无法把 <code>image-size</code> pin 到安全版本（安全版本不存在），故不采用 override。</li>
+<li>告警保留：GitHub <code>image-size</code> 两个 Dependabot 告警保持 <code>open</code>，作为「已知、已记录、无补丁」的可见证据，不 dismiss、不 close。</li>
+<li>跟踪：待上游发布 <code>&gt;2.0.2</code> 补丁版本后，移除 <code>dependabot.yml</code> 中的 <code>image-size</code> ignore 规则，并升级 lockfile。</li>
+</ul>
+<h3 id='13.4-交叉引用与闭环'>13.4 交叉引用与闭环</h3>
+<ul>
+<li>本暴露已在技术能力说明 dossier §7（教训记录）登记（第 8 条：<code>first_patched_version: null</code> 实为「所有版本中招」，须查 lockfile 父链）。</li>
+<li>与本文档「诚实工程须声明做不到什么」原则一致：此处声明的是依赖供应链的被动暴露，而非掩盖。</li>
+<li>未做：未改 <code>package-lock.json</code>、未 dismiss 任何告警、未编辑 <code>mobile-ci.yml</code>。</li>
+</ul>
+<blockquote>交叉引用（闭环）：dossier §7 已反向链接本节（双向追溯）——两文档互相引用，审计时可双向追踪。</blockquote>
+<hr>
+<h2 id='14.-传递依赖告警总表（有补丁--等升级）'>14. 传递依赖告警总表（有补丁 · 等升级）</h2>
+<blockquote>诚实声明：本节记录 <code>fibemate-mobile</code> 与 <code>fibemate-react-native</code> 仓库中 Dependabot 告警涉及的有上游补丁但受父包约束暂未升级的传递依赖。与 §13（image-size · 无补丁 · 已 ignore）不同，这些包不应 ignore——待父包升级后 Dependabot 可自动修复。</blockquote>
+<h3 id='14.1-告警清单（2026-09-12-现场核验）'>14.1 告警清单（2026-09-12 现场核验）</h3>
+<table>
+<thead><tr><th>包</th><th>仓库</th><th>当前版本</th><th>漏洞区间</th><th>补丁版本</th><th>GHSA</th><th>严重度</th><th>引入路径（父包）</th></tr></thead>
+<tbody>
+<tr><td><code>browserslist</code></td><td>mobile / RN</td><td>4.28.5</td><td><code>&lt;= 4.28.6</code></td><td>4.28.7</td><td>— <em>(alert API 未返回 GHSA)</em></td><td>high</td><td><code>expo</code> / <code>@react-native/eslint-config</code> / <code>react-native</code></td></tr>
+<tr><td><code>browserslist</code></td><td>mobile / RN</td><td>4.28.5</td><td><code>&lt;= 4.28.6</code></td><td>4.28.7</td><td>— <em>(alert API 未返回 GHSA)</em></td><td>high</td><td>同上（不同漏洞，同补丁）</td></tr>
+<tr><td><code>brace-expansion</code></td><td>mobile / RN</td><td>5.0.7</td><td><code>&gt;= 3.0.0, &lt; 5.0.7</code></td><td>5.0.7</td><td>— <em>(alert API 未返回 GHSA)</em></td><td>high</td><td><code>@react-native/eslint-config</code> / <code>expo</code></td></tr>
+<tr><td><code>brace-expansion</code></td><td>mobile / RN</td><td>5.0.7</td><td><code>&lt; 1.1.16</code></td><td>1.1.16</td><td>— <em>(alert API 未返回 GHSA)</em></td><td>high</td><td>同上（v1.x 系列，间接依赖；项目实际使用 v3-v4，第二条不触发）</td></tr>
+</tbody>
+</table>
+<h3 id='14.2-为什么还没修'>14.2 为什么还没修</h3>
+<p>这些是传递依赖——它们的版本由父包（<code>expo</code>、<code>@react-native/eslint-config</code>、<code>react-native</code>）的 lockfile 间接决定。Dependabot 已在两仓激活（<code>fibemate-mobile</code> 于 2026-09-12 部署 dependabot.yml，<code>fibemate-react-native</code> 于同日更新 ignore 规则），但父包未升级时 Dependabot 可能无法独立 bump 传递依赖。</p>
+<h3 id='14.3-处置方式'>14.3 处置方式</h3>
+<ul>
+<li>不 ignore：有补丁版本存在，ignore 会隐藏告警、阻碍后续自动修复。</li>
+<li>不手动 override：<code>package.json</code> overrides 会破坏 lockfile 一致性、增加维护负担。</li>
+<li>等 Dependabot 自动升级：已配置 <code>groups</code> + <code>automerge</code> 标签，待父包发布新版本或 Dependabot 解析传递依赖后自动开 PR。</li>
+<li>告警保持 open：作为可见跟踪凭证，不 dismiss、不 close。</li>
+<li>定期复核：每周检查 Dependabot 是否已开升级 PR；若 30 天内仍未自动修复，评估手动 <code>npm update &lt;package&gt;</code> 的可行性。</li>
+</ul>
+<h3 id='14.4-与-13-的区别'>14.4 与 §13 的区别</h3>
+<table>
+<thead><tr><th>维度</th><th>§13（image-size）</th><th>§14（browserslist / brace-expansion）</th></tr></thead>
+<tbody>
+<tr><td>上游补丁</td><td>无（first_patched=null）</td><td>有（4.28.7 / 5.0.7 / 1.1.16）</td></tr>
+<tr><td>处置</td><td>Dependabot ignore</td><td>不 ignore，等自动升级</td></tr>
+<tr><td>告警</td><td>保持 open（无补丁铁证）</td><td>保持 open（待升级跟踪）</td></tr>
+<tr><td>风险</td><td>构建期 DoS，无缓解</td><td>构建期 DoS，升版本即修复</td></tr>
+</tbody>
+</table>
+<h3 id='14.5-交叉引用'>14.5 交叉引用</h3>
+<ul>
+<li>两仓 dependabot.yml 配置详见各自仓库 <code>.github/dependabot.yml</code>。</li>
+<li>auto-merge workflow 详见各自仓库 <code>.github/workflows/dependabot-auto-merge.yml</code>。</li>
+<li>dossier §7 lesson #8（<code>first_patched_version: null</code> 判定逻辑）适用于 §13，§14 为其反面（有补丁的场景）。</li>
+</ul>
 
 <hr>
 <footer>
 <p>FIBEMATE v3.3.5 · GPL-3.0-only · <a href="https://fibemate.net">fibemate.net</a> · <a href="https://github.com/Lennonhaha/fibemate">GitHub</a></p>
-<p>文档最后更新: 2026-09-23 · <a href="/docs/documentation.html">返回文档中心</a></p>
+<p>文档最后更新: 2027-01-02 · <a href="/docs/documentation.html">返回文档中心</a></p>
 </footer>
 </body>
 </html>

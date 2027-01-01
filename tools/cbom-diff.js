@@ -19,7 +19,7 @@
  *   3 — 有严重变更（量子脆弱算法被引入）
  */
 
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -48,7 +48,7 @@ if (!newHash) newHash = 'HEAD';
 // ════════════════════════════
 function loadCBOM(hash) {
   try {
-    const raw = execSync(`git show ${hash}:tools/cbom-cyclonedx.json`, {
+    const raw = execFileSync('git', ['show', `${hash}:tools/cbom-cyclonedx.json`], {
       encoding: 'utf-8',
       maxBuffer: 10 * 1024 * 1024,
       stdio: ['pipe', 'pipe', 'pipe'],
