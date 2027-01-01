@@ -14,15 +14,91 @@ permissions:
 
 jobs:
   osv-scan:
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
-    with:
-      # The config carries dated, written exceptions; without this flag the file
-      # is inert and the scan would report the same accepted risks again.
-      scan-args: |-
-        -r
-        --config=osv-scanner.toml
-        ./
+    runs-on: ubuntu-latest
+    # #896: the reusable workflow pinned its actions by SHA but pulled
+    # ghcr.io/google/osv-scanner-action by tag. This local job runs the same
+    # v2.8.1 image by content digest, so the scanner bytes cannot change
+    # without a tree change.
     permissions:
       actions: read
       contents: read
       security-events: write
+    env:
+      OSV_SCANNER_IMAGE: ghcr.io/google/osv-scanner-action@sha256:126ac5c936e5bb0180f012faec3e6916e57fcf505dc333c6b5024fa9f7c19de9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run osv-scanner
+        id: scan
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The config carries dated, written exceptions; without this flag the
+          # file is inert and the scan would report the same accepted risks again.
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            --entrypoint /root/osv-scanner \
+            "$OSV_SCANNER_IMAGE" \
+            --output=results.json \
+            --format=json \
+            -r \
+            --config=osv-scanner.toml \
+            ./
+
+      # osv-scanner exits non-zero both when it finds vulnerabilities, which the
+      # reporter step below is responsible for acting on, and when the scan itself
+      # fails, so the continue-on-error above cannot tell the two apart. A scan that
+      # fails writes no results file, and the reporter treats a missing --new file as
+      # "no vulnerabilities found" and exits 0, which would turn a failed scan into a
+      # passing check. Report only on a scan that produced results.
+      - name: Check that the scan completed
+        if: ${{ steps.scan.outcome == 'failure' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -s results.json ]; then
+            echo "::error::OSV-Scanner failed without writing results.json, so there are no results to report on. Failing the job rather than reporting no vulnerabilities found. See the Run osv-scanner step for the cause."
+            exit 1
+          fi
+
+      - name: Run osv-scanner reporter
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            --entrypoint /root/osv-reporter \
+            "$OSV_SCANNER_IMAGE" \
+            --output=results.sarif \
+            --new=results.json \
+            --gh-annotations=false \
+            --fail-on-vuln=true
+
+      - name: Upload OSV SARIF and JSON report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OSV Scanner results
+          path: |
+            results.sarif
+            results.json
+          retention-days: 5
+
+      - name: Upload SARIF to code scanning
+        if: ${{ !cancelled() && hashFiles('results.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif
+
+      - name: Print code scanning URL
+        if: ${{ !cancelled() && hashFiles('results.sarif') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "View the OSV-Scanner results in the Security tab:"
+          echo "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/security/code-scanning?query=is%3Aopen+branch%3A${GITHUB_REF_NAME}+tool%3Aosv-scanner"
