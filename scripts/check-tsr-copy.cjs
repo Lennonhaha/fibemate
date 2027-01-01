@@ -213,12 +213,12 @@ if (process.argv.includes('--self-test')) {
     },
     {
       name: 'backticked lg-NNN with the strict count (README shape)',
-      line: `| TSR | 370 个 \`.tsr\`（259 个不同 basename，${n.lgNNNTokens} 个 \`lg-NNN\` 令牌） |`,
+      line: `| TSR | 372 个 \`.tsr\`（260 个不同 basename，${n.lgNNNTokens} 个 \`lg-NNN\` 令牌） |`,
       rules: [],
     },
     {
       name: 'backticked lg-NNN still rejects the loose count',
-      line: `| TSR | 370 个 \`.tsr\`（259 个不同 basename，${n.tokens} 个 \`lg-NNN\` 令牌） |`,
+      line: `| TSR | 372 个 \`.tsr\`（260 个不同 basename，${n.tokens} 个 \`lg-NNN\` 令牌） |`,
       rules: ['tokens'],
     },
     {

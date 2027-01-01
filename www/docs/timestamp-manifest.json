@@ -2409,5 +2409,17 @@
     "sha256": "6bce60a912f3c9f15ed95f360a77173469e0c89fc5f6348233b6f4cf08dd7dba",
     "dir": "www/docs/tsa/2026-12-27-integrity-manifest",
     "size": 4651
+  },
+  {
+    "tsr": "lg-120-integrity-manifest.tsr",
+    "sha256": "ba9f3e5df91b5148daea0684f4f94bb9df30963ecbef9efa5613704c204a9b85",
+    "dir": "docs/tsa/2027-01-02-integrity-manifest",
+    "size": 4652
+  },
+  {
+    "tsr": "lg-120-integrity-manifest.tsr",
+    "sha256": "ba9f3e5df91b5148daea0684f4f94bb9df30963ecbef9efa5613704c204a9b85",
+    "dir": "www/docs/tsa/2027-01-02-integrity-manifest",
+    "size": 4652
   }
 ]

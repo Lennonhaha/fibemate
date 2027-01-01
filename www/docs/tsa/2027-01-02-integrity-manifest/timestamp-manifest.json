@@ -1,0 +1,73 @@
+{
+  "package": "§11.9 integrity baseline re-anchor, 2027-01-02",
+  "issue": "#1157",
+  "refs": [
+    "#1157"
+  ],
+  "supersedes": "docs/tsa/2026-12-27-integrity-manifest/lg-119-integrity-manifest.tsr",
+  "context": {
+    "source_change_commit": "a1eec15c7ea253a7e531674b188903505c1d1c8a",
+    "source_change_note": "JSDoc-only update to packages/pqc-kem/src/ml-kem-768.js (42/42, strippedEqual=true, no logic change).",
+    "bundle_rebuild_commit": "f66bc2c33c913fb9911967b7a94e1867b22e07a3",
+    "baseline_refresh_commit": "ef85081a900d19c97af01608a90f590021f769f9",
+    "break_glass": "Maintainer Lennonhaha posted the audit line on PR #1157: reviewed commit f66bc2c33c913fb9911967b7a94e1867b22e07a3 (+36/-0, 42/42 JSDoc only, no logic change); baseline f3258f95deb377dfc9f8af034e280a1a2b90afbdecc6168b4a70e07c6ac6775a -> e8edb5b1ba55dc95c1d972aa4a9313e8a3b5a10e3093a6cf320f33bbf957a467; scoped to this PR, not an independent third-party audit; independent review still owed."
+  },
+  "old_token": {
+    "file": "docs/tsa/2026-12-27-integrity-manifest/lg-119-integrity-manifest.tsr",
+    "status": "historical only — superseded by baseline refresh",
+    "reason": "lg-119 anchored test/INTEGRITY-MANIFEST.json sha ad216d9cc5d51e136b31e9f9aac168573c127935da67fd499de0091b2569ddb7 (module f3258f95). The baseline refreshed to module e8edb5b1 (manifest 7382c50b) in commit ef85081a900d19c97af01608a90f590021f769f9 following the f66bc2c33c913fb9911967b7a94e1867b22e07a3 ct-census bundle rebuild. lg-119 imprint no longer matches the current manifest; it still verifies against its own request (OK). Not modified or reused.",
+    "imprint": "ad216d9cc5d51e136b31e9f9aac168573c127935da67fd499de0091b2569ddb7",
+    "imprint_matches_current_manifest": false,
+    "object_bytes": 211,
+    "object_git_commit": "b3c3572f138008565b6a7ffa3a191225709f71ad",
+    "bound_module_sha256": "f3258f95deb377dfc9f8af034e280a1a2b90afbdecc6168b4a70e07c6ac6775a",
+    "bound_module_bytes": 52397
+  },
+  "object": {
+    "file": "test/INTEGRITY-MANIFEST.json",
+    "bytes": 211,
+    "sha256": "7382c50b858b9fa28977dca70762db46111048be0c6185a7402e1897618c5c49",
+    "git_commit": "ef85081a900d19c97af01608a90f590021f769f9"
+  },
+  "bound_module": {
+    "file": "www/crypto/ml-kem-768.js",
+    "bytes": 54861,
+    "sha256": "e8edb5b1ba55dc95c1d972aa4a9313e8a3b5a10e3093a6cf320f33bbf957a467",
+    "note": "The manifest asserts this hash for the shipped module; the token covers the manifest, and the manifest covers this value. www/demo/ml-kem-768.js is byte-identical to this bundle but is not a manifest key."
+  },
+  "index": {
+    "file": "SHA256SUMS",
+    "bytes": 186,
+    "sha256": "b52b4dd41b5a70e10cc97b8fc1faccf9c721ac8b02dacc68c796f517db53ccf1",
+    "covered_by_token": false,
+    "note": "Convenience index of the two objects. Deliberately not timestamped by this token; nothing in this package claims otherwise."
+  },
+  "token": {
+    "id": "lg-120",
+    "tsq": "lg-120-integrity-manifest.tsq",
+    "tsq_bytes": 59,
+    "tsq_sha256": "664d8910b4d65481a8a1084c20e549974ddd802fd52b920ce3b1ce8a4e4b9462",
+    "tsr": "lg-120-integrity-manifest.tsr",
+    "tsr_bytes": 4652,
+    "tsr_sha256": "ba9f3e5df91b5148daea0684f4f94bb9df30963ecbef9efa5613704c204a9b85",
+    "tsa": "FreeTSA",
+    "tsa_url": "https://freetsa.org/tsr",
+    "serial": "0x0B51DA4F",
+    "timestamp": "Jan  1 22:21:43.564 2027 GMT",
+    "status": "Granted",
+    "signature_verified_against": "docs/tsa/2026-09-06-vwz-rank2/freetsa-root-ca.pem",
+    "openssl_verify": "OK",
+    "imprint_matches_object": true
+  },
+  "negative_control": {
+    "command": "openssl ts -verify -in docs/tsa/2026-12-27-integrity-manifest/lg-119-integrity-manifest.tsr -data test/INTEGRITY-MANIFEST.json -CAfile docs/tsa/2026-09-06-vwz-rank2/freetsa-root-ca.pem",
+    "result": "Verification: FAILED — ts_check_imprints: message imprint mismatch",
+    "meaning": "lg-119 still verifies as a token (tsq vs tsr: OK) but does not match the refreshed manifest bytes. A moved object, not a broken signature."
+  },
+  "positive_control": {
+    "command": "openssl ts -verify -in docs/tsa/2027-01-02-integrity-manifest/lg-120-integrity-manifest.tsr -data test/INTEGRITY-MANIFEST.json -CAfile docs/tsa/2026-09-06-vwz-rank2/freetsa-root-ca.pem",
+    "result": "Verification: OK",
+    "cross_check": "token message imprint == sha256(test/INTEGRITY-MANIFEST.json) == 7382c50b858b9fa28977dca70762db46111048be0c6185a7402e1897618c5c49 (independent hexdump extraction, 64 hex chars)"
+  },
+  "claim_boundary": "The token proves the manifest file existed in this exact form at 2027-01-01T22:21:43Z (2027-01-02 06:21 CST). It does not prove the module hash inside the manifest was correct at any earlier time, and it does not re-sign lg-119 or the 2026-06-08 token. Break-glass audit line posted by maintainer Lennonhaha on PR #1157 (scoped to this PR, not an independent third-party audit; independent review still owed)."
+}
