@@ -27,28 +27,37 @@ packs:
 # only when it is passed through the `config-file` input (see codeql.yml), so
 # that file had no effect. Original per-filter reason comments stay in history.
 query-filters:
+  # Historical triage: 24 alerts were duplicate JSON keys in migration-priority.html (reassigned later by BLOOM_DATA) and 2 dead duplicate sendMessage in nexus-community.js (removed in v3.3.7 packaging); no served exploit path.
   - exclude:
       id: js/overwritten-property
+  # Historical triage: wasm-sm2 AssemblyScript u64 shifts (JS 32-bit semantics false positive) and bloom-filter MurmurHash3 64-bit split; low value for current tree.
   - exclude:
       id: js/shift-out-of-range
   # Re-evaluated 2026-12-29 (F-02): 15 historical alerts (13 dismissed
   # false-positive, 2 fixed) are non-secret Math.random uses (three.js UUID
   # helper, canvas animation, exchange/session ids, legacy community fallback
-  # id). Re-enabling now would surface them as new open high-security alerts
-  # and block every PR under the #591 Option B thresholds until dismissed;
-  # keep excluded until those call sites are triaged.
+  # id).
+  # Re-simulated 2027-01-02 (codeql-sim/unexclude-20270102 run 53198961601):
+  # re-enabling now yields 1 new high-security alert at
+  # www/main-tiled.html:1444 (Math.random in a security context); keep
+  # excluded until that call site is triaged.
   - exclude:
       id: js/insecure-randomness
+  # Historical triage: developer-only tools/cbom-diff.js execSync with an internal git hash; not a served path; execFileSync conversion is in v3.3.7 packaging.
   - exclude:
       id: js/indirect-command-line-injection
+  # False positive #463: internal XofShake.absorb loop in ml-kem-768.js derives from KEM-internal data, not user input.
   - exclude:
       id: js/loop-bound-injection
   # Re-evaluated 2026-12-29 (F-02): 3 historical alerts (all dismissed
   # won't-fix) are read-then-write races in local maintenance scripts
   # (scripts/fix-ctrl-chars.cjs, scripts/daily-audit.js,
-  # tools/cars-snapshot.js), not in a served path. Keep excluded; revisit if
-  # those scripts move into production.
+  # tools/cars-snapshot.js).
+  # Re-simulated 2027-01-02 (codeql-sim/unexclude-20270102 run 53198961601):
+  # re-enabling now yields 10 new high-security alerts in local scripts plus
+  # src/lib/served-tree.js:54; keep excluded pending triage.
   - exclude:
       id: js/file-system-race
+  # Historical alert #763 was a useless comparison in test/test-cross-lang-seeded.js; test-only code, no production boundary.
   - exclude:
       id: js/useless-comparison-test
