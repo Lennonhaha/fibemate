@@ -52,10 +52,16 @@ signature 3309 / 2420 / 4627.
 ## Compatibility
 
 Key generation is byte-for-byte compatible with the NIST ACVP vectors for all three parameter sets
-(75/75). Deterministic signatures are byte-identical to `@noble/post-quantum` 0.7.1 for
-ML-DSA-44/65/87 on fixed seeds, and signatures, `pk` and `sk` interoperate in both
-directions. The test suite asserts that equality (`test/sign-deterministic-parity.test.js`,
-33 assertions); it is not inferred from "it round-trips".
+(75/75). The full ACVP FIPS 204 sigGen/sigVer matrix is pinned in
+`kat-vectors/ml-dsa-acvp-manifest.json` (540 tests in 36 groups, with upstream source blob IDs
+and per-file SHA-256 pins). The public external pure interface is exercised against the 135
+vectors it can represent — 90 sigGen (45 deterministic, 45 randomized via `extraEntropy`) and
+45 sigVer (9 accept, 36 reject) — and all match. The remaining 405 vectors require the preHash
+or internal/externalMu interfaces this package does not expose; they are recorded as unsupported
+and are not claimed as passing. Deterministic signatures are byte-identical to
+`@noble/post-quantum` 0.7.1 for ML-DSA-44/65/87 on fixed seeds, and signatures, `pk` and `sk`
+interoperate in both directions. The test suite asserts that equality
+(`test/sign-deterministic-parity.test.js`, 33 assertions); it is not inferred from "it round-trips".
 
 The distinction matters: verification never recomputes `ρ''` and never calls `ExpandMask`, so
 six FIPS 204 deviations in the signing path were invisible to every round-trip test this
