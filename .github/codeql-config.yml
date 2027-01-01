@@ -31,24 +31,9 @@ query-filters:
       id: js/overwritten-property
   - exclude:
       id: js/shift-out-of-range
-  # Re-evaluated 2026-12-29 (F-02): 15 historical alerts (13 dismissed
-  # false-positive, 2 fixed) are non-secret Math.random uses (three.js UUID
-  # helper, canvas animation, exchange/session ids, legacy community fallback
-  # id). Re-enabling now would surface them as new open high-security alerts
-  # and block every PR under the #591 Option B thresholds until dismissed;
-  # keep excluded until those call sites are triaged.
-  - exclude:
-      id: js/insecure-randomness
   - exclude:
       id: js/indirect-command-line-injection
   - exclude:
       id: js/loop-bound-injection
-  # Re-evaluated 2026-12-29 (F-02): 3 historical alerts (all dismissed
-  # won't-fix) are read-then-write races in local maintenance scripts
-  # (scripts/fix-ctrl-chars.cjs, scripts/daily-audit.js,
-  # tools/cars-snapshot.js), not in a served path. Keep excluded; revisit if
-  # those scripts move into production.
-  - exclude:
-      id: js/file-system-race
   - exclude:
       id: js/useless-comparison-test

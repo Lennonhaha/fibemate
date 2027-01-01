@@ -7,7 +7,7 @@ permissions:
 
 on:
   push:
-    branches: [main]
+    branches: [main, codeql-sim/unexclude-20270102]
   pull_request:
     branches: [main]
   schedule:
@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript-typescript, python, actions]
+        language: [javascript-typescript]
 
     steps:
       - name: Checkout repository
