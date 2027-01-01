@@ -1,6 +1,6 @@
 {
   "name": "fibemate-pqc-kem",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "ML-KEM-768 (FIPS 203) - post-quantum KEM with optional C native addon.",
   "keywords": [
     "ml-kem",
