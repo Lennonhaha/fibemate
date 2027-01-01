@@ -7,7 +7,7 @@
       "value": 372,
       "unit": "files",
       "scope": "tracked RFC 3161 .tsr files, git ls-files (no dedupe); the 2026-12-05 integrity-manifest pair added 2026-12-07; every remaining file classified valid by scripts/count-tsr.cjs",
-      "date": "2027-01-02",
+      "date": "2027-01-01",
       "command": "git ls-files '*.tsr' | wc -l",
       "recompute": "git"
     },
@@ -15,7 +15,7 @@
       "value": 265,
       "unit": "tokens",
       "scope": "sha256 of each tracked .tsr blob, duplicates collapsed",
-      "date": "2027-01-02",
+      "date": "2027-01-01",
       "command": "for f in $(git ls-files '*.tsr'); do git show HEAD:$f | sha256sum; done | sort -u | wc -l",
       "recompute": "git"
     },
@@ -23,7 +23,7 @@
       "value": 251,
       "unit": "files",
       "scope": "tracked RFC 3161 .tsq files, git ls-files (no dedupe)",
-      "date": "2027-01-02",
+      "date": "2027-01-01",
       "command": "git ls-files '*.tsq' | wc -l",
       "recompute": "git"
     },
@@ -31,7 +31,7 @@
       "value": 140,
       "unit": "tokens",
       "scope": "sha256 of each tracked .tsq blob, duplicates collapsed",
-      "date": "2027-01-02",
+      "date": "2027-01-01",
       "command": "for f in $(git ls-files '*.tsq'); do git show HEAD:$f | sha256sum; done | sort -u | wc -l",
       "recompute": "git"
     },
