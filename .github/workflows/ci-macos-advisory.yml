@@ -16,19 +16,19 @@
 # while queued still ends the run as failure -- continue-on-error does not
 # cover cancellation, and no step ever runs (steps=0), so nothing inside the
 # job can turn it green. Measured over the workflow's first 11 runs: 9 failure,
-# 1 success. Only the trigger frequency is fixable, so this now runs once a day
+# 1 success. Only the trigger frequency is fixable, so this runs once a day
 # plus workflow_dispatch, with per-ref serialisation.
+#
+# 2027-01-02 (#1051): the daily schedule still produced "Run failed" mail when
+# a queued macOS leg was cancelled (12-24 through 12-30), while two runs on
+# 12-31 and 2027-01-01 passed both legs. A cancellation cannot be neutralised
+# from inside the job, so the automatic trigger is disabled. The workflow is
+# workflow_dispatch only; macOS coverage remains advisory and manual.
 
 name: ci-macos-advisory
 permissions: read-all
 
 on:
-  # Per-push and per-PR triggers were removed on 2026-12-23. A cancelled job
-  # counts as a failed run even with continue-on-error, so every push produced
-  # up to four "Run failed" mails for legs that never started (see below).
-  # Daily + manual keeps the signal without the noise.
-  schedule:
-    - cron: '17 3 * * *'
   workflow_dispatch:
 
 concurrency:

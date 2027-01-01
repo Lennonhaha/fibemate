@@ -50,6 +50,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the mtime-keyed cache served the previous manifest — which is exactly what the
   case asserts against. It now uses a monotonic counter. (#789)
 
+## [3.3.7] - 2027-01-02
+
+### Changed
+
+- **Version fields aligned on 3.3.7.** `VERSION.json`, `package.json`,
+  `package-lock.json`, the SBOM copies and the CBOM now say 3.3.7, and the site
+  version markers and JSON-LD match. The release tag is cut separately after merge.
+- **Release tag namespace documented (#1149).** `docs/RELEASE-TAG-NAMESPACE.md`
+  reserves plain `vX.Y.Z` tags for the main repository, requires `<pkg>-vX.Y.Z`
+  for sub-packages, and records that the legacy `pqc-kem-v0.1.0` tag and existing
+  Releases are kept unchanged.
+- **Legacy nexus community assets removed.** `www/js/nexus-community.js` and
+  `www/js/nexus-integration.js` are deleted whole (the duplicated `sendMessage`
+  definition and its unreachable encryption branch are gone), and
+  `test/legacy-community-assets.test.js` now guards both files.
+- **Security limitations sync and HTML regeneration.** `docs/security-limitations.md`
+  updates the version premise to the four published `fibemate-core` versions
+  (`0.1.0`–`0.1.3`), and `www/docs/security-limitations.html` is regenerated from
+  the new Markdown with the broken `<p>###` headings fixed and frozen TSA manifests
+  untouched.
+- **ePrint dispute note and pqc-readiness correction.** `docs/security-model.md`
+  records the disputed ePrint 2026/1591 and 2026/1693 status without changing the
+  MLWE/QROM wording; `docs/pqc-readiness.md` marks `lg-078` as not yet ingested.
+- **three.js r157 deduplicated.** The duplicate `www/lg-tensor/lib/` copy is removed
+  and the import map points at the single `www/vwz-tensor/lib/` copy.
+- **ML-KEM-768 interop public report added.** A durable JSON report, its SHA-256
+  and a human companion live under `reports/2027-01-01-ml-kem-768-interop/`.
+- **CI and tooling hardening.** The CodeQL config records a reason for every query
+  exclusion and the re-simulation evidence (#1114); `tools/cbom-diff.js` passes
+  `git show` through `execFileSync`; the advisory macOS workflow is manual-only
+  after cancelled runs kept sending failure mail (#1051).
+- **JSDoc coverage in `packages/pqc-kem/src/ml-kem-768.js`** is raised above 50%
+  without logic changes.
+
 ## [3.3.5] - 2026-12-03
 
 ### Changed

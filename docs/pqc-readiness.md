@@ -139,7 +139,7 @@ FIBEMATE采用的X25519MLKEM768混合密钥交换满足组合安全性质：
 |TLS命名组|X25519MLKEM768 (0x11ec)|IANA TLS NamedGroup #4588|
 |KDF原语|HKDF-SHA256|RFC 8446 §7.1 TLS1.3标准KDF|
 |客户端降级策略|套件优先级 `X25519MLKEM768:prime256v1:x25519`|不支持PQC客户端自动回退传统ECDH|
-|TLA+协议验证|Path C-2状态机，7条不变式+1条时序性质（L_Reach），26,115 distinct 状态（133,891 generated，2026-11-14 实测）无违例|自研建模；TSR lg-069 / lg-078|
+|TLA+协议验证|Path C-2状态机，7条不变式+1条时序性质（L_Reach），26,115 distinct 状态（133,891 generated，2026-11-14 实测）无违例|自研建模；TSR lg-069（lg-078 未入库）|
 
 ### 2.5.3 威胁模型与安全边界
 

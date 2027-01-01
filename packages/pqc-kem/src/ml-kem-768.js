@@ -32,6 +32,7 @@ const CT_STRICT = typeof process !== 'undefined' && !!process.env
 
 let _currentParamSet = 'ML-KEM-768';
 
+/** Switch the runtime ML-KEM parameter set and refresh cached constants. */
 function loadParams(paramSet) {
     const p = getParams(paramSet);
     _KYBER_N = p.N; _KYBER_Q = p.Q; KYBER_K = p.k;
@@ -78,6 +79,7 @@ const ZETAS = new Int16Array([
 // ============================================================================
 // Constant-time helpers (audit/tvla use only; production WASM path is authoritative)
 // ============================================================================
+/** Constant-time byte select: mask 0xFF returns a, 0x00 returns b. */
 function ctSelectByte(a, b, mask) { return (a & mask) | (b & (0xFF ^ mask)); }
 
 /** Constant-time Uint8Array select. mask=0xFF → ok; 0x00 → reject. */
@@ -96,8 +98,11 @@ function ctEqMask(a, b) {
     return ((diff - 1) >> 31) & 0xFF;
 }
 
+/** Zero a Uint8Array in place. */
 function zeroizeU8(a) { for (let i = 0; i < a.length; i++) a[i] = 0; }
+/** Zero an Int16Array in place. */
 function zeroizeI16(a) { for (let i = 0; i < a.length; i++) a[i] = 0; }
+/** Zero every Int16Array polynomial in a vector in place. */
 function zeroizePolyVec(v) { for (let i = 0; i < v.length; i++) zeroizeI16(v[i]); }
 
 // ============================================================================
@@ -114,6 +119,7 @@ function zeroizePolyVec(v) { for (let i = 0; i < v.length; i++) zeroizeI16(v[i])
 // (a canonical value plus a CBD sample). modSub only ever sees canonical operands,
 // so its result stays in (-Q, Q) and one lift is exact. Both return [0, Q).
 // ============================================================================
+/** Reduce a signed coefficient into [0, Q) with branchless masks. */
 function _canon(a) {
     let r = a | 0;
     r += Q & (r >> 31);
@@ -121,6 +127,7 @@ function _canon(a) {
     return r;
 }
 
+/** Branchless modular addition into [0, Q); accepts inputs in (-2Q, 2Q). */
 function modAdd(a, b) {
     let r = (a | 0) + (b | 0);
     r += Q & (r >> 31);
@@ -129,11 +136,13 @@ function modAdd(a, b) {
     r -= Q & ~((r - Q) >> 31);
     return r;
 }
+/** Branchless modular subtraction into [0, Q) for canonical operands. */
 function modSub(a, b) {
     let r = (a | 0) - (b | 0);   // (-Q, Q) for canonical a, b
     r += Q & (r >> 31);
     return r;
 }
+/** Branchless modular multiplication using a 12-bit shift-add ladder. */
 function modMul(a, b) {
     let x = _canon(a), y = _canon(b), acc = 0;
     for (let i = 0; i < 12; i++) {
@@ -145,6 +154,7 @@ function modMul(a, b) {
     }
     return acc;
 }
+/** Branchless additive inverse modulo Q. */
 function modNeg(a) {
     const n = _canon(a);
     const nz = (n | -n) >> 31;   // -1 when n != 0
@@ -154,6 +164,7 @@ function modNeg(a) {
 // ============================================================================
 // NTT / iNTT — 1:1 with @noble/curves FFTCore (genCrystals Kyber mode)
 // ============================================================================
+/** Forward NTT in place using DIT butterflies (FIPS 203). */
 function ntt(f) {
     let step = 1;
     for (let s = 8; s > 1; s--) {
@@ -175,6 +186,7 @@ function ntt(f) {
 // The iNTT butterfly runs on the branchless field layer (modAdd/modSub/modMul),
 // so no operation here depends on a coefficient: the only varying operand is the
 // ZETAS index, which is public. See #784 — this note used to say the opposite.
+/** Inverse NTT in place using inverse butterflies and N^-1 scaling. */
 function intt(f) {
     let step = 1;
     for (let s = 2; s <= 8; s++) {
@@ -203,6 +215,7 @@ function intt(f) {
 // backend is now an error instead of a silent wrong answer. See issue #384.
 // ============================================================================
 let _nobleSha3;
+/** Resolve and cache the optional @noble/hashes SHA-3 backend. */
 function nobleSha3() {
   if (_nobleSha3 !== undefined) return _nobleSha3;
   for (const id of ['@noble/hashes/sha3.js', '@noble/hashes/sha3']) {
@@ -211,6 +224,7 @@ function nobleSha3() {
   _nobleSha3 = null;
   return _nobleSha3;
 }
+/** Build the explicit error thrown when no SHA-3 backend is available. */
 function noSha3Backend(name) {
   const err = new Error(
     'ML-KEM: no SHA-3 backend for ' + name +
@@ -220,18 +234,21 @@ function noSha3Backend(name) {
   err.code = 'FIBEMATE_PQC_KEM_NO_SHA3';
   return err;
 }
+/** SHA3-256 via node:crypto, then @noble/hashes; throws without a backend. */
 function sha3_256(d) {
   try { return require('crypto').createHash('sha3-256').update(new Uint8Array(d)).digest(); } catch (_e) {}
   const n = nobleSha3();
   if (n && typeof n.sha3_256 === 'function') return n.sha3_256(new Uint8Array(d));
   throw noSha3Backend('sha3_256');
 }
+/** SHA3-512 via node:crypto, then @noble/hashes; throws without a backend. */
 function sha3_512(d) {
   try { return require('crypto').createHash('sha3-512').update(new Uint8Array(d)).digest(); } catch (_e) {}
   const n = nobleSha3();
   if (n && typeof n.sha3_512 === 'function') return n.sha3_512(new Uint8Array(d));
   throw noSha3Backend('sha3_512');
 }
+/** SHAKE128 XOF via node:crypto, then @noble/hashes; throws without a backend. */
 function shake128(d, len) {
   try { return require('crypto').createHash('shake128', { outputLength: len }).update(new Uint8Array(d)).digest(); } catch (_e) {}
   const n = nobleSha3();
@@ -241,6 +258,7 @@ function shake128(d, len) {
   if (n && typeof n.shake128 === 'function') return n.shake128(new Uint8Array(d), { dkLen: len });
   throw noSha3Backend('shake128');
 }
+/** SHAKE256 XOF via node:crypto, then @noble/hashes; throws without a backend. */
 function shake256(d, len) {
   try { return require('crypto').createHash('shake256', { outputLength: len }).update(new Uint8Array(d)).digest(); } catch (_e) {}
   const n = nobleSha3();
@@ -259,6 +277,7 @@ function shake256(d, len) {
 // bits instead is well defined for any input and costs nothing; the contract is
 // still stated, and checked under FIBEMATE_KEM_STRICT, because a caller that
 // hands over a value >= Q gets silently wrong bits rather than an error.
+/** Encode 256 coefficients with d bits each (FIPS 203 ByteEncode_d). */
 function byteEncode(f,d){
     const out=new Uint8Array(N*d>>>3);
     for(let i=0;i<N;i++){
@@ -268,6 +287,7 @@ function byteEncode(f,d){
     }
     return out
 }
+/** Decode 256 coefficients with d bits each, reducing modulo Q for d = 12. */
 function byteDecode(data,d){const f=new Int16Array(N);for(let i=0;i<N;i++){let t=0;for(let j=0;j<d;j++){const bi=i*d+j;t|=((data[bi>>>3]>>>(bi&7))&1)<<j}if(d===12&&t>=Q)t-=Q;f[i]=t}return f}
 
 // Compress_d(x) = round(2^d * x / Q) mod 2^d, as in FIPS 203 §4.2.1. The division
@@ -281,6 +301,7 @@ function byteDecode(data,d){const f=new Int16Array(N);for(let i=0;i<N;i++){let t
 // 16 — the carry has to wrap, which the mask does and a plain clamp would not.
 //
 // @precondition f[i] in [0, Q); checked under FIBEMATE_KEM_STRICT only.
+/** FIPS 203 Compress_d using branchless restoring division and rounding. */
 function compress(f,d){
     const g=new Int16Array(N);
     const mask=(1<<d)-1;
@@ -299,10 +320,12 @@ function compress(f,d){
     }
     return g;
 }
+/** FIPS 203 Decompress_d: round(x * Q / 2^d). */
 function decompress(g,d){const f=new Int16Array(N);const rnd=1<<(d-1);for(let i=0;i<N;i++)f[i]=(g[i]*Q+rnd)>>d;return f}
 
 // Centered Binomial Distribution (FIPS 203 Alg 8 SamplePolyCBD_eta).
 // Samples 256 coefficients from 64*eta bytes of PRF output, little-endian bit order.
+/** Sample one polynomial from a centered binomial distribution (FIPS 203 Alg 8). */
 function cbd(buf, eta) {
     const r = new Int16Array(N);
     const n = 2 * eta;
@@ -319,17 +342,25 @@ function cbd(buf, eta) {
     }
     return r;
 }
+/** Centered binomial sampling with eta = 2. */
 function cbd2(buf) { return cbd(buf, 2); }
 
 // Uniformly sample a polynomial in NTT domain.
 // seed = ρ‖j‖i (34 bytes) → SHAKE-128(840) rejection sampling.
+/** Uniform NTT-domain polynomial from a 34-byte seed via SHAKE128 rejection sampling. */
 function sampleNTT(seed){const stream=shake128(seed,840);const a=new Int16Array(N);let j=0,off=0;while(j<N&&off+3<=stream.length){const d1=stream[off]|((stream[off+1]&0x0F)<<8),d2=(stream[off+1]>>4)|(stream[off+2]<<4);off+=3;if(d1<Q)a[j++]=d1;if(j<N&&d2<Q)a[j++]=d2}while(j<N)a[j++]=0;return a}
 
+/** BaseCaseMultiply of two NTT-domain polynomials. */
 function polyMulNTT(a,b){const r=new Int16Array(N);for(let i=0;i<128;i++){let z=ZETAS[64+(i>>1)];if(i&1)z=modNeg(z);const a0=a[2*i],a1=a[2*i+1],b0=b[2*i],b1=b[2*i+1];r[2*i]=modAdd(modMul(modMul(a1,b1),z),modMul(a0,b0));r[2*i+1]=modAdd(modMul(a0,b1),modMul(a1,b0))}return r}
+/** Coefficient-wise addition of two NTT-domain polynomials. */
 function polyAddNTT(a,b){const r=new Int16Array(N);for(let i=0;i<N;i++)r[i]=modAdd(a[i],b[i]);return r}
+/** Dot product of two NTT-domain vectors into one polynomial. */
 function vecDotNTT(a,b,k){let acc=new Int16Array(N);for(let i=0;i<k;i++)acc=polyAddNTT(acc,polyMulNTT(a[i],b[i]));return acc}
+/** Matrix-vector product over NTT-domain polynomials. */
 function matVecMulNTT(A,v,k){const r=[];for(let i=0;i<k;i++){let row=new Int16Array(N);for(let l=0;l<k;l++)row=polyAddNTT(row,polyMulNTT(A[i][l],v[l]));r[i]=row}return r}
+/** Coefficient-wise addition of two NTT-domain vectors. */
 function vecAddNTT(a,b,k){const r=[];for(let i=0;i<k;i++)r[i]=polyAddNTT(a[i],b[i]);return r}
+/** Encode a 32-byte message into a polynomial with coefficients 0 and 1665. */
 function polyFromMsg(msg){const m=new Int16Array(N);for(let i=0;i<N;i++)m[i]=((msg[i>>>3]>>>(i&7))&1)*1665;return m}
 // polyToMsg reads decrypted coefficients, so the 1-bit threshold test must not
 // branch. Both comparisons become masks and the byte write becomes a masked OR.
@@ -345,6 +376,7 @@ function polyFromMsg(msg){const m=new Int16Array(N);for(let i=0;i<N;i++)m[i]=((m
 // exists to remove — so the shipped path must not evaluate it. With the flag off
 // the comparison is short-circuited away; the test suite spawns a child process
 // with the flag on to prove the contract can fail.
+/** Constant-time decode of a polynomial into a 32-byte message. */
 function polyToMsg(f) {
     const m = new Uint8Array(32);
     for (let i = 0; i < N; i++) {
@@ -361,6 +393,7 @@ function polyToMsg(f) {
 
 // Back-compat wrapper for the legacy samplePoly(seed, nonce) signature
 // (nonce = (i<<8)|j → seed‖j‖i, FIPS 203 double-byte packing).
+/** Legacy samplePoly wrapper mapping (seed, nonce) to seed||j||i. */
 function samplePolyCompat(seed, nonce) {
     const s = new Uint8Array(34);
     s.set(seed);
@@ -372,6 +405,7 @@ function samplePolyCompat(seed, nonce) {
 // ============================================================================
 // KeyGen — FIPS 203 §7.1 (NTT domain, runtime parameter set)
 // ============================================================================
+/** Randomized FIPS 203 key generation using Web Crypto seeds. */
 function generateKeypair(){
     if (!_webcrypto) throw new Error('Web Crypto API (crypto.getRandomValues) required');
     const d=crypto.getRandomValues(new Uint8Array(32));
@@ -438,6 +472,7 @@ function keygenDerand(d,z){
 // ============================================================================
 // Encaps — FIPS 203 §7.2 (NTT domain)
 // ============================================================================
+/** Randomized FIPS 203 encapsulation with a length-checked public key. */
 function encapsulate(publicKey){
     if (!_webcrypto) throw new Error('Web Crypto API (crypto.getRandomValues) required');
     if(!(publicKey instanceof Uint8Array))
@@ -524,6 +559,7 @@ function encapsDerand(publicKey,m){
 // ============================================================================
 // Decaps — FIPS 203 §7.3 (NTT domain)
 // ============================================================================
+/** FIPS 203 decapsulation with implicit rejection and input length checks. */
 function decapsulate(secretKey,ciphertext){
     const K = KYBER_K, eta1 = _KYBER_ETA1, eta2 = _KYBER_ETA2;
     const duBytes = 32 * KYBER_DU;
