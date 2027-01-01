@@ -1,6 +1,6 @@
 # FIBEMATE Release — 验证 + 打包
 #
-# 触发: 手动 (workflow_dispatch) 或 tag push v*
+# 触发: 手动 (workflow_dispatch) 或主仓语义版本 tag push (vX.Y.Z，不含子包后缀)
 # 覆盖:
 #   - 全量测试
 #   - WASM 构建
@@ -16,7 +16,8 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - 'v*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - '!v*-*'
 
 env:
   NODE_VERSION: '18'
