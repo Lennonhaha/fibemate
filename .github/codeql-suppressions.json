@@ -1,0 +1,33 @@
+{
+  "schema": "fibemate.codeql-suppression-metadata/1",
+  "notes": "Controlled approval record for // codeql[...] / lgtm[...] suppressions. Every AlertSuppression.bqrs row must match one entry by file, line and rule; every entry must still be present in the scan. approver records the maintainer who accepts the suppression; acceptance_ref points to the commit where the suppression landed.",
+  "entries": [
+    {
+      "file": "server/pqc-detector.js",
+      "line": 49,
+      "rule": "js/disabling-certificate-validation",
+      "reason": "Intentionally disabled: this is a PQC deployment probe tool that must probe arbitrary TLS servers, not a production app. False certs are expected for self-signed/internal CA servers. The probe result is never used for secure connections.",
+      "approver": "Lennonhaha",
+      "accepted_at": "2026-08-05",
+      "acceptance_ref": "commit 8dd74b8c833127c0e3409a74736a891da3c57c7f"
+    },
+    {
+      "file": "www/js/sm3_implementation.js",
+      "line": 62,
+      "rule": "js-variable-use-in-temporal-dead-zone",
+      "reason": "False positive: class method, this.messageExpand always defined.",
+      "approver": "Lennonhaha",
+      "accepted_at": "2026-08-05",
+      "acceptance_ref": "commit 76dc1adbc966d542a032916ee6123b1da9649175"
+    },
+    {
+      "file": "packages/fml-dsa/test/kat-siggen-fetch.mjs",
+      "line": 220,
+      "rule": "js/http-to-file-access",
+      "reason": "Test-vector fetch tool, not a service: the output path is fixed under ../kat-vectors/ and fetchBlob() verifies every downloaded blob against a hard-coded Git blob SHA-1 before any write.",
+      "approver": "Lennonhaha",
+      "accepted_at": "2027-01-01",
+      "acceptance_ref": "commit a33024010b0ae2a9cc98f8bb2ae83bea6b5db0fa (PR #1139)"
+    }
+  ]
+}
