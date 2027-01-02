@@ -46,6 +46,20 @@ jobs:
         with:
           category: "/language:${{ matrix.language }}"
 
+      - name: Add CodeQL CLI to PATH
+        if: matrix.language == 'javascript-typescript'
+        run: |
+          set -euo pipefail
+          tool_cache="${RUNNER_TOOL_CACHE:-/opt/hostedtoolcache}"
+          codeql_bin="$(find "$tool_cache/CodeQL" -type f -path '*/codeql/codeql' -print | sort -V | tail -n 1)"
+          if [ -z "$codeql_bin" ] || [ ! -x "$codeql_bin" ]; then
+            echo "ERROR: executable CodeQL CLI not found under $tool_cache/CodeQL" >&2
+            exit 1
+          fi
+          codeql_dir="$(dirname "$codeql_bin")"
+          echo "$codeql_dir" >> "$GITHUB_PATH"
+          echo "Added $codeql_dir to GITHUB_PATH"
+
       - name: Verify suppression ledger tooling
         if: matrix.language == 'javascript-typescript'
         run: node scripts/codeql-suppression-ledger.cjs --self-test
